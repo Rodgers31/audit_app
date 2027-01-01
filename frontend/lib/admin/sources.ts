@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { markOf, type Mark, type Night, type NightSource, type Reason } from '@/components/admin/kit';
 import api from '@/lib/api/axios';
 import { useAdmin } from '@/lib/auth/admin';
@@ -139,8 +139,12 @@ export interface UnreadFile { id: number; title: string; publisher: string; adde
 export interface NeedsLook {
   on_the_site: number | null;
   held_back: Part<HeldBack> | null;
-  files: { total: number; used_by_findings: number; groups: FileGroup[] } | null;
+  /** How many findings an admin deleted. Each can be brought back. */
+  deleted: number | null;
+  /** `ids` are the files counted here: clearing the list clears these and no others. */
+  files: { total: number; used_by_findings: number; ids: number[]; groups: FileGroup[] } | null;
 }
+export interface DeletedFinding { id: number; place: string; year: string; words: string; deleted_at: string }
 
 const bad = () => new Error('Invalid admin answer');
 const orNull = <T,>(value: unknown, read: (value: unknown) => T): T | null => value === null ? null : read(value);
@@ -186,19 +190,24 @@ export function readNeedsLook(value: unknown): NeedsLook {
       const reason = object(row.reason);
       return { id: count(row.id), place: words(row.place), year: words(row.year), reason: { code: words(reason.code), text: words(reason.text) }, words: words(row.words), url: address(row.url) };
     })),
+    deleted: orNull(answer.deleted, count),
     files: orNull(answer.files, given => {
       const files = object(given), total = count(files.total);
       const groups = list(files.groups, one => {
         const row = object(one);
         return { publisher: words(row.publisher), count: count(row.count), first_added: orNull(row.first_added, moment), last_added: orNull(row.last_added, moment) };
       });
-      if (groups.reduce((sum, group) => sum + group.count, 0) !== total) throw bad();
-      return { total, used_by_findings: count(files.used_by_findings), groups };
+      const ids = list(files.ids, count);
+      if (groups.reduce((sum, group) => sum + group.count, 0) !== total || ids.length !== total) throw bad();
+      return { total, used_by_findings: count(files.used_by_findings), ids, groups };
     }),
   };
 }
 export const readFiles = (value: unknown) => readPart<UnreadFile>(value, row => ({
   id: count(row.id), title: words(row.title), publisher: words(row.publisher), added: orNull(row.added, moment), url: address(row.url),
+}));
+export const readDeleted = (value: unknown) => readPart<DeletedFinding>(value, row => ({
+  id: count(row.id), place: words(row.place), year: words(row.year), words: words(row.words), deleted_at: moment(row.deleted_at),
 }));
 export const readRecords = (value: unknown): IngestionJob[] => list(object(value).records, parseIngestionJob);
 export function readRecordPlace(value: unknown): { source: string | null; night: string | null } {
@@ -222,10 +231,44 @@ function useAdminAnswer<T>(what: readonly (string | number)[], path: string, rea
 }
 export const statusOf = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status;
 
+const LOOK = '/admin/sources/needs-a-look';
 export const useSources = () => useAdminAnswer(['sources'], '/admin/sources', readSources);
 export const useSource = (source: string) => useAdminAnswer(['source', source], `/admin/sources/${encodeURIComponent(source)}`, readSource);
-export const useNeedsLook = (page: number) => useAdminAnswer(['needs-a-look', page], '/admin/sources/needs-a-look', readNeedsLook, { params: { page } });
-export const useUnreadFiles = (page: number) => useAdminAnswer(['unread-files', page], '/admin/sources/needs-a-look/files', readFiles, { params: { page } });
+export const useNeedsLook = (page: number) => useAdminAnswer(['needs-a-look', page], LOOK, readNeedsLook, { params: { page } });
+export const useUnreadFiles = (page: number) => useAdminAnswer(['unread-files', page], `${LOOK}/files`, readFiles, { params: { page } });
+export const useDeletedFindings = (page: number) => useAdminAnswer(['deleted-findings', page], `${LOOK}/deleted`, readDeleted, { params: { page } });
 export const useRecords = (night: string) => useAdminAnswer(['records', night], `/admin/sources/nights/${encodeURIComponent(night)}`, readRecords);
 /** Where an old link to one record leads now. */
 export const useRecordPlace = (id: string) => useAdminAnswer(['record-place', id], `/admin/sources/records/${encodeURIComponent(id)}`, readRecordPlace, { enabled: /^[1-9]\d{0,9}$/.test(id) });
+
+/* ── The buttons on Needs a look ── */
+
+export type Decision =
+  | { what: 'page'; id: number; page: number }
+  | { what: 'delete' | 'bring-back'; id: number }
+  | { what: 'clear'; ids: number[] };
+
+/** Does one thing, then asks again for everything that shows or counts it. */
+export function useDecision() {
+  const again = useQueryClient();
+  return useMutation({
+    mutationFn: async (next: Decision) => {
+      const { data } = next.what === 'clear' ? await api.post(`${LOOK}/files/clear`, { ids: next.ids })
+        : await api.post(`${LOOK}/findings/${next.id}/${next.what}`, next.what === 'page' ? { page: next.page } : undefined);
+      if (object(data).ok !== true) throw bad();
+    },
+    // Also after a failure: the other admin may have been first, or the answer got lost on its way.
+    onSettled: (_, __, next) => next.what === 'page'
+      // It is on the public pages now too, and this browser may hold an older copy of them.
+      ? again.invalidateQueries()
+      : Promise.all(['needs-a-look', 'deleted-findings', 'unread-files', 'waiting', 'history'].map(one => again.invalidateQueries({ queryKey: ['admin', one] }))),
+  });
+}
+
+/** The server's own sentence when it refused. Anything else may have half happened. */
+export function whyRefused(error: unknown): string {
+  const answer = (error as { response?: { status?: number; data?: { detail?: unknown } } } | null)?.response;
+  const said = answer?.data?.detail;
+  return (answer?.status === 404 || answer?.status === 409 || answer?.status === 422) && typeof said === 'string' && said !== 'Invalid operations parameters'
+    ? said : 'That didn’t work, and we can’t tell how far it got. Look at the list again.';
+}

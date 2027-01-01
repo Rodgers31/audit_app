@@ -79,6 +79,10 @@ const SENTENCES: Record<string, string> = {
   'privacy.request_answered': 'Marked a request as answered',
   'privacy.request_dropped': 'Dropped a request',
 
+  'sources.page_added': 'Added the page of a finding, so it went on the site',
+  'sources.finding_deleted': 'Deleted a finding that was held back', 'sources.finding_brought_back': 'Brought back a deleted finding',
+  'sources.files_cleared': 'Cleared the list of files we couldn’t read',
+
   'post.created': 'Wrote a post', 'post.duplicated': 'Copied a post', 'post.revised': 'Changed a post',
   'post.submitted': 'Sent a post to be checked', 'post.approved': 'Approved a post', 'post.rejected': 'Turned a post down',
   'post.scheduled': 'Scheduled a post', 'post.rescheduled': 'Moved a post to another time', 'post.waiting_moved': 'Moved a post to another time',

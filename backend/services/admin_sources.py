@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Optional
 
-from sqlalchemy import case, func
+from sqlalchemy import and_ as sa_and, func
 from sqlalchemy.orm import Session, contains_eager
 
 from models import (
@@ -23,7 +23,7 @@ from models import (
 from routers.admin_operations import error_count_expression, job_projection
 from routers.data_freshness import _publication_day, _reviewed_reports
 from seeding.config import SeedingSettings
-from services import budget_records, publication_gate as gate
+from services import budget_records, needs_a_look, publication_gate as gate
 from services.audit_citations import report_page_url, safe_source_url
 from services.nights import NIGHT_SOURCES, last_due, read_night, read_nights
 from services.publishers import controller_of_budget_criterion
@@ -420,21 +420,6 @@ HELD_BACK = {
 }
 
 
-def _why_held_back():
-    """The first of the gate's own rules that a finding breaks, in the gate's order.
-
-    Only the order is written here: each rule is the gate's own. A test holds
-    the answer against ``count_withheld_by_reason``.
-    """
-    return case(
-        (~gate._source_document_has_url(), "source_document_has_no_url"),
-        (~gate._source_document_is_resolvable(), "source_document_has_invalid_url"),
-        (~gate._finding_text_is_readable(), "finding_text_unreadable_cid"),
-        (~gate._has_page_locator_criterion(Audit.page_ref), "no_page_reference"),
-        else_="unclassified",
-    )
-
-
 def _opening(text: str, most: int = 170) -> str:
     """The first words of a finding, cut between two words."""
     text = " ".join(text.split())
@@ -444,30 +429,57 @@ def _opening(text: str, most: int = 170) -> str:
     return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
 
 
-def read_held_back(db: Session, page: int, page_size: int) -> dict:
-    held = (~gate.publishable_audit_criterion(), ~gate.retired_audit_fixture_criterion())
-    rows = (
-        db.query(Audit.id, Audit.finding_text, Audit.page_ref, _why_held_back().label("why"), Entity.type,
-                 Entity.canonical_name, FiscalPeriod.label, SourceDocument.url)
+def _findings(db: Session):
+    """What the page shows of a finding, before asking which ones."""
+    return (
+        db.query(Audit.id, Audit.finding_text, Audit.page_ref, gate.why_held_back().label("why"),
+                 Entity.type, Entity.canonical_name, FiscalPeriod.label, SourceDocument.url)
         .join(Entity, Audit.entity_id == Entity.id).join(FiscalPeriod, Audit.period_id == FiscalPeriod.id)
         .join(SourceDocument, Audit.source_document_id == SourceDocument.id)
-        .filter(*held).order_by(Audit.id).offset((page - 1) * page_size).limit(page_size).all()
     )
-    total = gate.count_withheld_audits(db)
+
+
+def _place_and_words(row) -> dict:
+    return {
+        "id": row.id,
+        "place": "National government" if row.type == EntityType.NATIONAL else row.canonical_name,
+        "year": _year(row.label) or row.label,
+        "words": _opening(row.finding_text or ""),
+    }
+
+
+def read_held_back(db: Session, page: int, page_size: int) -> dict:
+    rows = (
+        _findings(db).filter(~gate.publishable_audit_criterion(), ~gate.retired_audit_fixture_criterion(),
+                             ~gate._removed_after_review())
+        .order_by(Audit.id).offset((page - 1) * page_size).limit(page_size).all()
+    )
+    total = gate.count_findings_to_decide(db)
     return {
         "total": total, "page": page, "page_size": page_size, "has_more": page * page_size < total,
         "items": [{
-            "id": row.id,
-            "place": "National government" if row.type == EntityType.NATIONAL else row.canonical_name,
-            "year": _year(row.label) or row.label,
+            **_place_and_words(row),
             "reason": {"code": row.why, "text": HELD_BACK[row.why]},
-            "words": _opening(row.finding_text or ""),
             "url": report_page_url(row.url, row.page_ref),
         } for row in rows],
     }
 
 
-_FAILED = SourceDocument.status == DocumentStatus.FAILED
+def list_deleted(db: Session, page: int, page_size: int) -> dict:
+    """The findings an admin deleted, newest first. Each can be brought back."""
+    deleted = needs_a_look.deleted_findings(db)
+    start = (page - 1) * page_size
+    shown = deleted[start:start + page_size]
+    rows = {row.id: row for row in _findings(db).filter(Audit.id.in_([one for one, _ in shown]))}
+    return {
+        "total": len(deleted), "page": page, "page_size": page_size, "has_more": page * page_size < len(deleted),
+        "items": [{**_place_and_words(rows[one]), "deleted_at": at} for one, at in shown if one in rows],
+    }
+
+
+def _unread(db: Session):
+    """Failed files still on the list: not the ones an admin cleared."""
+    return sa_and(SourceDocument.status == DocumentStatus.FAILED, SourceDocument.id.not_in(needs_a_look.looked_at(db)))
 
 
 def _publisher_group(name: str) -> str:
@@ -484,18 +496,21 @@ def _publisher_group(name: str) -> str:
 
 def read_unread_files(db: Session) -> dict:
     """Files we stored and could not read, counted by who published them."""
+    unread = _unread(db)
     groups: dict[str, dict] = {}
     for publisher, count, first, last in (
             db.query(SourceDocument.publisher, func.count(SourceDocument.id), func.min(SourceDocument.created_at),
-                     func.max(SourceDocument.created_at)).filter(_FAILED).group_by(SourceDocument.publisher)):
+                     func.max(SourceDocument.created_at)).filter(unread).group_by(SourceDocument.publisher)):
         group = groups.setdefault(_publisher_group(publisher), {"count": 0, "first": [], "last": []})
         group["count"] += count
         group["first"] += [first] if first else []
         group["last"] += [last] if last else []
     used = (db.query(func.count(Audit.id)).join(SourceDocument, Audit.source_document_id == SourceDocument.id)
-            .filter(_FAILED, gate.publishable_audit_criterion()).scalar())
+            .filter(unread, gate.publishable_audit_criterion()).scalar())
     return {
         "total": sum(group["count"] for group in groups.values()), "used_by_findings": used,
+        # Clearing the list sends these back, so a file that fails in the meantime stays on it.
+        "ids": [one for one, in db.query(SourceDocument.id).filter(unread).order_by(SourceDocument.id)],
         "groups": [{"publisher": name, "count": group["count"], "first_added": _iso(min(group["first"], default=None)),
                     "last_added": _iso(max(group["last"], default=None))}
                    for name, group in sorted(groups.items(), key=lambda item: (-item[1]["count"], item[0]))],
@@ -504,7 +519,7 @@ def read_unread_files(db: Session) -> dict:
 
 def list_unread_files(db: Session, page: int, page_size: int) -> dict:
     files = db.query(SourceDocument.id, SourceDocument.title, SourceDocument.publisher, SourceDocument.url,
-                     SourceDocument.created_at).filter(_FAILED)
+                     SourceDocument.created_at).filter(_unread(db))
     total = files.count()
     rows = (files.order_by(SourceDocument.created_at.desc(), SourceDocument.id.desc())
             .offset((page - 1) * page_size).limit(page_size))
@@ -529,5 +544,6 @@ def read_needs_a_look(db: Session, page: int, page_size: int) -> dict:
         "on_the_site": part("findings", lambda: db.query(func.count(Audit.id))
                             .filter(gate.publishable_audit_criterion()).scalar()),
         "held_back": part("held back", lambda: read_held_back(db, page, page_size)),
+        "deleted": part("deleted", lambda: len(needs_a_look.deleted_findings(db))),
         "files": part("files", lambda: read_unread_files(db)),
     }

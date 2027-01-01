@@ -257,16 +257,16 @@ test('each finding held back says why and opens its report, and the files are co
   const files = await box('Old files we couldn’t read');
   expect(files).toHaveTextContent('113Auditor-GeneralAdded October 2025 to September 2026');
   expect(files).toHaveTextContent('2Treasury and Central BankAdded February 2026');
-  expect(files).toHaveTextContent('No finding on the site uses any of them.');
-  expect(screen.getByText('9,539 findings are on the site. 2 are held back.')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Delete|Clear|Add|again/ })).not.toBeInTheDocument();
+  expect(files).toHaveTextContent('No finding on the site uses any of them. You can clear them from the list.');
+  expect(screen.getByText('9,539 findings are on the site. 2 are held back until you decide.')).toBeInTheDocument();
 });
 
 test('a part that can’t be read is never a 0, and files a finding uses are not called unused', async () => {
-  serve({ '/admin/sources/needs-a-look': { on_the_site: null, held_back: null, files: { ...NEEDS_A_LOOK.files, used_by_findings: 3 } } });
+  serve({ '/admin/sources/needs-a-look': { on_the_site: null, held_back: null, deleted: null, files: { ...NEEDS_A_LOOK.files, used_by_findings: 3 } } });
   open(<NeedsALook />);
   expect(await box('Findings held back')).toHaveTextContent('We can’t tell right now.');
   expect(screen.queryByText(/No finding/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Delete|Clear|Add/ })).not.toBeInTheDocument();
   expect(screen.queryByText(/^0/)).not.toBeInTheDocument();
 });
 

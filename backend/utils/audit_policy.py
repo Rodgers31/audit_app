@@ -80,6 +80,10 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
             result["items"] = list(items)
         result |= {key: payload[key] for key in ("people", "reached")
                    if type(payload.get(key)) is int and 0 <= payload[key] <= 10_000}
+    elif action in {"sources.page_added", "sources.files_cleared"}:
+        key = "page" if action == "sources.page_added" else "files"
+        if type(payload.get(key)) is int and 0 < payload[key] <= 10_000:
+            result[key] = payload[key]
     if set(payload) - set(result):
         result["_redacted"] = "Unsupported fields omitted"
     return result

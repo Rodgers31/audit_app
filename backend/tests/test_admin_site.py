@@ -147,7 +147,7 @@ def waiting(site):
 
 
 def test_only_posts_sent_for_a_check_are_counted(site, db_session, monkeypatch):
-    monkeypatch.setattr(admin_waiting, "count_withheld_audits", lambda db: 2)
+    monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 2)
     db_session.add_all([post("pending_review", "2026-11-01T08:00:00"), post("pending_review", "2026-12-01T08:00:00"),
                         post("draft", "2026-10-01T08:00:00"), post("approved", "2026-10-01T08:00:00"),
                         post("archived", "2026-10-01T08:00:00")])
@@ -158,16 +158,16 @@ def test_only_posts_sent_for_a_check_are_counted(site, db_session, monkeypatch):
 
 
 def test_nothing_waiting_is_a_zero_and_not_a_blank(site, monkeypatch):
-    monkeypatch.setattr(admin_waiting, "count_withheld_audits", lambda db: 0)
+    monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 0)
     answer = waiting(site)
     assert answer["posts_to_check"] == {"count": 0, "oldest_at": None} and answer["findings_held_back"] == {"count": 0}
 
 
-@pytest.mark.parametrize("broken, part", [("count_withheld_audits", "findings_held_back"), ("SocialPost", "posts_to_check")])
+@pytest.mark.parametrize("broken, part", [("count_findings_to_decide", "findings_held_back"), ("SocialPost", "posts_to_check")])
 def test_a_part_that_fails_is_blank_and_the_rest_answers(site, monkeypatch, broken, part, caplog):
     def fail(*args):
         raise RuntimeError("postgresql://owner:hunter2@db.example.com")
-    monkeypatch.setattr(admin_waiting, "count_withheld_audits", lambda db: 2)
+    monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 2)
     monkeypatch.setattr(admin_waiting, broken, fail if broken.startswith("count") else object())
     answer = waiting(site)
     assert answer[part] is None and sum(value is not None for value in answer.values()) == 3

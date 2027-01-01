@@ -14,7 +14,7 @@ from routers.corrections import corrections_enabled
 from services.corrections import corrections
 from services.github_runs import GitHubRuns, github_runs
 from services.nights import due_at, last_due
-from services.publication_gate import count_withheld_audits
+from services.publication_gate import count_findings_to_decide
 from social.models import SocialPost
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ def _posts_to_check(db: Session) -> dict:
 
 
 def _findings_held_back(db: Session) -> dict:
-    return {"count": count_withheld_audits(db)}
+    return {"count": count_findings_to_decide(db)}
 
 
 def _mistakes(db: Session) -> dict:
