@@ -380,6 +380,15 @@ def _reviewed_reports() -> tuple:
     return tuple(json.loads(path.read_text(encoding="utf-8"))["reports"])
 
 
+def _holds_controller_report(db: Session) -> bool:
+    """Does the database hold one of the reports that budget-records serves?"""
+    return db.query(SourceDocument.id).filter(
+        controller_of_budget_criterion(SourceDocument.publisher),
+        publisher_inventory_criterion(),
+        SourceDocument.url.in_(budget_records.report_urls()),
+    ).first() is not None
+
+
 def _reviewed_publication_date(db: Session, cfg: dict) -> Optional[date]:
     """The publisher's own date for a report this site holds, or None.
 
@@ -626,6 +635,10 @@ def get_data_freshness(db: Session = Depends(get_db)):
             # Derived coverage (stays truthful as the DB grows).
             covers_through = _covers_through(db, cfg)
             edition = _latest_accepted_edition(db, cfg, covers_through)
+            # The Controller of Budget's newest figures are served from budget-records,
+            # not from the database, so the day they stop is read there (#934).
+            if cfg["source"] == "COB" and covers_through is None and _holds_controller_report(db):
+                covers_through = budget_records.latest_publication()["covers_to"]
             # The Treasury headline is registered separately from the yearly timeline.
             # Its closing date establishes coverage. Publication requires its own date.
             if cfg["source"] == "Treasury" and covers_through is None:

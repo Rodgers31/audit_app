@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const path of ['/admin', '/admin/etl', '/admin/social/new', '/admin/social/example', '/status']) {
+for (const path of ['/admin', '/admin/data/run/counties_budget', '/admin/social/new', '/admin/social/example', '/status']) {
   test(`critical content is fully visible at its first animation frame on ${path}`, async ({ page }) => {
     await page.goto(path);
     for (const locator of [page.getByRole('heading', { name: 'Critical admin heading' }), page.getByText('Critical working content', { exact: true })]) {

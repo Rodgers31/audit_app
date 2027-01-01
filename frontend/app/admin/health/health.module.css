@@ -1,0 +1,28 @@
+/* Is the site OK? Sizes are the drawing's: 830 and 360 wide at 1280. */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 24px; }
+.side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+
+.rows { margin: -13px 0; padding: 0; list-style: none; }
+.rows li { display: grid; grid-template-columns: 20px 170px 150px minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 13px 0; }
+.rows li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.rows b { font-weight: 600; }
+.value { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.value[data-tone='good'] { color: var(--kit-green-text); }
+.value[data-tone='bad'] { color: var(--kit-red-text); }
+.value[data-tone='unsure'] { color: rgb(var(--c-neutral-muted)); }
+.note { font-size: 13px; line-height: 1.45; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
+.emails { min-height: 3em; line-height: 1.5; text-wrap: pretty; }
+
+.shape { min-height: 401px; }
+.versionShape { min-height: 102px; }
+
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .grid, .side { gap: 16px; }
+  /* As drawn: one under another, and the buttons are for a larger screen. */
+  .rows li { grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; align-items: start; }
+  .rows li > :not(:first-child) { grid-column: 2; }
+  .rows li > :first-child { margin-top: 3px; }
+  .open { display: none; }
+  .shape { min-height: 545px; }
+}

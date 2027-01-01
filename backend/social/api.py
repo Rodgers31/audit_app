@@ -13,7 +13,7 @@ if __package__ == "backend.social":
 else:
     from database import get_db
     from supabase_auth import AdminUser, require_admin
-from .contracts import PostFormat, ApproveCommand, CapabilitySet, ControlsCommand, CreatePost, EditorialState, PatchPost, Platform, PostDocument, PublishCommand, Reference, RejectCommand, ResumeCommand, RetryCommand, ScheduleCommand, ScheduleEditCommand, RescheduleCommand, StrictModel, TargetState, ValidateCommand, ValidationResult, VersionCommand
+from .contracts import PostFormat, ApprovePlanCommand, CapabilitySet, ControlsCommand, CreatePost, EditorialState, PatchPost, Platform, PostDocument, PublishCommand, Reference, RejectCommand, ResumeCommand, RetryCommand, ScheduleCommand, ScheduleEditCommand, RescheduleCommand, StrictModel, TargetState, ValidateCommand, ValidationResult, VersionCommand
 from .service import SocialError, SocialService
 from .account_publishing import AccountPublishingCommand, AccountPublishingDTO, account_publishing, set_account_publishing
 from .http_boundary import IdempotencyKey, NO_STORE, SocialRoute, social_admin
@@ -75,6 +75,8 @@ class PostSummary(StrictModel):
     publication: Union[PublicationDTO, None]
     historical_targets: tuple[HistoricalTargetDTO, ...]
     historical_target_count: int
+    #: Approved while posting was off: nothing is queued until an admin turns posting on
+    waiting: StrictBool = False
 
 class CancellationDTO(StrictModel):
     in_flight_target_ids: tuple[UUID, ...]
@@ -176,7 +178,7 @@ Admin = Annotated[AdminUser, Depends(social_admin)]
 Service = Annotated[SocialService, Depends(service)]
 
 @router.get('/posts', response_model=PostList)
-def list_posts(svc: Service, page: int=Query(1, ge=1, le=2_147_483_647), page_size: int=Query(20, ge=1, le=100), editorial_state: Union[EditorialState, None]=None, delivery_filter: Literal['all', 'scheduled', 'history', 'needs_attention']='all', origin_type: Union[Literal['manual', 'generated'], None]=None, content_type: Union[str, None]=Query(None, max_length=64)):
+def list_posts(svc: Service, page: int=Query(1, ge=1, le=2_147_483_647), page_size: int=Query(20, ge=1, le=100), editorial_state: Union[EditorialState, None]=None, delivery_filter: Literal['all', 'scheduled', 'history', 'needs_attention', 'waiting', 'old']='all', origin_type: Union[Literal['manual', 'generated'], None]=None, content_type: Union[str, None]=Query(None, max_length=64)):
     return svc.posts(page, page_size, editorial_state, delivery_filter, origin_type, content_type)
 
 @router.post('/posts', response_model=PostDetail, status_code=201)
@@ -212,7 +214,7 @@ def submit_post(post_id: UUID, request: Request, body: VersionCommand, svc: Serv
     return command(request, svc, admin, key, body, lambda: svc.submit(post_id, body))
 
 @router.post('/posts/{post_id}/approve', response_model=PostDetail)
-def approve_post(post_id: UUID, request: Request, body: ApproveCommand, svc: Service, admin: Admin, key: IdempotencyKey):
+def approve_post(post_id: UUID, request: Request, body: ApprovePlanCommand, svc: Service, admin: Admin, key: IdempotencyKey):
     return command(request, svc, admin, key, body, lambda: svc.approve(post_id, body))
 
 @router.post('/posts/{post_id}/reject', response_model=PostDetail)

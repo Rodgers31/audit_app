@@ -80,3 +80,22 @@ def test_every_reviewed_date_says_where_it_came_from():
         assert date.fromisoformat(report["published"]) <= date(2026, 12, 23)
         assert len(report["date_from"]) > 20 and report["title"]
         assert all(url.startswith("https://") for url in report["urls"])
+
+
+def test_the_controller_of_budget_says_how_far_its_newest_report_goes(answers):
+    """It said no period at all, because its newest figures are not in the database (#934)."""
+    row = answers([HELD["COB"]])["COB"]
+    assert row["covers_through"] == "2026-09-30"
+
+
+def test_a_controller_report_we_do_not_serve_gives_no_period(answers):
+    row = answers([("Controller of Budget", "https://cob.go.ke/other.pdf", None)])["COB"]
+    assert row["covers_through"] is None
+
+
+def test_a_date_that_is_only_a_files_own_time_is_marked():
+    """Pages that must not show one as the day of publication can tell them apart."""
+    from routers.data_freshness import _reviewed_reports
+
+    assert {r["source"] for r in _reviewed_reports() if "file last changed" in r["date_from"]} == {
+        r["source"] for r in _reviewed_reports() if r.get("only_a_file_time")} == {"Treasury", "CBK"}

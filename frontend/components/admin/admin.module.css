@@ -1,5 +1,4 @@
-/* Keep the public footer below the viewport while private content loads. */
-.adminViewport { min-block-size: 100vh; min-block-size: 100svh; }
+.adminViewport { min-block-size: 100vh; min-block-size: 100svh; --public-page-top-offset: 0px; }
 .page { --admin-canvas: #f5f5ef; --admin-paper: #fbfaf6; --admin-border: #d3dacd; --admin-ink: #203d2c; --admin-muted: #526053; --admin-link: #31583f; --admin-focus: #8a5b18; background: var(--admin-canvas); color: var(--admin-ink); min-height: 70dvh; }
 .heading, .content { max-width: 1400px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 40px); }
 .heading { padding-block: 28px 24px; }
@@ -8,29 +7,48 @@
 .back { display: inline-flex; min-height: 44px; align-items: center; color: var(--admin-link); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .content { padding-bottom: 48px; }
 .content > * + * { margin-top: 24px; }
-.nav { background: #153e2c; color: #faf9f4; }
-.navInner { max-width: 1400px; margin: auto; padding: 12px clamp(16px, 3vw, 40px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.identity { font-weight: 600; font-size: 14px; padding-right: 16px; border-right: 1px solid #668070; color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.identity:hover { text-decoration: underline; }
-.utilities { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.utilities > a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
-.links { display: flex; flex-wrap: wrap; gap: 4px; }
-.links a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; font-size: 14px; color: #e2e9df; border-radius: 4px; text-decoration: none; }
-.links a[aria-current='page'] { background: #f5f5ef; color: #153e2c; font-weight: 600; }
-.links a:hover { background: #31563f; color: #fffdf5; }
-.links a[aria-current='page']:hover { background: #e6eddf; color: #153e2c; }
-.links svg { width: 16px; height: 16px; }
-.nav :is(a, button):focus-visible { outline: 3px solid #e4bd68; outline-offset: 3px; }
-.page :is(a, button, summary):focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
-.socialNav { background: #e7ede2; border-bottom: 1px solid #ced7c9; }
-.socialNavInner { max-width: 1400px; margin: auto; padding: 8px clamp(16px, 3vw, 40px); display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: start; }
-.socialNav a, .socialNav summary { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 12px; color: #294b35; cursor: pointer; }
-.socialNav a[aria-current='page'] { font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
-.settings > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border: 1px solid #bac8b4; background: #faf9f4; }
-@media (max-width: 600px) { .identity { width: 100%; border: 0; } .links { gap: 0; } .links a { padding-inline: 9px; } }
+/* Inside a page of the new frame, which has the title, the margins and the color already. */
+.page.inside { min-height: 0; background: none; }
+.inside .content { max-width: none; padding: 0; }
+/* One line of room from the start, so a count that arrives moves nothing. */
+.insideLine { min-height: 1.5em; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+/* A long notice wraps instead of pushing the page wider than a phone. */
+.inside .content strong { flex-shrink: 1; }
+/* The admin's own header. Black in light and dark, like the drawings. */
+.bar { background: var(--kit-on-light); color: var(--kit-on-dark); }
+.barIn { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+.flag { height: 4px; background: linear-gradient(90deg, #4b564f 33.33%, var(--kit-flag-red) 33.33% 66.66%, #2f8a62 66.66%); }
+.logo { display: flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; }
+.logoMark { display: grid; place-items: center; width: 36px; height: 36px; border-left: 3px solid var(--kit-flag-red); border-radius: 4px; background: #fffefa; color: var(--kit-on-light); font: 700 20px/1 var(--font-audit-display), 'Arial Narrow', sans-serif; }
+.logoWords { display: flex; flex-direction: column; gap: 1px; }
+.logoWords > :first-child { font: 600 22px/1 var(--font-audit-display), 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.logoWords > :last-child { font-size: 12px; line-height: 1.3; opacity: .78; }
+.menu { display: flex; }
+.menu a { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 14px; border: solid transparent; border-width: 3px 0; color: color-mix(in srgb, var(--kit-on-dark) 84%, transparent); font-size: 14px; font-weight: 600; text-decoration: none; }
+.menu a:hover { color: var(--kit-on-dark); border-bottom-color: #4b564f; }
+.menu a[aria-current] { border-bottom-color: #93b3a1; color: var(--kit-on-dark); }
+.seeSite { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid #4b564f; border-radius: 4px; color: inherit; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.seeSite:hover { border-color: #93b3a1; }
+.bar a:focus-visible { outline: 3px solid var(--kit-amber); outline-offset: -3px; }
+.bottomBar { display: none; }
+@media (max-width: 700px) {
+  .barIn { height: 60px; padding: 0 16px; }
+  .menu { display: none; }
+  .bottomBar { position: fixed; inset: auto 0 0; z-index: 40; display: flex; box-sizing: content-box; height: 62px; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid rgb(var(--c-neutral-border)); background: rgb(var(--c-surface-elevated)); }
+  .bottomBar a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 62px; border-top: 3px solid transparent; color: rgb(var(--c-neutral-muted)); font-size: 12px; font-weight: 600; text-decoration: none; }
+  .bottomBar a[aria-current] { border-top-color: var(--kit-green-text); color: var(--kit-green-text); font-weight: 700; }
+  .bottomBar a:focus-visible { outline: 3px solid rgb(var(--c-focus-ring)); outline-offset: -3px; }
+  .bottomCount { position: absolute; top: 3px; left: calc(50% + 6px); }
+  .adminViewport { min-block-size: calc(100svh - 63px); }
+  /* Room for the bar, so the end of a page is never behind it. */
+  :global(body):has(.bottomBar) :global(#main-content) { padding-bottom: calc(63px + env(safe-area-inset-bottom)); }
+}
+/* The public site's foot has no place under the admin, and its links would sit behind the bar. */
+:global(body):has(.bar) > :global(footer) { display: none; }
+/* A short page ends above the foot of the window. The color below it follows light and dark too. */
+:global(body):has(.bar) { background-color: rgb(var(--page-bg-rgb)); }
 
-.menuButton { display: none; }
-@media (max-width: 600px) { .navInner { justify-content: space-between; } .identity { width: auto; padding: 0; } .menuButton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid #8ba28c; background: transparent; color: inherit; border-radius: 4px; font: inherit; cursor: pointer; } .links { display: none; width: 100%; } .links.navExpanded { display: flex; } }
+.page :is(a, button, summary):focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
 
 :global(.dark) .page { --admin-canvas: #0d1711; --admin-paper: #15271b; --admin-border: #3a4e3d; --admin-ink: #e5ece4; --admin-muted: #b4c5b3; --admin-link: #c3dcb8; --admin-focus: #e4bd68; }
 

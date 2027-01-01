@@ -135,6 +135,8 @@ export function useSocialMutation() {
       if (c.postId) await qc.invalidateQueries({ queryKey: socialKeys.status(c.actor, c.postId), exact: true });
       if (c.postId) await qc.invalidateQueries({ queryKey: socialKeys.histories(c.actor, c.postId) });
       if (c.path !== '/controls') await qc.invalidateQueries({ queryKey: socialKeys.lists(c.actor) });
+      // The gold counts in the menu: a post that was checked no longer waits.
+      if (c.path.startsWith('/posts')) void qc.invalidateQueries({ queryKey: ['admin', 'waiting'] });
       if (c.path === '/controls' || /\/(publish|publish-now|schedule|reschedule|cancel|retry|resume)$/.test(c.path)) {
         await qc.invalidateQueries({ queryKey: [...socialKeys.root(c.actor), 'system'], exact: true });
       }

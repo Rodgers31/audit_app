@@ -1,7 +1,6 @@
-'use client';
-import PageShell from '@/components/admin/AdminPageShell';
-import MediaPicker from '@/components/admin/social/media/MediaPicker';
+import { redirect } from 'next/navigation';
 
-export default function MediaLibraryPage() {
-  return <PageShell title='Media library' subtitle='Inspect usage and safely archive unused assets. Stored bytes and quota remain retained.' back={{ href: '/admin/social', label: 'Social publishing' }}><MediaPicker /></PageShell>;
+/** Moved. A saved link still works. */
+export default function Page() {
+  redirect('/admin/posts/pictures');
 }

@@ -38,10 +38,10 @@ export default function GeneratedEvidence({ postId, revisionId, expectedVersion 
   const [selected, setSelected] = useState(''); const [decision, setDecision] = useState<ShadowDecision>(); const mutation = useSocialMutation();
   async function evaluate() { const r = rules.data?.items.find(r => `${r.id}:${r.version}` === selected); if (!r) return; try { setDecision(await mutation.run(`/posts/${postId}/shadow`, { expected_version: expectedVersion, revision_id: revisionId, rule_id: r.id, rule_version: r.version }, decodeDecision, { postId })); } catch { /* Keep the typed command error. */ } }
   return <details className={styles.evidence}>
-    <summary>Review source evidence</summary>
+    <summary>Where the site took this from</summary>
     <section className={styles.fields} aria-label='Generated factual evidence'>
-      <h3>Generated factual evidence</h3><p>Check these facts against the post and the original source. Evidence belongs to this saved revision; edits require a new review. Human approval remains required.</p>
-      {result.isPending && <p role='status'>Loading immutable evidence…</p>}
+      <h3>What the site read</h3><p>Check these against the post and the report. You still approve it yourself.</p>
+      {result.isPending && <p role='status'>Loading…</p>}
       {result.error && <SocialErrorBanner error={result.error} onRetry={() => result.refetch()} />}
       {result.data && <>
         {result.data.evidence.source?.report && <ReportSource report={result.data.evidence.source.report} />}

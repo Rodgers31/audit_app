@@ -7,8 +7,10 @@ import { useSocialAccounts } from '@/lib/hooks/useSocial';
 import { recoveredSocialCommand } from '@/lib/api/socialCommandRecovery';
 import { ConnectionError } from '@/lib/api/socialConnections';
 import { ConnectionPlatform, PlatformChoice, PlatformHealth, platformConnectionApi } from '@/lib/api/socialPlatformConnections';
-import AccountPublishingControl from './AccountPublishingControl';
-import styles from '../social.module.css';
+import { AdminTag, DangerButton, Dialog, Facts } from '@/components/admin/kit';
+import { Box, Button, LinkButton } from '@/components/kit';
+import { dayMonthYear } from '@/lib/admin/kenyaTime';
+import styles from '@/components/admin/posting/posting.module.css';
 
 const labels = { threads: 'Threads', x: 'X', tiktok: 'TikTok' };
 function ProviderAccounts({ provider, actor }: { provider: ConnectionPlatform; actor: string }) {
@@ -19,6 +21,7 @@ function ProviderAccounts({ provider, actor }: { provider: ConnectionPlatform; a
   const [health,setHealth]=useState<PlatformHealth>();
   const [error,setError]=useState<string>();
   const [busy,setBusy]=useState(false);
+  const [asking,setAsking]=useState(false);
   const [recover,setRecover]=useState<string>();
   const pending=useRef<{popup:Window;state:string;redirect:string;key:string}|null>(null);
     const mounted=useRef(true);
@@ -51,17 +54,19 @@ function ProviderAccounts({ provider, actor }: { provider: ConnectionPlatform; a
   async function confirm(){if(!choice||busy)return;setBusy(true);try{await recoveredSocialCommand(actor,'post',`/platform-connections/${provider}/flows/${choice.flow_id}/confirm`,{external_account_id:choice.external_account_id,reason:'Confirm the exact provider account'},key=>platformConnectionApi.confirm(provider,choice,key),()=>mounted.current);if(mounted.current){remember();setChoice(undefined);setRecover(undefined);await accounts.refetch();}}catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Identity confirmation failed.');}finally{if(mounted.current)setBusy(false);}}
   async function inspect(id:string){setBusy(true);setError(undefined);try{const h=await platformConnectionApi.health(provider,id);if(mounted.current)setHealth(h);}catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Account health unavailable.');}finally{if(mounted.current)setBusy(false);}}
   async function command(action:'refresh'|'disconnect'){if(!health||busy)return;setBusy(true);try{const h=await recoveredSocialCommand(actor,'post',`/platform-connections/${provider}/accounts/${health.account_id}/${action}`,{expected_credential_id:health.credential_id,expected_credential_version:health.credential_version,reason:action==='refresh'?'Renew the existing account grant':'Disable the local provider account'},key=>platformConnectionApi.accountCommand(provider,health.account_id,action,health,key),()=>mounted.current);if(mounted.current){setHealth(h);await accounts.refetch();}}catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Account command failed.');}finally{if(mounted.current)setBusy(false);}}
-  return <section className={styles.accountCard} aria-label={`${labels[provider]} accounts`}><h2>{labels[provider]}</h2>
-    {provider==='threads'&&<p>Separate Threads OAuth, container processing and rolling quota checks. Public visibility needs separate confirmation for private profiles.</p>}
-    {provider==='x'&&<p>Paid API access and a positive authorized budget are required for every request, including status and reconciliation. Zero budget blocks API activity.</p>}
-    {provider==='tiktok'&&<p>Available only with genuine approved Accounts API access and verified media origins. Direct publication and delivery to the creator’s draft inbox have different outcomes.</p>}
-    {status.isPending&&<p role='status'>Checking connection access…</p>}
-    {(status.error||error)&&<p role='alert'>{error??'Platform status could not be loaded.'}</p>}
-    {status.data&&<><p>Contract: {status.data.provider_api_version}. Publishing remains disabled on connection.</p>{!status.data.available&&<div className={styles.notice}>{status.data.blockers.includes('CALLBACK_INGRESS_UNVERIFIED')&&<p>New connections are paused until callback privacy is verified. Existing account maintenance remains available.</p>}<p>Unavailable: {status.data.blockers.join(' · ')}</p></div>}<p className={styles.muted}>Requested permissions: {status.data.scopes.join(', ')||'None available'}</p></>}
-    <div className={styles.actions}><button type='button' className={styles.button} disabled={busy||!status.data?.available||!!status.error} onClick={start}>Connect {labels[provider]}</button><button type='button' className={styles.button} disabled={busy} onClick={()=>status.refetch()}>Refresh {labels[provider]} access</button>{recover&&<button type='button' className={styles.button} disabled={busy} onClick={recoverChoice}>Recover {labels[provider]} identity</button>}</div>
-    {choice&&<div className={styles.notice}><h3>Confirm exact identity</h3><p>{choice.display_name} · {choice.handle??'Handle unavailable'} · {choice.external_account_id}</p><p>Granted: {choice.granted_scopes.join(', ')}</p><button type='button' className={styles.button} disabled={busy||Date.parse(choice.expires_at)<=Date.now()} onClick={confirm}>Confirm {labels[provider]} identity</button></div>}
-    {accounts.data?.filter(a=>a.platform===provider).map(a=><div key={a.id}><h3>{a.display_name}</h3><p>{a.connection_state} · Publishing {a.publishing_enabled?'enabled':'disabled'}</p><button type='button' className={styles.button} disabled={busy} onClick={()=>inspect(a.id)}>Inspect {a.display_name} connection</button><AccountPublishingControl accountId={a.id} name={a.display_name} refresh={()=>{void accounts.refetch();}} /></div>)}
-    {health&&<div className={styles.notice}><p>Credential version {health.credential_version} · Expiry {new Date(health.access_expires_at).toLocaleString()}</p><p>{health.refresh_pending?'Renewal outcome needs reconciliation.':health.reconnect_required?'Reconnect required.':'Current local credential is usable; provider access remains revocable.'}</p><div className={styles.actions}><button type='button' className={styles.button} disabled={busy||health.refresh_pending||!maintenanceAvailable} onClick={()=>command('refresh')}>Renew existing grant</button><button type='button' className={styles.button} disabled={busy||health.connection_state==='disconnected'} onClick={()=>command('disconnect')}>Disable local connection</button></div></div>}
-  </section>;
+  const mine=accounts.data?.filter(a=>a.platform===provider)??[], available=!!status.data?.available&&!status.error, name=labels[provider];
+  // With nothing connected and nothing to connect, the row above already says all there is.
+  if(!mine.length&&!available&&!recover&&!choice&&!error&&!status.error) return null;
+  return <Box title={name}><div className={styles.connections} role='region' aria-label={`${name} accounts`}>
+    {(status.error||error)&&<p role='alert' className={styles.wrong}>{error??`We can’t tell right now if ${name} can be connected.`}</p>}
+    {mine.map(a=><article key={a.id} className={styles.connection}><div className={styles.connectionTop}><h3>{a.display_name}</h3><AdminTag tone={a.connection_state==='connected'?'green':'grey'}>{a.connection_state==='connected'?'Connected':'Not connected'}</AdminTag><LinkButton disabled={busy} onClick={()=>inspect(a.id)}>Details<span className='sr-only'>: {a.display_name}</span></LinkButton></div></article>)}
+    {health&&<><Facts items={[{label:'Permission ends',value:dayMonthYear(health.access_expires_at)},{label:'How it stands',value:health.refresh_pending?'We don’t know yet if it was renewed':health.reconnect_required?'It has to be connected again':'It works',wrong:health.reconnect_required}]} />
+      <div className={styles.buttons}>{maintenanceAvailable&&!health.refresh_pending&&<Button disabled={busy} onClick={()=>command('refresh')}>Renew the permission</Button>}{health.connection_state!=='disconnected'&&<DangerButton disabled={busy} onClick={()=>setAsking(true)}>Disconnect</DangerButton>}</div></>}
+    {choice&&<section className={styles.connection}><h3>Is this yours?</h3><p>{choice.display_name} {choice.handle?`(@${choice.handle}, ${choice.external_account_id})`:`(${choice.external_account_id})`}</p><div><Button kind='main' disabled={busy||Date.parse(choice.expires_at)<=Date.now()} onClick={confirm}>Yes, connect it</Button></div></section>}
+    <div className={styles.buttons}>{available&&<Button disabled={busy} onClick={start}>Connect {name}</Button>}{recover&&!choice&&<Button disabled={busy} onClick={recoverChoice}>Carry on connecting {name}</Button>}{(status.error||error)&&<Button disabled={busy} onClick={()=>{setError(undefined);void status.refetch();}}>Look again</Button>}</div>
+    <Dialog open={asking} title={`Disconnect ${name}?`} onClose={()=>setAsking(false)} actions={<><DangerButton onClick={()=>{setAsking(false);void command('disconnect');}}>Yes, disconnect</DangerButton><Button onClick={()=>setAsking(false)}>Keep it</Button></>}>
+      <p>Nothing can be posted to it until it is connected again.</p>{!available&&<p>New connections are off for now, so you can’t connect it again yet.</p>}
+    </Dialog>
+  </div></Box>;
 }
-export default function PlatformAccounts(){const {user}=useAuth(),{isAdmin}=useAdmin();if(!isAdmin||!user?.id)return <p>Admin access required.</p>;return <div className={styles.workspace} aria-label='Additional platform accounts'>{(['threads','x','tiktok'] as const).map(provider=><ProviderAccounts key={`${user?.id}:${provider}`} provider={provider} actor={user?.id??'signed-out'} />)}</div>;}
+export default function PlatformAccounts(){const {user}=useAuth(),{isAdmin}=useAdmin();if(!isAdmin||!user?.id)return <p>This is for admins.</p>;return <>{(['threads','x','tiktok'] as const).map(provider=><ProviderAccounts key={`${user.id}:${provider}`} provider={provider} actor={user.id} />)}</>;}

@@ -12,7 +12,6 @@ jest.mock('@/lib/api/axios', () => {
 });
 jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<unknown>) => read }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
-jest.mock('@/components/NewsletterBanner', () => ({ __esModule: true, default: () => null }));
 
 import HomeDashboardClient from '@/app/HomeDashboardClient';
 import HomePage from '@/app/page';
@@ -52,6 +51,19 @@ async function sent(): Promise<DehydratedState> {
   return JSON.parse(JSON.stringify((made as ReactElement<{ state: DehydratedState }>).props.state));
 }
 const report = () => screen.getByRole('heading', { level: 3, name: /^(Nairobi|Tana River|Kericho|Nandi|Siaya|Makueni)$/ });
+
+describe('the newsletter box is off (#937)', () => {
+  it.each(['en', 'sw', 'plain'])('Home asks nobody for an email address in %s, and ends on its last block', async lang => {
+    localStorage.setItem('auditgava-lang', lang);
+    const { container } = render(page());
+    await act(async () => {});
+    expect(container.querySelector('#newsletter, input[type=email], a[href*="newsletter"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/newsletter|jarida/i);
+    // Nothing empty is left where the box was: the last block has words in it.
+    const blocks = Array.from(container.querySelector('.main')!.children);
+    expect(blocks.at(-1)!.textContent).not.toBe('');
+  });
+});
 
 describe('what the server sends', () => {
   it('puts every main figure in the first HTML, and the browser reads none of them again', async () => {

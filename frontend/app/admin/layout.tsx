@@ -2,8 +2,8 @@
  * /admin – shared shell for the admin section.
  *
  * Wraps every admin route in <AdminGuard> (third defence layer behind
- * Next.js middleware and backend ``require_admin``) and renders a
- * task navigation and compact private-page headers. Public pages keep
+ * Next.js middleware and backend ``require_admin``) and draws the
+ * admin's own header and, on a phone, the bar along the bottom. Public pages keep
  * their own shell; authorization and actor-scoped cache eviction are shared.
  */
 'use client';
@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import AdminNav from '@/components/admin/AdminNav';
+import { AdminPageShape } from '@/components/admin/kit/page';
 import styles from '@/components/admin/admin.module.css';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -35,7 +36,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [actorId, isAdmin, queryClient]);
   return (
     <div className={styles.adminViewport}>
-      <AdminGuard>
+      {/* The page's own title and tabs while we check who is asking, so nothing moves afterwards. */}
+      <AdminGuard fallback={<><AdminNav still /><AdminPageShape /></>}>
         <AdminNav />
         {children}
       </AdminGuard>

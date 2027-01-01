@@ -20,15 +20,16 @@ test('verified admin actor change retires prior local caption even when next act
  client.setQueryData(socialKeys.detail(actorId,initial.id),initial);
  const view=()=> <QueryClientProvider client={client}><AdminLayout><SocialEditorPage postId={initial.id}/></AdminLayout></QueryClientProvider>;
  try{
-  const mounted=render(view());await screen.findByLabelText('Post text');await waitFor(()=>expect(screen.getByLabelText('Post text')).not.toBeDisabled());
-  fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'PRIVATE_ACTOR_A_UNSAVED_CAVEAT'}});
+  const mounted=render(view());await screen.findByLabelText('Words');await waitFor(()=>expect(screen.getByLabelText('Words')).not.toBeDisabled());
+  fireEvent.change(screen.getByLabelText('Words'),{target:{value:'PRIVATE_ACTOR_A_UNSAVED_CAVEAT'}});
   // A late former-actor request can legitimately populate its scoped cache after
   // layout eviction; the destination actor detail is already available here.
   client.setQueryData(socialKeys.detail(other,initial.id),loaded);
   client.setQueryData([...socialKeys.root(other),'accounts'],accounts);
   client.setQueryData([...socialKeys.root(other),'system'],{...system,publishing_enabled:false});
   actor=other;mounted.rerender(view());
-  expect(screen.getByLabelText('Post text')).toHaveValue('B authorized saved caption');
+  expect(screen.queryByDisplayValue('PRIVATE_ACTOR_A_UNSAVED_CAVEAT')).toBeNull();
+  expect(await screen.findByLabelText('Words')).toHaveValue('B authorized saved caption');
   expect(screen.queryByDisplayValue('PRIVATE_ACTOR_A_UNSAVED_CAVEAT')).toBeNull();
  }finally{client.clear();actor=actorId}
 });
@@ -36,5 +37,5 @@ test('new manual draft local text retires on verified actor change without any c
  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});actor=actorId;
  (api.get as jest.Mock).mockImplementation(async(path:string)=>({data:path.endsWith('/accounts')?{accounts}:path.endsWith('/system/status')?{...system,publishing_enabled:false}:{upload_available:false,library_available:false,allowed_mime_types:[],max_image_bytes:10485760,max_video_bytes:52428800,unavailable_reason:'Owned disabled media'}}));
  const view=()=> <QueryClientProvider client={client}><AdminLayout><SocialEditorPage/></AdminLayout></QueryClientProvider>;
- try{const mounted=render(view());await screen.findByLabelText('Post text');fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'PRIVATE_UNSAVED_MANUAL_ACTOR_A'}});actor='00000000-0000-4000-8000-000000000099';mounted.rerender(view());expect(screen.getByLabelText('Post text')).toHaveValue('');expect(screen.queryByDisplayValue('PRIVATE_UNSAVED_MANUAL_ACTOR_A')).toBeNull()}finally{client.clear();actor=actorId}
+ try{const mounted=render(view());await screen.findByLabelText('Words');fireEvent.change(screen.getByLabelText('Words'),{target:{value:'PRIVATE_UNSAVED_MANUAL_ACTOR_A'}});actor='00000000-0000-4000-8000-000000000099';mounted.rerender(view());expect(screen.queryByDisplayValue('PRIVATE_UNSAVED_MANUAL_ACTOR_A')).toBeNull();expect(await screen.findByLabelText('Words')).toHaveValue('');expect(screen.queryByDisplayValue('PRIVATE_UNSAVED_MANUAL_ACTOR_A')).toBeNull()}finally{client.clear();actor=actorId}
 });
