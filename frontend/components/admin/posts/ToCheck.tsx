@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { AdminTag, DoneMessage, Empty, LoadingShape, NoPicture, NoServer, NoticeBar, PostPicture } from '@/components/admin/kit';
 import AssetPreview from '@/components/admin/social/media/AssetPreview';
 import { Box, Button, ButtonLink, SourceLine, TextLink } from '@/components/kit';
-import { decodePost, toSocialError, type SocialPost } from '@/lib/api/social';
+import { decodePost, toSocialError } from '@/lib/api/social';
 import { useSocialMutation } from '@/lib/hooks/useSocial';
 import DropPost from './DropPost';
+import { justDone, type Done } from './justDone';
 import { dayOf, firstWords, PLATFORM, sourceOf, useToCheck, type Figure, type WaitingPost } from './posts';
 import styles from './posts.module.css';
 import { plainError } from './words';
@@ -64,17 +65,22 @@ export default function ToCheck() {
   const [page, setPage] = useState(1);
   const { data, error, refetch, isFetching } = useToCheck(page);
   const [dropping, setDropping] = useState<WaitingPost | null>(null);
-  const [dropped, setDropped] = useState<SocialPost | null>(null);
+  // What was done here, or on the post's own page a moment ago.
+  const [done, setDone] = useState<Done | null>(null);
+  useEffect(() => { const last = justDone.take(); if (last) setDone(last); }, []);
   const bringBack = useSocialMutation();
   // The last post on the last page was dropped.
   useEffect(() => { if (data && page > data.pages) setPage(data.pages); }, [data, page]);
 
+  /** A dropped post goes back in the list. An approved one loses its approval and its time, and waits for a check again. */
   async function undo() {
-    if (!dropped) return;
+    if (!done) return;
+    const { id, version: expected_version, title } = done.post, path = `/posts/${encodeURIComponent(id)}`;
     try {
-      await bringBack.run(`/posts/${encodeURIComponent(dropped.id)}/submit`, { expected_version: dropped.version }, decodePost, { postId: dropped.id });
-      setDropped(null);
-    } catch { /* Shown beside the message, and Undo tries again. */ }
+      if (done.undo === 'drop') await bringBack.run(`${path}/submit`, { expected_version }, decodePost, { postId: id });
+      else await bringBack.run(path, { expected_version, title, for_check: true }, decodePost, { method: 'patch', postId: id });
+      setDone(null);
+    } catch { /* Shown in the message, and Undo tries again. */ }
   }
   if (!data) {
     return error
@@ -85,12 +91,12 @@ export default function ToCheck() {
     {!data.posting_on && (
       <NoticeBar lead='Posting is off.' action={<ButtonLink href='/admin/settings'>Turn posting on</ButtonLink>}>You can still check and approve. Nothing goes out until you turn it on.</NoticeBar>
     )}
-    {dropped && <DoneMessage onUndo={undo} undoing={bringBack.isPending}>{bringBack.error ? plainError(toSocialError(bringBack.error)) : 'Dropped.'}</DoneMessage>}
+    {done && <DoneMessage onUndo={done.undo ? undo : undefined} undoing={bringBack.isPending}>{bringBack.error ? plainError(toSocialError(bringBack.error)) : done.said}</DoneMessage>}
     <div key='page' className={styles.columns}>
       <Box title={data.total ? `${data.total} to check` : 'To check'}
         foot={data.old_drafts > 0 && <><TextLink href='/admin/posts?view=old'>See {data.old_drafts} old {data.old_drafts === 1 ? 'draft' : 'drafts'}</TextLink><span className={styles.end}>Dropped, tests and replaced ones</span></>}>
         {data.total
-          ? <ul className={styles.list}>{data.posts.map(post => <Card key={post.id} post={post} onDrop={() => { setDropped(null); setDropping(post); }} />)}</ul>
+          ? <ul className={styles.list}>{data.posts.map(post => <Card key={post.id} post={post} onDrop={() => { setDone(null); setDropping(post); }} />)}</ul>
           : <Empty action={<ButtonLink href='/admin/posts/new'>Write a post</ButtonLink>}>No posts are waiting.</Empty>}
         {data.pages > 1 && (
           <div className={styles.pages}>
@@ -102,6 +108,6 @@ export default function ToCheck() {
       </Box>
       <Ideas figures={data.ideas} />
     </div>
-    <DropPost post={dropping} onClose={() => setDropping(null)} onDropped={post => { setDropping(null); setDropped(post); }} />
+    <DropPost post={dropping} onClose={() => setDropping(null)} onDropped={post => { setDropping(null); setDone({ post, said: 'Dropped.', undo: 'drop' }); }} />
   </>;
 }

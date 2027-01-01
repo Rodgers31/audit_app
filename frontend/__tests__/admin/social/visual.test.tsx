@@ -27,9 +27,9 @@ test('renders the approved queue/editor/preview direction with ready fixture met
   const queueLink = await screen.findByRole('link', { name: 'What does unsupported expenditure mean?' });
   expect(queueLink).toHaveAttribute('href', `/admin/posts/${p.id}?queue=view%3Dold`);
   rerender(<QueryClientProvider client={qc}><PageShell title='Review draft'><SocialEditorPage postId={p.id} /></PageShell></QueryClientProvider>);
-  await screen.findByRole('article', { name: 'Social post composer' });
-  fireEvent.click(screen.getByRole('button', { name: 'Save & validate' }));
-  await screen.findByText('Server-inspected image/png · 1200 × 630 · 12345 bytes');
+  await screen.findByRole('article', { name: 'One post' });
+  fireEvent.click(screen.getByRole('button', { name: 'Save and check' }));
+  await screen.findByText(/It is 1200 by 630\.$/);
   if (process.env.SOCIAL_VISUAL_DIR) {
     const directory = resolve(process.env.SOCIAL_VISUAL_DIR);
     mkdirSync(directory, { recursive: true });
@@ -42,7 +42,7 @@ test('renders the approved queue/editor/preview direction with ready fixture met
     exportFixture('queue.html');
     mobile = true;
     act(() => Array.from(mediaListeners).forEach(listener => listener()));
-    expect(screen.getByRole('button', { name: 'Save draft' }).closest('[data-social-actions-portal]')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save for later' }).closest('[data-social-actions-portal]')).toBeInTheDocument();
     exportFixture('queue-mobile.html');
     fireEvent.click(screen.getByRole('button', { name: /^Preview$/ }));
     exportFixture('queue-preview.html');

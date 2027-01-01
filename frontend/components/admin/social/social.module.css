@@ -33,9 +33,9 @@
 .queue { display: grid; gap: 10px; min-width: 0; }
 .draft { text-align: left; display: flex; flex-direction: column; gap: 7px; border: 1px solid var(--line); padding: 16px; border-radius: 7px; background: var(--paper); color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .draft[aria-pressed='true'] { border-color: var(--forest); background: var(--soft); }
-.tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--forest); font-weight: 600; }
-.muted { color: var(--muted); font-size: 12px; font-weight: 400; }
-.badge { display: inline-flex; padding: 4px 9px; background: var(--soft); color: var(--forest); border-radius: 4px; font-size: 12px; line-height: 1.5; }
+.tag { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--forest); font-weight: 600; }
+.muted { color: var(--muted); font-size: 13px; font-weight: 400; }
+.badge { display: inline-flex; padding: 4px 9px; background: var(--soft); color: var(--forest); border-radius: 4px; font-size: 13px; line-height: 1.5; }
 .editor { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; overflow: clip; }
 .editorHeading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid var(--line); }
 .editorHeading > div { min-width: 0; flex: 1 1 200px; }
@@ -71,7 +71,7 @@
 .overrideHead { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .mediaList { display: grid; gap: 10px; list-style: none; margin: 10px 0 0; padding: 0; }
 .mediaItem { background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 12px; display: grid; gap: 10px; overflow-wrap: anywhere; }
-.mediaId { font-family: monospace; font-size: 11px; }
+.mediaId { font-family: monospace; font-size: 13px; }
 .mediaControls { display: flex; flex-wrap: wrap; gap: 5px; }
 .reviewCheck { display: flex !important; gap: 9px; align-items: start; min-height: 44px; font-size: 13px; }
 .reviewCheck input { margin-top: 3px; }
@@ -142,7 +142,7 @@
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
 .fact { display: grid; gap: 8px; padding-block: 16px; border-bottom: 1px solid var(--line); }
 .factValue { font-size: 20px; font-variant-numeric: tabular-nums; font-weight: 600; }
-.diagnostic { overflow-wrap: anywhere; font: 12px/1.7 monospace; color: var(--muted); }
+.diagnostic { overflow-wrap: anywhere; font: 13px/1.7 monospace; color: var(--muted); }
 
 .workspace [role='alert']:focus { outline: 3px solid var(--forest); outline-offset: 3px; }
 :global(.dark) .workspace { --forest: #b2d2b8; --paper: #17281e; --line: #526449; --soft: #273b2d; --ink: #e7efe5; --muted: #bbc7b6; --alert: #ffb4a4; --action-bg: #a7d5b4; --action-ink: #10271a; --action-hover: #b8dfc2; --action-hover-ink: #10271a; --preview-paper: #1c3023; }
@@ -155,3 +155,5 @@
 
 /* The old drafts: the rows start at the box's own edge. */
 .strip { margin-top: 24px; }
+/* Holds the room of "Copy to a new post" while the post loads. */
+.copySlot { display: inline-block; min-width: 158px; min-height: 44px; }

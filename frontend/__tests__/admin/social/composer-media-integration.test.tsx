@@ -41,19 +41,19 @@ beforeEach(() => {
 afterEach(() => { qc.clear(); global.fetch = originalFetch; });
 
 test('pending media blocks publication commands and completion preserves current text and overrides', async () => {
-  mount(); fireEvent.click(screen.getByRole('button', { name: 'Save & validate' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Publish now' })).toBeEnabled());
+  mount(); fireEvent.click(screen.getByRole('button', { name: 'Save and check' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled());
   await upload(0);
-  expect(screen.getByRole('button', { name: 'Publish now' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Save & validate' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Duplicate as new manual draft' })).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'New text entered while upload was pending.' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Customize text' }));
-  fireEvent.change(screen.getByLabelText('Account text'), { target: { value: 'A newer Facebook override.' } });
-  expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Post it now' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save and check' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Copy to a new post' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'New text entered while upload was pending.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Use different words' }));
+  fireEvent.change(screen.getByLabelText('Words on this account'), { target: { value: 'A newer Facebook override.' } });
+  expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
   await act(async () => finish({ data: asset() }));
-  await screen.findByLabelText('Master media 1 alt text');
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  await screen.findByLabelText('Post media 1 alt text');
+  fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
   await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
   const document = patch.mock.calls[0][1].document;
   expect(document.master.text).toBe('New text entered while upload was pending.');
@@ -65,12 +65,12 @@ test('pending media blocks publication commands and completion preserves current
 test('switching account while an override uploads never attaches that asset to the new account', async () => {
   const p = post({ document: { ...post().document, targets: [facebookId, instagramId].map(account_id => ({ account_id, format: 'image' as const, overrides: { media: { mode: 'replace' as const, value: [] } } })) } });
   mount(p); await upload(1);
-  fireEvent.click(screen.getByRole('button', { name: 'Instagram · AuditGava test Instagram' }));
+  fireEvent.click(screen.getByRole('button', { name: 'On Instagram' }));
   await act(async () => finish({ data: asset() }));
   await waitFor(() => expect(screen.queryByText('Inspecting actual media bytes…')).not.toBeInTheDocument());
   expect(screen.queryByLabelText('Account media 1 alt text')).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Save the explicitly empty account overrides.' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Save the explicitly empty account overrides.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
   await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
   expect(patch.mock.calls[0][1].document.targets.map((t: { overrides: object }) => t.overrides)).toEqual([{ media: { mode: 'replace', value: [] } }, { media: { mode: 'replace', value: [] } }]);
 });
@@ -80,13 +80,13 @@ test('a same-revision status refresh cannot reconcile over a pending media opera
   mount();
   await upload(0);
   await act(async () => { qc.setQueryData(socialKeys.detail(actorId, saved.id), post({ ...saved, version: 2, editorial_state: 'pending_review' })); });
-  await screen.findByText(/A newer saved post version is available/);
-  expect(screen.getByRole('button', { name: 'Load current revision' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+  // Nothing is offered while the picture is still on its way.
+  expect(screen.queryByRole('button', { name: 'Use theirs' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save and check' })).toBeDisabled();
   await act(async () => { finish({ data: asset() }); });
-  expect(await screen.findByLabelText('Master media 1 alt text')).toHaveValue('Evidence description');
-  expect(screen.getByText('Unsaved edits')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Load current revision' })).toBeDisabled();
+  expect(await screen.findByLabelText('Post media 1 alt text')).toHaveValue('Evidence description');
+  expect(await screen.findByText(/The other admin saved it at/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
   expect(patch).not.toHaveBeenCalled();
 });
 import '../../../tests/socialRecoveryCrypto';

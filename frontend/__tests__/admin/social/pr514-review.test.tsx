@@ -24,20 +24,20 @@ test('publication refresh updates civil inputs and clears an obsolete DST choice
   const p = scheduled(), qc = client();
   const controls = (value: SocialPost) => <QueryClientProvider client={qc}><SocialScheduleControls post={value} system={system} disabled={false} onUpdated={jest.fn()} /></QueryClientProvider>;
   const mounted = render(controls(p));
-  fireEvent.change(screen.getByLabelText('New local publish time'), { target: { value: '2027-11-07T01:30' } });
-  fireEvent.change(screen.getByLabelText('Schedule timezone'), { target: { value: 'America/Chicago' } });
-  fireEvent.change(screen.getByLabelText('New UTC offset'), { target: { value: '-06:00' } });
-  fireEvent.change(screen.getByLabelText('Reason for schedule change'), { target: { value: 'Review civil intent' } });
+  fireEvent.change(screen.getByLabelText('New day and time'), { target: { value: '2027-11-07T01:30' } });
+  fireEvent.change(screen.getByLabelText('Time zone for it'), { target: { value: 'America/Chicago' } });
+  fireEvent.change(screen.getByLabelText('The clocks change, so this hour comes twice'), { target: { value: '-06:00' } });
+  fireEvent.change(screen.getByLabelText('Why change it?'), { target: { value: 'Review civil intent' } });
   mounted.rerender(controls({ ...p, targets: [{ ...p.targets[0], safe_error_message: 'Polling update' }] }));
-  expect(screen.getByLabelText('New local publish time')).toHaveValue('2027-11-07T01:30');
-  expect(screen.getByLabelText('New UTC offset')).toHaveValue('-06:00');
+  expect(screen.getByLabelText('New day and time')).toHaveValue('2027-11-07T01:30');
+  expect(screen.getByLabelText('The clocks change, so this hour comes twice')).toHaveValue('-06:00');
   mounted.rerender(controls({ ...p, version: p.version + 1, publication: { ...p.publication!, version: 3, schedule_timezone: 'America/New_York', requested_local_time: '2027-11-07T01:30:00', scheduled_for: '2027-11-07T05:30:00Z' } }));
-  expect(screen.getByLabelText('Schedule timezone')).toHaveValue('America/New_York');
-  expect(screen.getByLabelText('New UTC offset')).toHaveValue('');
-  expect(screen.getByRole('button', { name: 'Confirm reschedule' })).toBeDisabled();
+  expect(screen.getByLabelText('Time zone for it')).toHaveValue('America/New_York');
+  expect(screen.getByLabelText('The clocks change, so this hour comes twice')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Move it' })).toBeDisabled();
   mounted.rerender(controls({ ...p, publication: { ...p.publication!, id: '00000000-0000-4000-8000-000000000065', schedule_timezone: 'UTC', requested_local_time: '2028-03-01T12:30:00', scheduled_for: '2028-03-01T12:30:00Z' } }));
-  expect(screen.getByLabelText('Schedule timezone')).toHaveValue('UTC');
-  expect(screen.getByLabelText('New local publish time')).toHaveValue('2028-03-01T12:30');
+  expect(screen.getByLabelText('Time zone for it')).toHaveValue('UTC');
+  expect(screen.getByLabelText('New day and time')).toHaveValue('2028-03-01T12:30');
 });
 
 test('publish-now receipt resets old future inputs to the accepted UTC schedule', async () => {
@@ -48,23 +48,23 @@ test('publish-now receipt resets old future inputs to the accepted UTC schedule'
     return { data: { ...p, version: 2, publication: { ...p.publication!, version: 3, scheduled_for: due, schedule_timezone: 'UTC', requested_local_time: due.slice(0, -1) }, targets: [{ ...p.targets[0], next_action_at: due }] } };
   });
   render(<QueryClientProvider client={qc}><Harness /></QueryClientProvider>);
-  fireEvent.change(screen.getByLabelText('Reason for schedule change'), { target: { value: 'Advance reviewed delivery' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Publish unsent now' }));
-  await screen.findByText(/Publish-now accepted for unchanged unsent destinations/);
-  expect(screen.getByLabelText('Schedule timezone')).toHaveValue('UTC');
-  expect(screen.getByLabelText('New local publish time')).toHaveValue(acceptedTime);
-  expect(screen.getByRole('button', { name: 'Confirm reschedule' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Why change it?'), { target: { value: 'Advance reviewed delivery' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send it now instead' }));
+  await screen.findByText(/It is going out now/);
+  expect(screen.getByLabelText('Time zone for it')).toHaveValue('UTC');
+  expect(screen.getByLabelText('New day and time')).toHaveValue(acceptedTime);
+  expect(screen.getByRole('button', { name: 'Move it' })).toBeDisabled();
 });
 
 test('editing the draft preserves a same-version schedule edit while disabling submission', () => {
   const p = scheduled(), qc = client(); get.mockResolvedValue({ data: p }); qc.setQueryData(socialKeys.detail(actorId, p.id), p);
   render(<QueryClientProvider client={qc}><SocialComposer initialPost={p} accounts={accounts} system={system} /></QueryClientProvider>);
-  fireEvent.change(screen.getByLabelText('New local publish time'), { target: { value: '2027-01-08T10:00' } });
-  fireEvent.change(screen.getByLabelText('Schedule timezone'), { target: { value: 'Europe/London' } });
-  fireEvent.change(screen.getByLabelText('Draft title'), { target: { value: 'Edited draft' } });
-  expect(screen.getByLabelText('New local publish time')).toHaveValue('2027-01-08T10:00');
-  expect(screen.getByLabelText('Schedule timezone')).toHaveValue('Europe/London');
-  expect(screen.getByRole('button', { name: 'Confirm reschedule' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('New day and time'), { target: { value: '2027-01-08T10:00' } });
+  fireEvent.change(screen.getByLabelText('Time zone for it'), { target: { value: 'Europe/London' } });
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Edited draft' } });
+  expect(screen.getByLabelText('New day and time')).toHaveValue('2027-01-08T10:00');
+  expect(screen.getByLabelText('Time zone for it')).toHaveValue('Europe/London');
+  expect(screen.getByRole('button', { name: 'Move it' })).toBeDisabled();
 });
 
 test.each(['failed', 'blocked', 'reconciling', 'outcome_unknown'] as const)('attention always shows current %s plus past attention, even behind a full preview', async state => {

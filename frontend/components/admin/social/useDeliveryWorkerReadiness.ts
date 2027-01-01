@@ -19,7 +19,7 @@ export default function useDeliveryWorkerReadiness(worker?: SocialSystemStatus['
     const age = value ? now - Date.parse(value) : NaN;
     return Number.isFinite(age) && age >= -5_000 && age <= limit;
   };
-  if (state === 'stale' || ['active', 'idle'].includes(state ?? '') && (!recent(heartbeat) || !recent(scan))) return 'Delivery worker status is stale or incomplete. Refresh status before immediate publication.';
-  if (!['active', 'idle'].includes(state ?? '')) return `Delivery worker is ${state === 'stopped' ? 'stopped' : 'unavailable'}. Immediate publication is unavailable; draft saving and review remain available.`;
+  if (state === 'stale' || ['active', 'idle'].includes(state ?? '') && (!recent(heartbeat) || !recent(scan))) return 'The part that sends posts hasn’t reported lately, so nothing can go out right now.';
+  if (!['active', 'idle'].includes(state ?? '')) return state === 'stopped' ? 'The part that sends posts isn’t running, so nothing can go out right now.' : 'We can’t tell if the part that sends posts is running, so nothing can go out right now.';
   return undefined;
 }

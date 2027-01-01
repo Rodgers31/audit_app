@@ -79,7 +79,7 @@ test('account media and intentional empty alt text remain isolated from other ac
     const master:SocialContent={ text:'',link:null,hashtags:[],media:[] }, [targets,setTargets]=useState<DocumentTarget[]>([{ account_id:actor,format:'image',overrides:{} },{ account_id:id,format:'image',overrides:{} }]), [selected,select]=useState(0);
     return <><button onClick={()=>select(1)}>Second account</button><SocialOverrides target={targets[selected]} master={master} onChange={value=>setTargets(current=>current.map(item=>item.account_id===value.account_id?value:item))} /><output data-testid='accounts'>{JSON.stringify(targets)}</output></>;
   }
-  mount(<Accounts />); fireEvent.click(screen.getByRole('button',{ name:'Customize media' })); await open('Choose from library'); fireEvent.click(await screen.findByRole('button',{ name:'Use proof.png' }));
+  mount(<Accounts />); fireEvent.click(screen.getByRole('button',{ name:'Use different pictures' })); await open('Choose from library'); fireEvent.click(await screen.findByRole('button',{ name:'Use proof.png' }));
   fireEvent.change(screen.getByLabelText('Account media 1 alt text'),{ target:{ value:'' } }); const document=JSON.parse(screen.getByTestId('accounts').textContent!);
   expect(document[0].overrides.media).toEqual({ mode:'replace',value:[{ asset_id:id,alt_text:'',caption_asset_id:null }] }); expect(document[1].overrides).toEqual({});
   fireEvent.click(screen.getByRole('button',{ name:'Second account' })); expect(screen.queryByLabelText('Account media 1 alt text')).not.toBeInTheDocument();

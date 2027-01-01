@@ -32,7 +32,7 @@ export const ADDRESSES = [
   { path: '/admin/data/run/[source]', section: 'data', title: null, crumbs: DATA },
 
   { path: '/admin/posts', section: 'posts', title: 'Posts', tabs: true, line: 'You approve every post. Nothing goes out without you.' },
-  { path: '/admin/posts/new', section: 'posts', title: 'Write a post', crumbs: POSTS },
+  { path: '/admin/posts/new', section: 'posts', title: 'Write a post', crumbs: POSTS, line: 'Start from a figure and the words, link, source and picture are filled in for you.' },
   { path: '/admin/posts/scheduled', section: 'posts', title: 'Scheduled', tabs: true },
   { path: '/admin/posts/posted', section: 'posts', title: 'Posted', tabs: true },
   { path: '/admin/posts/pictures', section: 'posts', title: 'Pictures', tabs: true },

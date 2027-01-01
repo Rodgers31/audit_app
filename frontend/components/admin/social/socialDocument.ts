@@ -42,44 +42,44 @@ export function postDestinationIssue(content: SocialContent): string | null {
   });
   urls.push(...(masked.join('').match(/(?<![\w@])(?:[a-z0-9][a-z0-9-]{0,62}\.){1,10}[a-z]{2,63}(?::[0-9]+)?(?:[/?:#][^\s<>]*)?/gi) ?? []));
   const safe = urls.map(url => url.replace(/[.,;!?)]+$/, '')).map(url => url.includes('://') ? url : 'https://'+url);
-  if (content.link !== null && !auditgavaUrl(content.link) || safe.some(url => !auditgavaUrl(url))) return 'Post links must lead to AuditGava. Original publisher links belong in source references.';
-  if (content.link === null && !safe.length) return 'An AuditGava destination is required for this post.';
+  if (content.link !== null && !auditgavaUrl(content.link) || safe.some(url => !auditgavaUrl(url))) return 'The link must go to a page on auditgava.com. The report itself goes under “More”.';
+  if (content.link === null && !safe.length) return 'The post needs a link to a page on auditgava.com.';
   return null;
 }
 
 /** Presence checks only. Source authority and publication eligibility are validated separately. */
 export function copyPreparationIssues(draft: SocialDraftInput, accounts: SocialAccount[]): string[] {
   const issues: string[] = [];
-  if (!draft.references.some(reference => httpsUrl(reference.url))) issues.push('Add supporting source references.');
-  if (!draft.document.targets.length) issues.push('Choose a destination account.');
+  if (!draft.references.some(reference => httpsUrl(reference.url))) issues.push('Name the report it is from.');
+  if (!draft.document.targets.length) issues.push('Pick where it goes.');
   for (const target of draft.document.targets) {
     const account = accounts.find(value => value.id === target.account_id);
-    if (!account) { issues.push('A destination account is unavailable. Refresh connected accounts.'); continue; }
+    if (!account) { issues.push('An account it goes to is gone.'); continue; }
     const siblings = draft.document.targets.map(value => accounts.find(item => item.id === value.account_id)).filter(value => value?.platform === account.platform);
     const repeatedName = siblings.some(value => value?.id !== account.id && value?.display_name === account.display_name);
     const label = platformLabels[account.platform] + (siblings.length > 1 ? ` · ${account.display_name}${repeatedName ? ` (${account.id})` : ''}` : '');
     const content = resolveContent(draft.document.master, target);
-    if (!content.text.trim()) issues.push(`${label}: add a caption.`);
-    if (postDestinationIssue(content)) issues.push(`${label}: add a valid AuditGava destination.`);
-    if (!content.hashtags.some(tag => hashtagShape.test(tag) && hashtagLetter.test(tag))) issues.push(`${label}: add relevant hashtags or a topic.`);
+    if (!content.text.trim()) issues.push(`${label}: write the words.`);
+    if (postDestinationIssue(content)) issues.push(`${label}: add a link to a page on auditgava.com.`);
+    if (!content.hashtags.some(tag => hashtagShape.test(tag) && hashtagLetter.test(tag))) issues.push(`${label}: add a hashtag.`);
   }
   return Array.from(new Set(issues));
 }
 export function targetHints(master: SocialContent, target: DocumentTarget, account?: SocialAccount): string[] {
-  if (!account) return ['Account is unavailable. Explicitly remove it or refresh the connected accounts.'];
+  if (!account) return ['We can’t find this account any more. Untick it to leave it out.'];
   const hints: string[] = [];
-  if (!account.publishing_enabled) hints.push('Publishing is disabled for this account.');
+  if (!account.publishing_enabled) hints.push('Posting to this account is off.');
   const formats = supportedFormats(account);
-  if (!formats.length) hints.push('Supported formats are unknown. Backend validation is required.');
-  else if (!formats.includes(target.format)) hints.push(`This account does not support the ${target.format} format.`);
+  if (!formats.length) hints.push('We don’t know yet what this account can take. The check will say.');
+  else if (!formats.includes(target.format)) hints.push('This account can’t take that.');
   const content = resolveContent(master, target);
-  if (target.format !== 'text' && !content.media.length) hints.push('This format needs media. Add an image or video before posting.');
-  if (target.format === 'text' && content.media.length) hints.push('Media references are selected with a text format. Check backend validation.');
-  if (!account.capabilities.eligible) hints.push('Publishing eligibility has not been verified.');
-  if (!account.capabilities.adapter_available) hints.push('This platform adapter is unavailable.');
-  if (account.capabilities.price_class === 'paid') hints.push('This account requires paid API access. Confirm the approved budget before publication.');
+  if (target.format !== 'text' && !content.media.length) hints.push('This needs a picture or a video first.');
+  if (target.format === 'text' && content.media.length) hints.push('There is a picture, but it goes out as words only. Change that above.');
+  if (!account.capabilities.eligible) hints.push('We haven’t checked yet that this account can post.');
+  if (!account.capabilities.adapter_available) hints.push('We can’t send to this platform yet.');
+  if (account.capabilities.price_class === 'paid') hints.push('Posting here costs money.');
   const limit = account.capabilities.limits.max_text_length;
-  if (typeof limit === 'number' && Number.isFinite(limit) && limit >= 0 && Array.from(content.text).length > limit) hints.push(`Text exceeds the reported ${limit} character limit. Counting here is provisional.`);
+  if (typeof limit === 'number' && Number.isFinite(limit) && limit >= 0 && Array.from(content.text).length > limit) hints.push(`That is more than the ${limit} letters this account takes.`);
   return hints;
 }
 export function httpsUrl(value: string | null | undefined): string | undefined {
@@ -92,11 +92,11 @@ export interface CivilCandidate { utc: string; offset: string }
 export function resolveCivilTime(localTime: string, timezone: string): { candidates: CivilCandidate[]; error?: string } {
   if (!localTime) return { candidates: [] };
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(localTime);
-  if (!match) return { candidates: [], error: 'Enter a valid local date and time.' };
+  if (!match) return { candidates: [], error: 'Pick a real day and time.' };
   const [, year, month, day, hour, minute, seconds = '00'] = match;
   const civil = `${year}-${month}-${day}T${hour}:${minute}:${seconds}`;
   const base = Date.parse(`${civil}Z`);
-  if (!Number.isFinite(base) || new Date(base).toISOString().slice(0, 19) !== civil) return { candidates: [], error: 'Enter a valid local date and time.' };
+  if (!Number.isFinite(base) || new Date(base).toISOString().slice(0, 19) !== civil) return { candidates: [], error: 'Pick a real day and time.' };
   try {
     const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     const candidates: CivilCandidate[] = [];
@@ -108,6 +108,6 @@ export function resolveCivilTime(localTime: string, timezone: string): { candida
         candidates.push({ utc: new Date(instant).toISOString(), offset: `${sign}${String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0')}:${String(Math.abs(offset) % 60).padStart(2, '0')}` });
       }
     }
-    return candidates.length ? { candidates } : { candidates, error: 'This local time does not exist in the selected timezone. Choose another time.' };
-  } catch { return { candidates: [], error: 'Enter a recognized IANA timezone, such as Africa/Nairobi.' }; }
+    return candidates.length ? { candidates } : { candidates, error: 'The clocks change, so that hour doesn’t exist there. Pick another.' };
+  } catch { return { candidates: [], error: 'We don’t know that time zone. Kenya’s is Africa/Nairobi.' }; }
 }

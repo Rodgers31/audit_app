@@ -25,12 +25,11 @@ function mount(p = revised(), workspace = false) {
 beforeEach(() => jest.clearAllMocks());
 test('past receipt stays separate from draft publication and current command targets', async () => {
   const p = revised(); get.mockResolvedValue({ data: p }); mount(p);
-  const region = await screen.findByRole('region', { name: 'Delivery history' });
-  expect(within(region).getByText('cancelled')).toBeInTheDocument();
-  expect(within(region).getByText(/2027-01-05T07:00:00Z/)).toBeInTheDocument();
-  expect(within(region).getByText(/00000000-0000-4000-8000-000000000041/)).toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'Schedule management' })).not.toBeInTheDocument();
-  expect(screen.queryByLabelText(/Reason to retry/)).not.toBeInTheDocument();
+  const region = await screen.findByRole('region', { name: 'Earlier times' });
+  expect(within(region).getByText('Stopped')).toBeInTheDocument();
+  expect(within(region).getByText(/It was due .*10:00 am/)).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Change its time' })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/Why try again on/)).not.toBeInTheDocument();
 });
 test('history endpoint is fetched only on inspection and pages exact post receipts', async () => {
   const p = revised(21), first = Array.from({ length: 20 }, (_, i) => ({ ...receipt(), id: `00000000-0000-4000-8000-${String(100 + i).padStart(12, '0')}` }));
@@ -39,12 +38,12 @@ test('history endpoint is fetched only on inspection and pages exact post receip
   get.mockImplementation(async (path, options) => ({ data: path.endsWith('/history') ? { post_id: p.id, targets: options.params.page === 1 ? first : [last], total: 21, page: options.params.page, page_size: 20, has_more: options.params.page === 1 } : p }));
   const { container } = mount(p);
   expect(get.mock.calls.filter(([path]) => path.endsWith('/history'))).toHaveLength(0);
-  fireEvent.click(screen.getByRole('button', { name: 'Inspect all delivery history' }));
-  await screen.findByText('Delivery history page 1 of 2');
-  fireEvent.click(screen.getByRole('button', { name: 'Next history page' }));
-  const link = await screen.findByRole('link', { name: 'View historical Facebook post' });
+  fireEvent.click(screen.getByRole('button', { name: 'See all of them' }));
+  await screen.findByText('Page 1 of 2');
+  fireEvent.click(screen.getByRole('button', { name: 'Older' }));
+  const link = await screen.findByRole('link', { name: 'View the earlier Facebook post' });
   expect(link).toHaveAttribute('href', last.remote_url);
-  expect(screen.getByText(/Confirmed publication: 2026-10-05T12:00:00Z/)).toBeInTheDocument();
+  expect(screen.getByText(/Went out .*3:00 pm/)).toBeInTheDocument();
   expect(get).toHaveBeenCalledWith(`/admin/social/posts/${p.id}/history`, expect.objectContaining({ params: { page: 2, page_size: 20 } }));
   if (process.env.SOCIAL_SCHEDULE_VISUAL_DIR) {
     const { mkdirSync, readFileSync, writeFileSync } = await import('fs');

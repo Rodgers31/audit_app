@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import type { FigurePicture, PicturePart, PictureStyle, PostFigure } from '@/components/admin/kit/types';
 import { reportHref } from '@/components/kit/format';
 import api from '@/lib/api/axios';
-import { SOCIAL_PLATFORMS, type SocialPlatform } from '@/lib/api/social';
+import { SOCIAL_PLATFORMS, type SocialAccount, type SocialDraftInput, type SocialPlatform, type SocialReference } from '@/lib/api/social';
 import { count, object, text, timestamp } from '@/lib/admin/audit';
 import { useAdmin } from '@/lib/auth/admin';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { socialKeys } from '@/lib/hooks/useSocial';
+import { SITE } from './links';
 
 /* ── What the server promises. An answer of another shape is refused, so a page never shows half a figure. ── */
 
@@ -105,7 +106,7 @@ export function useToCheck(page: number) {
 export function useFigureOfPost(post: string | undefined, revision: string | undefined) {
   const { enabled, who } = useWho();
   return useQuery({
-    queryKey: ['admin', 'post-figure', who, 'post', post, revision], enabled: enabled && !!post && !!revision, staleTime: 300_000, retry: 1,
+    queryKey: ['admin', 'post-figure', who, 'post', post, revision], enabled: enabled && !!post && !!revision, staleTime: 300_000, retry: false,
     queryFn: ({ signal }) => ask(`/of-post/${encodeURIComponent(post!)}`, readWhatItSays, signal),
   });
 }
@@ -118,7 +119,7 @@ export function useFigure(key: string | null) {
 }
 export function useFigures(group: FigureGroup | null, q: string, page: number) {
   const { enabled, who } = useWho();
-  return useQuery({
+  return useQuery<FigurePage>({
     queryKey: ['admin', 'post-figure', who, 'list', group, q, page], enabled, staleTime: 300_000, retry: 1, placeholderData: before => before,
     queryFn: ({ signal }) => ask('', readFigures, signal, { page, ...(group ? { group } : {}), ...(q ? { q } : {}) }),
   });
@@ -143,3 +144,35 @@ export function sourceOf(post: Pick<WhatItSays, 'figure' | 'sources'>) {
 }
 /** The first thing it says: everything up to the first empty line. */
 export const firstWords = (words: string) => words.trim().split(/\n\s*\n/)[0];
+
+/* ── A post from a figure ── */
+
+const kindOf = (figure: Figure) => figure.source.label.startsWith('Auditor') ? 'audit_finding' : figure.group === 'debt' ? 'debt_update' : 'budget_update';
+/**
+ * Fills a post in from a figure: its words, link, hashtags, report and title. What
+ * the owner already chose, where it goes and its own pictures, stays. A post that
+ * goes nowhere yet gets Facebook, and Instagram only when there is a picture to send.
+ */
+export function fromFigure(figure: Figure, post: SocialDraftInput, accounts: readonly SocialAccount[]): SocialDraftInput {
+  const { master, targets } = post.document;
+  const ready = accounts.filter(account => account.connection_state === 'connected' && account.publishing_enabled && (account.platform === 'facebook' || account.platform === 'instagram' && master.media.length > 0));
+  return {
+    title: figure.sentence.replace(/\.$/, '').slice(0, 180), content_type: kindOf(figure),
+    references: [{ url: figure.source.url, label: figure.source.label }],
+    document: {
+      ...post.document, master: { ...master, text: figure.words, link: SITE + figure.page_url, hashtags: figure.hashtags.map(tag => tag.startsWith('#') ? tag : `#${tag}`) },
+      targets: targets.length ? targets.map(target => ({ ...target, overrides: target.overrides.media ? { media: target.overrides.media } : {} }))
+        : ready.map(account => ({ account_id: account.id, format: master.media.length ? 'image' as const : 'text' as const, overrides: {} })),
+    },
+  };
+}
+const HOMES: readonly [string, string][] = [
+  ['cob.go.ke', 'Controller of Budget'], ['kra.go.ke', 'Revenue Authority'], ['treasury.go.ke', 'Treasury'], ['oagkenya.go.ke', 'Auditor-General'],
+];
+/** Who each report is from, before the post is saved and the server can say. */
+export const sourcesOf = (references: readonly SocialReference[]): Source[] => references.flatMap(({ url, label }) => {
+  try {
+    const host = new URL(url).hostname;
+    return [{ url, publisher: HOMES.find(([home]) => host === home || host.endsWith(`.${home}`))?.[1] ?? label ?? host.replace(/^www\./, '') }];
+  } catch { return []; }
+});

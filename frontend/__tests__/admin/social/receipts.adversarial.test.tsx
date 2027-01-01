@@ -36,24 +36,24 @@ test.each(['empty', 'partial', 'duplicate', 'different post'])('a %s publication
   if (attack === 'different post') receipt.post_id = '00000000-0000-4000-8000-000000000011';
   send.mockImplementation(async path => ({ data: path.endsWith('/validate') ? validation(p) : receipt }));
   mount(p);
-  fireEvent.click(screen.getByRole('button', { name: 'Save & validate' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Publish now' })).toBeEnabled());
-  fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save & validate' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Save and check' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
   expect(send.mock.calls.some(c => c[0].endsWith('/publish'))).toBe(true);
-  expect(screen.queryByText(/Publication accepted/)).not.toBeInTheDocument();
-  expect(screen.getByRole('alert')).toHaveTextContent(/INVALID RESPONSE/);
+  expect(screen.queryByText(/Sending to/)).not.toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(/didn’t make sense/);
 });
 
 test.each(['old version', 'different post'])('a successful save response containing %s cannot discard the pending local edit', async attack => {
   const p = post();
   const response = post({ ...(attack === 'different post' ? { id: '00000000-0000-4000-8000-000000000011', version: 2 } : {}) });
   patch.mockResolvedValue({ data: response }); mount(p);
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Local facts that must survive a wrong save receipt' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled());
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Local facts that must survive a wrong save receipt' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save for later' })).toBeEnabled());
   expect(patch).toHaveBeenCalledTimes(1);
-  expect(screen.getByLabelText('Post text')).toHaveValue('Local facts that must survive a wrong save receipt');
+  expect(screen.getByLabelText('Words')).toHaveValue('Local facts that must survive a wrong save receipt');
   expect(screen.queryByText(/Draft saved/)).not.toBeInTheDocument();
-  expect(screen.getByRole('alert')).toHaveTextContent(/INVALID RESPONSE/);
+  expect(screen.getByRole('alert')).toHaveTextContent(/didn’t make sense/);
 });

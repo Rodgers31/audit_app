@@ -1,6 +1,6 @@
-import { AdminPage, TodaysPage } from '@/components/admin/kit';
-import NewPostPage from '@/app/admin/social/new/page';
+'use client';
 
-export default function Page() {
-  return <AdminPage at='/admin/posts/new'><TodaysPage><NewPostPage /></TodaysPage></AdminPage>;
-}
+import { Suspense } from 'react';
+import NewPost from '@/components/admin/posts/NewPost';
+
+export default function Page() { return <Suspense><NewPost at='/admin/posts/new' /></Suspense>; }

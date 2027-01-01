@@ -54,8 +54,8 @@ test.each(['image/png','video/mp4'] as const)('add %s, review saved preview with
   expect(document.master.media).toEqual([{asset_id:mediaId,alt_text:mime==='image/png'?'An inspected source illustration':null,caption_asset_id:null}]);
   expect(patch.mock.calls[0][1].references).toEqual([{url:'https://www.kra.go.ke/source',label:'Kenya Revenue Authority'}]);
   expect(send.mock.calls[1][1]).toMatchObject({expected_version:2});
-  expect(screen.getByRole('region',{name:'Resolved post preview'})).toHaveTextContent('#PAYE #Kenya');
-  expect(screen.getByRole('button',{name:'Publish now'})).toBeDisabled();
+  expect(screen.getByRole('region',{name:'How the post will look'})).toHaveTextContent('#PAYE #Kenya');
+  expect(screen.getByRole('button',{name:'Post it now'})).toBeDisabled();
   expect(send.mock.calls.every(c=>c[0].endsWith('/validate'))).toBe(true);
 });
 
@@ -68,7 +68,7 @@ test('unknown capabilities or incompatible media retain every target and never c
 
 
 test.each([',',';',')',''])('an adjacent external caption URL after %s still blocks publication',separator=>{
-  expect(postDestinationIssue({...saved.document.master,text:'Read https://www.auditgava.com/budget'+separator+'https://evil.test/source'})).toMatch(/AuditGava/);
+  expect(postDestinationIssue({...saved.document.master,text:'Read https://www.auditgava.com/budget'+separator+'https://evil.test/source'})).toMatch(/auditgava\.com/);
   expect(postDestinationIssue({...saved.document.master,text:'Read https://www.auditgava.com/budget'+separator+'https://www.auditgava.com/debt'})).toBeNull();
 });
 
@@ -92,50 +92,50 @@ test('a delayed autosave stops its validation chain when the composer unmounts',
 test('legacy generated copy names missing preparation instead of claiming it is prepared',()=>{
   saved={...saved,document:{...saved.document,master:{...saved.document.master,hashtags:[]},targets:[{account_id:facebookId,format:'text',overrides:{}}]}};
   mount();
-  expect(screen.getByText('Copy needs preparation')).toBeInTheDocument();
-  expect(screen.getByText('Facebook: add relevant hashtags or a topic.')).toBeInTheDocument();
+  expect(screen.getByText('The words need some work')).toBeInTheDocument();
+  expect(screen.getByText('Facebook: add a hashtag.')).toBeInTheDocument();
   expect(screen.queryByText(/source references are prepared/)).not.toBeInTheDocument();
-  expect(screen.getByRole('button',{name:'Publish now'})).toBeDisabled();
+  expect(screen.getByRole('button',{name:'Post it now'})).toBeDisabled();
   expect(send.mock.calls.some(c=>c[0].endsWith('/prepare'))).toBe(false);
 });
 
 test('complete copy requests review without claiming publication or source readiness',()=>{
   mount();
-  expect(screen.getByText('Review saved copy')).toBeInTheDocument();
-  expect(screen.getByText(/Source and account checks still apply/)).toBeInTheDocument();
-  expect(screen.queryByText('Copy needs preparation')).not.toBeInTheDocument();
-  expect(screen.getByRole('button',{name:'Publish now'})).toBeDisabled();
+  expect(screen.getByText('Read the saved words')).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Approve'})).toBeDisabled();
+  expect(screen.queryByText('The words need some work')).not.toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Post it now'})).toBeDisabled();
 });
 
 test('an empty account hashtag override is incomplete even when the master has hashtags',()=>{
   saved={...saved,document:{...saved.document,targets:[{account_id:facebookId,format:'text',overrides:{hashtags:{mode:'replace',value:[]}}}]}};
   mount();
-  expect(screen.getByText('Copy needs preparation')).toBeInTheDocument();
-  expect(screen.getByText('Facebook: add relevant hashtags or a topic.')).toBeInTheDocument();
+  expect(screen.getByText('The words need some work')).toBeInTheDocument();
+  expect(screen.getByText('Facebook: add a hashtag.')).toBeInTheDocument();
 });
 
 test('missing captions, destinations and source references stay visible',()=>{
   saved={...saved,references:[],document:{...saved.document,master:{...saved.document.master,text:' ',link:null},targets:[{account_id:facebookId,format:'text',overrides:{}}]}};
   mount();
-  expect(screen.getByText('Copy needs preparation')).toBeInTheDocument();
-  expect(screen.getByText('Facebook: add a caption.')).toBeInTheDocument();
-  expect(screen.getByText('Facebook: add a valid AuditGava destination.')).toBeInTheDocument();
-  expect(screen.getByText('Add supporting source references.')).toBeInTheDocument();
+  expect(screen.getByText('The words need some work')).toBeInTheDocument();
+  expect(screen.getByText('Facebook: write the words.')).toBeInTheDocument();
+  expect(screen.getByText('Facebook: add a link to a page on auditgava.com.')).toBeInTheDocument();
+  expect(screen.getByText('Name the report it is from.')).toBeInTheDocument();
 });
 
 test('an edited generated caption is labelled unsaved until the saved revision is adopted',()=>{
   mount();
-  fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'Updated caption awaiting save.'}});
-  expect(screen.getByText('Unsaved copy')).toBeInTheDocument();
-  expect(screen.queryByText('Review saved copy')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Words'),{target:{value:'Updated caption awaiting save.'}});
+  expect(screen.getByText('Your changes are being saved')).toBeInTheDocument();
+  expect(screen.queryByText('Read the saved words')).not.toBeInTheDocument();
 });
 
 test('preparation identifies each selected account when platforms repeat',()=>{
   const second={...readyAccounts[0],id:'00000000-0000-4000-8000-000000000099',display_name:'Community Page'};
   saved={...saved,document:{...saved.document,master:{...saved.document.master,text:''},targets:[{account_id:facebookId,format:'text',overrides:{}},{account_id:second.id,format:'text',overrides:{}}]}};
   mount([...readyAccounts,second]);
-  expect(screen.getByText('Facebook · AuditGava test Page: add a caption.')).toBeInTheDocument();
-  expect(screen.getByText('Facebook · Community Page: add a caption.')).toBeInTheDocument();
+  expect(screen.getByText('Facebook · AuditGava test Page: write the words.')).toBeInTheDocument();
+  expect(screen.getByText('Facebook · Community Page: write the words.')).toBeInTheDocument();
 });
 
 test('a refused current-source preparation stays visibly held without changing the saved revision',async()=>{
@@ -145,31 +145,29 @@ test('a refused current-source preparation stays visibly held without changing t
   });
   mount();
   await waitFor(()=>expect(send.mock.calls.some(c=>c[0].endsWith('/validate'))).toBe(true));
-  await waitFor(()=>expect(screen.getByRole('button',{name:'Refresh caption & hashtags'})).toBeEnabled());
-  fireEvent.click(screen.getByRole('button',{name:'Refresh caption & hashtags'}));
-  await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Current source authority changed. Review its evidence again.'));
-  expect(screen.getByText('Source review required')).toBeInTheDocument();
-  expect(screen.queryByText('Review saved copy')).not.toBeInTheDocument();
+  await waitFor(()=>expect(screen.getByRole('button',{name:'Write the words again from the source'})).toBeEnabled());
+  fireEvent.click(screen.getByRole('button',{name:'Write the words again from the source'}));
+  await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('The report behind this post needs another look before it can go out.'));
+  expect(screen.getByText('The source needs another look')).toBeInTheDocument();
+  expect(screen.queryByText('Read the saved words')).not.toBeInTheDocument();
   expect(patch).not.toHaveBeenCalled();
-  expect(screen.getByRole('button',{name:'Publish now'})).toBeDisabled();
+  expect(screen.getByRole('button',{name:'Post it now'})).toBeDisabled();
 });
 
 
 test('generated draft media remains discoverable from the default preview and publishes only after a human decision', async () => {
   send.mockImplementation(async (path:string) => ({data:path.endsWith('/validate')?validation(saved):publicationReceipt(saved)}));
   mount(readyAccounts, deliverySystem());
-  expect(screen.getByRole('button',{name:'Preview'})).toHaveAttribute('aria-pressed','true');
   await waitFor(()=>expect(screen.getByRole('button',{name:'Choose from library'})).toBeEnabled());
-  expect(screen.getByRole('button',{name:'Choose from library'}).closest('[data-composer-panel]')).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Choose from library'}));
   fireEvent.click(await screen.findByRole('button',{name:'Use report.png'}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
-  await waitFor(()=>expect(screen.getByRole('button',{name:'Publish now'})).toBeEnabled());
-  expect(screen.getByRole('region',{name:'Resolved post preview'})).toHaveTextContent('An inspected source illustration');
+  await waitFor(()=>expect(screen.getByRole('button',{name:'Post it now'})).toBeEnabled());
+  expect(screen.getByText(/^Picture 1, for blind readers: An inspected source illustration/)).toBeInTheDocument();
   expect(send.mock.calls.every(([path])=>path.endsWith('/validate'))).toBe(true);
-  fireEvent.click(screen.getByRole('checkbox',{name:/I checked the facts and sources/}));
-  fireEvent.click(screen.getByRole('button',{name:'Publish now'}));
-  await screen.findByText(/Publication accepted for 1 destination/);
+  fireEvent.click(screen.getByRole('checkbox',{name:/The figure matches the report/}));
+  fireEvent.click(screen.getByRole('button',{name:'Post it now'}));
+  await screen.findByText(/Sending to 1 account/);
   expect(send.mock.calls.find(([path])=>path.endsWith('/publish'))[1]).toEqual({expected_version:2,revision_id:saved.revision_id,acknowledged_warning_codes:[],review_attestation:{facts_checked:true,sources_checked:true}});
   expect(screen.queryByRole('link',{name:/View Facebook post/})).not.toBeInTheDocument();
 });

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { DangerButton, Dialog, Tick } from '@/components/admin/kit';
 import { Button } from '@/components/kit';
-import { decodePost, toSocialError, type SocialPost } from '@/lib/api/social';
+import { decodePost, SocialApiError, toSocialError, type SocialPost } from '@/lib/api/social';
 import { useSocialMutation } from '@/lib/hooks/useSocial';
 import { plainError } from './words';
 
@@ -22,7 +22,11 @@ export default function DropPost({ post, onClose, onDropped }: {
   async function drop() {
     if (!post || !why.length) return;
     try {
-      const dropped = await command.run(`/posts/${encodeURIComponent(post.id)}/reject`, { expected_version: post.version, reason: REASONS.filter(reason => why.includes(reason)).join('. ') }, decodePost, { postId: post.id });
+      const dropped = await command.run(`/posts/${encodeURIComponent(post.id)}/reject`, { expected_version: post.version, reason: REASONS.filter(reason => why.includes(reason)).join('. ') }, value => {
+        const detail = decodePost(value);
+        if (detail.id !== post.id) throw new SocialApiError('INVALID_RESPONSE', 'The command response belongs to another post.');
+        return detail;
+      }, { postId: post.id });
       setWhy([REASONS[0]]);
       onDropped(dropped);
     } catch { /* The reason is shown below, and the same button tries again. */ }

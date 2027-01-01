@@ -5,7 +5,7 @@
     "python_binary_sha256": "0e6475dfda68a9b2d93501449fc47593ca169010e8f4881577b97463fd0c1263"
   },
   "sources": {
-    "social/contracts.py": "498160ce4cfc1efa461d403b2f8d67e9bde68037799d6b45ee89f6c3a987e6cc",
+    "social/contracts.py": "c19e5b6ad394079d44c8d8eaab9e24e248fe2ce0855ef3446220b24e57fad021",
     "social/studio/contracts.py": "7780babc23b77e40885f9f56af71ee4e7166e82d77d13a0cb31ff179f9402dd5",
     "social/privacy/workflow_contracts.py": "5f62d18db1caaef64cc4d093556020de1bce6688da84d96ae10f1aa5d8bf05db"
   },

@@ -2,7 +2,9 @@
 
 import { decodeControls, EditorialState, SocialAccount, SocialPost, SocialSummary, SocialSystemStatus } from '@/lib/api/social';
 import { Box } from '@/components/kit';
-import { AdminTag, Empty, FilterChips, LoadingShape } from '@/components/admin/kit';
+import { AdminPage, AdminTag, Empty, FilterChips, LoadingShape } from '@/components/admin/kit';
+import { dayOf, sourcesOf, type Figure } from '@/components/admin/posts/posts';
+import { justDone } from '@/components/admin/posts/justDone';
 import { useSocialAccounts, useSocialMutation, useSocialPost, useSocialPosts, useSocialSystem } from '@/lib/hooks/useSocial';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -151,18 +153,28 @@ export default function SocialWorkspace() {
   </div>;
 }
 
-export function SocialEditorPage({ postId }: { postId?: string }) {
+/** "Written 1 November from the Controller of Budget’s report." */
+const writtenLine = (post: SocialPost) => {
+  const from = sourcesOf(post.references)[0]?.publisher;
+  return `Written ${dayOf(post.created_at)}${from ? ` from the ${from}’s report` : ''}.`;
+};
+/** One post, or a new one, with its own title. `startFrom` is the figure a new one is filled in from. */
+export function SocialEditorPage({ at, postId, startFrom, back = '/admin/posts' }: { at?: '/admin/posts/new' | '/admin/posts/[postId]'; postId?: string; startFrom?: Figure; back?: string }) {
   const { user } = useAuth();
   const router = useRouter();
   const post = useSocialPost(postId);
   const accounts = useSocialAccounts();
   const system = useSocialSystem();
-  function saved(p: SocialPost) { router.push(`/admin/posts/${p.id}`); }
-  return <div className={styles.workspace}>
-    <SocialSystemStrip status={system.data} error={system.error} refresh={() => system.refetch()} />
+  const [copySlot, setCopySlot] = useState<HTMLElement | null>(null);
+  const ready = postId ? post.data : !accounts.isPending;
+  return <AdminPage at={at ?? (postId ? '/admin/posts/[postId]' : '/admin/posts/new')} title={postId ? post.data?.title ?? (post.error ? undefined : null) : undefined}
+    line={post.data && writtenLine(post.data)} crumbs={[{ label: 'Posts', href: back }]} actions={postId && <span ref={setCopySlot} className={styles.copySlot} />}>
     {accounts.error && <SocialErrorBanner error={accounts.error} onRetry={() => accounts.refetch()} />}
     {postId && post.error && <SocialErrorBanner error={post.error} onRetry={() => post.refetch()} />}
-    {postId && post.isPending && <p role='status' className={styles.empty}>Loading draft…</p>}
-    {(!postId || post.data) && <SocialComposer key={`${user?.id}:${postId ?? 'new'}`} initialPost={post.data} accounts={accounts.data ?? []} accountsAvailable={!!accounts.data && !accounts.error} system={system.data} onSaved={saved} />}
-  </div>;
+    {!ready && !post.error && <LoadingShape title={postId ? 'Check the figure' : 'Pick a figure'} label='Loading the post' lines={9} />}
+    {ready && <SocialComposer key={`${user?.id}:${postId ?? 'new'}:${startFrom?.key ?? ''}`} initialPost={post.data} startFrom={startFrom} accounts={accounts.data ?? []} accountsAvailable={!!accounts.data && !accounts.error} system={system.data} copySlot={postId ? copySlot : undefined}
+      onSaved={saved => router.push(`/admin/posts/${saved.id}`)}
+      onApproved={(approved, said, undo) => { justDone.keep({ post: approved, said, undo: undo ? 'approve' : null }); router.push('/admin/posts'); }}
+      onLeave={dropped => { if (dropped) justDone.keep({ post: dropped, said: 'Dropped.', undo: 'drop' }); router.push('/admin/posts'); }} />}
+  </AdminPage>;
 }

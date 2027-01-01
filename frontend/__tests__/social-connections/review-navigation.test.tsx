@@ -45,14 +45,14 @@ test('Settings, where the accounts are, opens once', () => {
 
 test('leaving through the menu preserves the existing unsaved-draft decision', async () => {
   mount(false, true);
-  await screen.findByRole('article', { name: 'Social post composer' });
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Unsaved evidence review' } });
+  await screen.findByRole('article', { name: 'One post' });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Unsaved evidence review' } });
   const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
   fireEvent.click(accountsNavigation());
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(confirm).toHaveBeenCalledWith('This draft has unsaved edits. Leave without saving?');
   expect(router.push).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Post text')).toHaveValue('Unsaved evidence review');
+  expect(screen.getByLabelText('Words')).toHaveValue('Unsaved evidence review');
   fireEvent.click(accountsNavigation());
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(router.push).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ test('leaving through the menu preserves the existing unsaved-draft decision', a
 
 test('an empty composer reports missing identities without inventing unavailable OAuth', () => {
   mount(true, true);
-  expect(screen.getByText(/No connected accounts\. You can save a manual draft\./)).toBeInTheDocument();
+  expect(screen.getByText(/No accounts are connected yet/)).toBeInTheDocument();
   expect(screen.queryByText(/Account connection is unavailable in this batch/)).not.toBeInTheDocument();
 });
 
