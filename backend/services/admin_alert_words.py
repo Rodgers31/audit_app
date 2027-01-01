@@ -167,6 +167,14 @@ def post_not_out(title: str, failed: Sequence[str], unsure: Sequence[str]) -> di
     return {"subject": "A post didn’t go out" if failed else "We can’t tell if a post went out", "lines": lines}
 
 
+def mistake_reported(pages: Sequence[str]) -> dict:
+    """``pages`` are our own names for the pages, one for each report."""
+    one = len(pages) == 1
+    return {"subject": "A reader reported a mistake" if one else f"Readers reported {len(pages)} mistakes",
+            "lines": [f"{'It is' if one else 'They are'} about {listed(dict.fromkeys(pages))}.",
+                      "Nothing goes on the site or to the reader until you have read it."]}
+
+
 def post_waiting(titles: Sequence[str]) -> dict:
     one = len(titles) == 1
     return {"subject": "A post has waited a week" if one else f"{len(titles)} posts have waited a week",

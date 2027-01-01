@@ -521,7 +521,7 @@ def test_who_may_read_and_change_them(site, make):
 def test_everything_is_ticked_until_somebody_unticks_it(site):
     answer = site.get(ALERTS, headers=bearer("admin")).json()
     assert answer["choices"] == {name: True for name in
-                                 ("load_not_started", "site_down", "three_nights", "post_not_out", "post_waiting", "morning")}
+                                 ("load_not_started", "site_down", "three_nights", "post_not_out", "mistake_reported", "post_waiting", "morning")}
     assert answer["time_zone"] == "America/Chicago" and answer["off"] is None
     assert answer["note"]["lines"][-1] == "No posts are waiting for you."
 
