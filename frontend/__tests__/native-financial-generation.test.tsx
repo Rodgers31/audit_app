@@ -34,7 +34,7 @@ test.each(capabilities.map(c=>c.domain))('admin previews then explicitly detects
   mockDomain=domain;
   (generationApi.preview as jest.Mock).mockResolvedValue({drafts_enabled:true,results:[{record_id:12,status:'eligible_change',reason:'semantic_evidence_changed',source_document_id:3}]});
   mount(<SocialAutomation onSave={()=>{}} busy={false} />);
-  await screen.findByRole('option',{name:'County pending bills'});
+  await screen.findByRole('option',{name:'Unpaid bills'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:domain}});
   await screen.findByRole('option',{name:new RegExp('load 42')});
   fireEvent.change(screen.getByLabelText('Load'),{target:{value:'42'}});
@@ -48,7 +48,7 @@ test.each(capabilities.map(c=>c.domain))('admin previews then explicitly detects
   await waitFor(()=>expect(mockRun).toHaveBeenCalledWith('/generation/detect',expect.objectContaining({domain,record_ids:[12],ingestion_id:42,backfill:false,reason:'Owned financial review'}),expect.any(Function)));
 });
 test('unsupported audits cannot enter financial detection',async()=>{
-  mount(<SocialAutomation onSave={()=>{}} busy={false} />);await screen.findByRole('option',{name:'Audit reports'});
+  mount(<SocialAutomation onSave={()=>{}} busy={false} />);await screen.findByRole('option',{name:'Auditor-General’s findings'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:'audits'}});
   expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeDisabled();
   expect(screen.queryByLabelText('Load')).not.toBeInTheDocument();

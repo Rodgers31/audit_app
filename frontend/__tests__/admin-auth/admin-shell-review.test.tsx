@@ -1,7 +1,4 @@
 import AdminPageShell from '@/components/admin/AdminPageShell';
-import StatusPage from '@/app/status/page';
-import api from '@/lib/api/axios';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 const back = jest.fn();
@@ -17,13 +14,4 @@ test('shared admin back link restores the previous list query and scroll through
   render(<AdminPageShell title='Person' back={{ href: '/admin/users', label: 'All people' }}>Details</AdminPageShell>);
   fireEvent.click(screen.getByRole('link', { name: /All people/ }));
   expect(back).toHaveBeenCalledTimes(1);
-});
-
-test('the separately guarded status route includes shared admin navigation while loading', () => {
-  (api.get as jest.Mock).mockImplementation(() => new Promise(() => {}));
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const tree = render(<QueryClientProvider client={queryClient}><StatusPage /></QueryClientProvider>);
-  expect(screen.getAllByRole('navigation', { name: 'Admin' })).toHaveLength(2); // the header, and the phone's bottom bar
-  screen.getAllByRole('link', { name: 'Today' }).forEach(item => expect(item).toHaveAttribute('aria-current', 'page'));
-  tree.unmount(); queryClient.clear();
 });

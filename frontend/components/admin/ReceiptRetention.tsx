@@ -1,15 +1,25 @@
+import { Facts } from '@/components/admin/kit';
 import { parseReceiptRetention } from '@/lib/admin/ingestion';
-import styles from './admin.module.css';
 
+const SAID = {
+  unverified: 'We can’t tell whether the files this read were kept.',
+  missing_bytes: 'Some of the files it read were not kept. They need a look.',
+  confirmed: 'Every file it read was kept, and we checked each one.',
+  not_observed: 'It opened no files, so there were none to keep.',
+} as const;
+
+/** Whether we still have the files behind one read. A read can finish without its files being kept. */
 export default function ReceiptRetention({ metadata }: { metadata: Record<string, unknown> }) {
   const value = parseReceiptRetention(metadata.receipt_retention);
-  return <details className={styles.disclosure}><summary>Retained source evidence · {value.state==='confirmed'?'storage readback confirmed':value.state==='missing_bytes'?'needs attention':'not established'}</summary><div><section aria-label='Source receipt retention'>
-    <h2 className='font-display text-lg text-neutral-text'>Source receipt retention</h2>
-    {value.state === 'unverified' ? <p role='status'>No verified retention summary is available for this job. Its retention outcome is unknown.</p> : <>
-      <p role='status'>{value.state === 'missing_bytes' ? 'Source evidence needs attention. Some captured bytes were not confirmed in storage.' : value.state === 'confirmed' ? 'All observed source captures passed storage readback.' : 'No source captures were observed. Storage retention was not qualified by this job.'}</p>
-      <p className='mt-2'>Observed {value.observed} · Verified {value.retained} · Unconfirmed {value.missing}</p>
-      <p>Recovered after retry {value.recovered} · Additional requests {value.retry_requests}</p>
-    </>}
-    <p className='mt-2 text-sm text-neutral-muted'>Data update counts and retained source evidence are separate outcomes. A completed ingestion job does not prove that its source bytes were retained.</p>
-  </section></div></details>;
+  return (
+    <section aria-label='The files it read'>
+      <h3>The files it read</h3>
+      <p role='status'>{SAID[value.state]}</p>
+      {value.state !== 'unverified' && <div style={{ marginTop: 16 }}><Facts items={[
+        { label: 'Files read', value: value.observed }, { label: 'Kept', value: value.retained },
+        { label: 'Not kept', value: value.missing, wrong: value.missing > 0 },
+        { label: 'Kept after another try', value: value.recovered }, { label: 'Tries again', value: value.retry_requests },
+      ]} /></div>}
+    </section>
+  );
 }

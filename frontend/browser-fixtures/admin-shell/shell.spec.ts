@@ -70,7 +70,7 @@ test('reachability refuses transparent controls and covering headers', async ({ 
 });
 
 const MENU = [
-  ['Today', '/admin', /What needs doing\?/],
+  ['Today', '/admin', /load/],
   ['Data', '/admin/data', 'Data'],
   ['Posts', '/admin/posts', 'Posts'],
   ['Readers', '/admin/readers/newsletter', 'Newsletter'],
@@ -128,11 +128,13 @@ const NEW = [
   ['/admin/settings/people', 'Settings'], ['/admin/settings/privacy', 'Settings'], ['/admin/settings/history', 'Settings'],
 ] as const;
 const OLD = [
-  ['/admin', 'Today'], ['/status', 'Today'], ['/admin/ingestion', 'Data'], ['/admin/ingestion/3516', 'Data'], ['/admin/etl', 'Data'],
+  ['/admin', 'Today'], ['/admin/etl', 'Data'],
   ['/admin/etl/commands/00000000-0000-4000-8000-000000000001', 'Data'], ['/admin/social', 'Posts', '/admin/posts'], ['/admin/social/new', 'Posts', '/admin/posts/new'],
   ['/admin/social/00000000-0000-4000-8000-000000000011', 'Posts', '/admin/posts/00000000-0000-4000-8000-000000000011'],
-  ['/admin/social/privacy', 'Settings'],
-  ['/admin/users', 'Settings'], ['/admin/users/00000000-0000-4000-8000-000000000099', 'Settings'], ['/admin/audit-log', 'Settings'],
+  ['/admin/social/privacy', 'Settings', '/admin/settings/privacy'],
+  ['/admin/users', 'Settings', '/admin/settings/people'],
+  ['/admin/users/00000000-0000-4000-8000-000000000099', 'Settings', '/admin/settings/people\\?person=00000000-0000-4000-8000-000000000099'],
+  ['/admin/audit-log', 'Settings', '/admin/settings/history'],
 ] as const;
 
 for (const width of [1280, 390]) {
@@ -157,9 +159,9 @@ for (const width of [1280, 390]) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await authenticate(context);
-    for (const [address, section, now = address] of OLD) {
+    for (const [address, section, movedTo] of OLD) {
       await page.goto(address);
-      await expect(page).toHaveURL(new RegExp(`${now}$`));
+      await expect(page).toHaveURL(new RegExp(`${movedTo ?? address}$`));
       await expect(page.getByRole('heading', { level: 1 }), address).toHaveCount(1);
       await expect(menu(page), address).toHaveCount(1);
       await expect(menu(page).locator('[aria-current="page"]'), address).toHaveText(new RegExp(`^${section}`));
@@ -167,10 +169,17 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('the old status page opens "Is the site OK?"', async ({ page, context }) => {
+  await authenticate(context);
+  await page.goto('/status');
+  await expect(page).toHaveURL(/\/admin\/health$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Is the site OK?');
+});
+
 test('on a phone the end of a page is never behind the bottom bar', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await authenticate(context);
-  for (const address of ['/admin', '/admin/settings', '/admin/posts/posted', '/status']) {
+  for (const address of ['/admin', '/admin/settings', '/admin/posts/posted', '/admin/health']) {
     await page.goto(address);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const gap = await page.evaluate(() => {

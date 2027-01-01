@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 const actor = '22222222-2222-4222-8222-222222222222';
 const target = '00000000-0000-0000-0000-000000000001';
 test.beforeEach(async ({ context, page, request }) => {
@@ -28,48 +28,42 @@ test.beforeEach(async ({ context, page, request }) => {
   ]);
   await page.route(/https:\/\//, (r) => r.abort());
 });
-test('list pagination, global email search, detail and browser history', async ({ page }) => {
+const people = (page: Page) => page.getByRole('region', { name: 'People', exact: true });
+test('pages, search by email, one person, and the old addresses', async ({ page }) => {
   await page.goto('/admin/users');
-  await expect(page.getByText('20 on this page · 42 total matching')).toBeVisible();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page).toHaveURL(/page=2/);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/admin\/users$/);
-  await page.getByRole('textbox', { name: 'Email address' }).fill('user40');
-  await expect(page.getByRole('link').filter({ hasText: 'user40@example.invalid' })).toBeVisible();
-  await page.getByRole('link').filter({ hasText: 'user40@example.invalid' }).click();
-  await expect(page.getByText('Roles', { exact: true })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveValue('user40');
-});
-test('roles, reset accepted acknowledgment and inert delete confirmation', async ({
-  page,
-  request,
-}) => {
+  await expect(page).toHaveURL(/\/admin\/settings\/people$/);
+  await expect(page.getByText(/^42 accounts\./)).toBeVisible();
+  await expect(people(page).getByText('1 of 3')).toBeVisible();
+  await people(page).getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(people(page).getByText('2 of 3')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Find a person by email' }).fill('user40');
+  await people(page).getByRole('button', { name: 'user40@example.invalid' }).click();
+  await expect(page).toHaveURL(/\/admin\/settings\/people\?person=[0-9a-f-]{36}$/);
+  await expect(page.getByRole('region', { name: 'user40@example.invalid' }).getByText('Use the site. They can’t open the admin')).toBeVisible();
   await page.goto(`/admin/users/${target}`);
-  await page.getByRole('button', { name: 'admin', exact: true }).click();
-  await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByText('Roles updated.')).toBeVisible();
-  await page.getByText('Password recovery and account removal', { exact: true }).click();
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText(/Reset request accepted/)).toBeVisible();
-  await page.getByRole('button', { name: 'Delete…' }).click();
-  const confirm = page.getByRole('textbox', { name: 'Confirm deletion' });
-  await expect(confirm).toBeFocused();
-  await confirm.fill('wrong');
-  await expect(page.getByRole('button', { name: 'Delete permanently' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Delete…' }).click();
-  await confirm.fill('user0@example.invalid');
-  const deletion = page.waitForResponse(response =>
-    response.url() === `http://127.0.0.1:8151/api/v1/admin/users/${target}` &&
-    response.request().method() === 'DELETE'
-  );
-  await page.getByRole('button', { name: 'Delete permanently' }).click();
-  const deleted = await deletion;
-  expect(deleted.status()).toBe(200);
-  expect(await deleted.json()).toEqual({ ok: true, audit_recorded: true });
-  await expect(page).toHaveURL(/\/admin\/users$/);
+  await expect(page).toHaveURL(`/admin/settings/people?person=${target}`);
+  await expect(page.getByRole('region', { name: 'user0@example.invalid' })).toBeVisible();
+});
+test('make an admin, send the link and delete, each asked first and written down', async ({ page, request }) => {
+  await page.goto(`/admin/settings/people?person=${target}`);
+  const person = page.getByRole('region', { name: 'user0@example.invalid' });
+  await person.getByRole('button', { name: 'Change' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Make them an admin' }).click();
+  await expect(page.getByText('user0@example.invalid is an admin now.')).toBeVisible();
+  await person.getByRole('button', { name: 'Send the link' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Send the link' }).click();
+  await expect(page.getByText('We sent a link to user0@example.invalid.')).toBeVisible();
+  await person.getByRole('button', { name: 'Delete' }).click();
+  const ask = page.getByRole('dialog', { name: 'Delete this account?' });
+  await ask.getByLabel('Type their email to confirm').fill('wrong');
+  await expect(ask.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  await ask.getByRole('button', { name: 'Not now' }).click();
+  await person.getByRole('button', { name: 'Delete' }).click();
+  await expect(ask.getByLabel('Type their email to confirm')).toHaveValue('');
+  await ask.getByLabel('Type their email to confirm').fill('user0@example.invalid');
+  await ask.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('user0@example.invalid’s account is deleted.')).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/settings\/people$/);
   const audit = await request.get('http://127.0.0.1:8151/fixture/audit');
   expect(await audit.json()).toEqual([
     { action: 'users.update_roles', target_id: target },
@@ -77,31 +71,31 @@ test('roles, reset accepted acknowledgment and inert delete confirmation', async
     { action: 'users.delete', target_id: target },
   ]);
 });
-test('self protection, keyboard controls and mobile layout', async ({ page }) => {
+test('the only admin is told first, and the page works by keyboard on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`/admin/users/${actor}`);
-  await expect(page.getByRole('button', { name: 'admin', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Delete…' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'citizen', exact: true }).focus();
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await page.goto('/admin/settings/people');
+  const yours = page.getByRole('region', { name: 'Your account' });
+  await expect(yours.getByText('Everything in the admin. You’re the only admin, so this can’t change')).toBeVisible();
+  await expect(yours.getByRole('button', { name: 'Change' })).toBeDisabled();
+  await expect(yours.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Add an admin' }).press('Enter');
+  await expect(page.getByLabel('Their email')).toBeVisible();
+  await page.getByLabel('Their email').fill('nobody@example.invalid');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Nobody has signed up with that email. Ask them to sign up first.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add an admin' })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
-test('malformed payload is recoverable and empty later page has Prev', async ({ page }) => {
+test('a broken answer is not an empty list, and can be asked for again', async ({ page }) => {
   let bad = true;
-  await page.route('**/api/v1/admin/users?**', (r) =>
-    r.fulfill({
-      json: bad
-        ? { users: [], total: 'broken' }
-        : { users: [], total: 0, page: 2, page_size: 20, has_more: false },
-    })
-  );
-  await page.goto('/admin/users?page=2');
-  await expect(page.getByText('Could not load users.')).toBeVisible();
+  await page.route('**/api/v1/admin/users?**', (r) => bad ? r.fulfill({ json: { users: [], total: 'broken' } }) : r.continue());
+  await page.goto('/admin/settings/people');
+  await expect(people(page).getByText(/we don’t know who has an account/)).toBeVisible();
   bad = false;
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByText('No users match.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Prev' })).toBeEnabled();
+  await people(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText(/^42 accounts\./)).toBeVisible();
 });
 
 test('signed-in account can retry alerts and remove a saved county', async ({ page }) => {

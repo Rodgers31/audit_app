@@ -8,6 +8,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import UUID, uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 ROOT = Path(tempfile.mkdtemp(prefix="batch6-admin-overview-audit-"))
@@ -29,11 +30,13 @@ import admin_users_provider
 from dev_fixtures import block_external_http
 from models import AdminAuditLog, IngestionJob
 from routers import admin, admin_audit_log, admin_users, etl_admin
+from social.models import SocialAuditEvent
 from supabase_auth import _decode_supabase_jwt
 
 block_external_http()
 AdminAuditLog.__table__.create(database.engine)
 IngestionJob.__table__.create(database.engine)
+SocialAuditEvent.__table__.create(database.engine)
 ACTOR = "00000000-0000-4000-8000-000000000001"
 CITIZEN = "00000000-0000-4000-8000-000000000002"
 UNPROFILED = "00000000-0000-4000-8000-000000000003"
@@ -41,6 +44,8 @@ NOW = datetime.now(timezone.utc)
 with database.SessionLocal() as db:
     for i in range(1, 29):
         db.add(AdminAuditLog(actor_id=ACTOR, actor_email="admin@example.invalid", action="etl.trigger", target_type="etl_source", target_id="cob", payload={"job_id": i, "dry_run": True, "access_token": "INERT_SECRET"}, created_at=NOW))
+    for i in range(30):
+        db.add(SocialAuditEvent(id=uuid4(), actor_id=UUID(ACTOR), actor_kind="admin", action="post.rejected", reason="The figure is wrong", details={"access_token": "INERT_SECRET"}, request_id=str(i), created_at=NOW))
     db.commit()
 
 def profile(uid):
@@ -62,9 +67,9 @@ MODE = "normal"
 
 @app.middleware("http")
 async def modes(request, call_next):
-    if request.url.path == "/api/v1/admin/audit-log" and MODE == "audit-error":
+    if request.url.path.startswith("/api/v1/admin/audit-log") and MODE == "audit-error":
         return JSONResponse({"detail": "Audit evidence is unavailable."}, status_code=503, headers=admin_audit_log.PRIVATE)
-    if request.url.path == "/api/v1/admin/audit-log" and MODE == "audit-malformed":
+    if request.url.path.startswith("/api/v1/admin/audit-log") and MODE == "audit-malformed":
         return JSONResponse({"entries": [], "total": -1}, headers=admin_audit_log.PRIVATE)
     return await call_next(request)
 

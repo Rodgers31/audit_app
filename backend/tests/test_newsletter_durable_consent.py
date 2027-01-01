@@ -62,6 +62,12 @@ def consent_db(consent_engine):
             transaction.rollback()
 
 
+@pytest.fixture(autouse=True)
+def sign_ups_open(monkeypatch):
+    """These protect the sign-up code kept for a later newsletter. Closed is test_newsletter_sign_ups_closed.py."""
+    monkeypatch.setattr(user_features, "SIGN_UPS_OPEN", True)
+
+
 @pytest.fixture
 def consent_api(client, consent_db, monkeypatch):
     def use_disposable_db():
