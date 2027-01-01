@@ -49,6 +49,13 @@ const posted = state => ({ page: 1, has_more: false, on: !!state.on, posts: !sta
   ...(state.posted === 'real' ? [{ post_id: id(43), title: 'Narok owes suppliers', at: '2026-12-18T15:00:00Z', asset_id: null, figure: null, places: [place(55, 'facebook', { state: 'unsure' }), place(56, 'instagram', { state: 'on_its_way' })] }] : []),
 ] });
 
+const CAN = [['counties_budget', 1, 1, 'qualified_cob_adapter'], ['audits', 0, 1, 'financial_adapter_unavailable'], ['national_debt', 0, 0, 'report_date_authority_unavailable'], ['national_budget', 1, 1, 'qualified_native_cells_required'],
+  ['pending_bills', 1, 1, 'qualified_native_cells_required'], ['debt_timeline', 0, 0, 'report_lineage_unavailable'], ['revenue_by_source', 1, 1, 'qualified_native_cells_required'], ['cra', 0, 0, 'recommendation_date_authority_unavailable'],
+  ['opendata', 0, 1, 'financial_adapter_unavailable']].map(([domain, financial, reports, reason]) => ({ domain, financial: !!financial, reports: !!reports, reason }));
+/** `drafts` turns them on, `nightly` is what the last load did. */
+const controls = state => ({ version: 2, drafts_enabled: !!state.drafts, shadow_enabled: false, source_allowlist: state.sources ?? ['cob', 'kra'], targets: [] });
+const TRIED = { source: 'cob', found: true, why: null, words: 'Nairobi County owes KES 86.9 billion in unpaid bills.', figure: FIGURES[0], proof: { label: 'Controller of Budget', page: 52, url: 'https://cob.go.ke/reports/example.pdf' } };
+
 /** `state` picks the answers: `store` on or off, and `own` for pictures already added. Returns [status, body], or null for an address that isn't here. */
 function answer(url, state = {}, method = 'GET', body = null) {
   const path = url.pathname.replace('/api/v1', ''), ask = url.searchParams;
@@ -72,6 +79,13 @@ function answer(url, state = {}, method = 'GET', body = null) {
   if (path === '/admin/social/studio/month') return [200, month(state, ask.get('month'))];
   if (path === '/admin/social/studio/reports-to-watch') return [200, { reports: REPORTS }];
   if (path === '/admin/social/studio/posted') return [200, posted(state)];
+  if (path === '/admin/social/generation/capabilities') return [200, CAN];
+  if (path === '/admin/social/generation/controls') return [200, method === 'PATCH' ? { ...controls(state), version: 3, drafts_enabled: body.drafts_enabled, shadow_enabled: body.shadow_enabled, source_allowlist: body.source_allowlist, targets: body.targets } : controls(state)];
+  if (path === '/admin/social/generation/nightly') return [200, { reports: state.nightly ?? 'off', figures: state.nightly ?? 'off' }];
+  if (path === '/admin/social/generation/try') return [200, ask.get('source') === 'cob' ? TRIED : { source: ask.get('source'), found: false, why: 'Nothing in its last load has all the proof a draft needs.', words: null, figure: null, proof: null }];
+  if (path === '/admin/social/automation/rules') return [200, { rules: [], total: 0, page: 1, page_size: 20, has_more: false }];
+  if (path === '/admin/social/automation/decisions') return [200, { decisions: [], total: 0, page: 1, page_size: 20, has_more: false }];
+  if (path === '/admin/ingestion-jobs') return [200, { jobs: [], total: 0, page: 1, page_size: 20, has_more: false }];
   const moved = path.match(/^\/admin\/social\/posting\/posts\/([^/]+)\/move$/);
   if (moved) return [200, { post_id: moved[1], at: `${body.local_time}+03:00` }];
   if (/^\/admin\/social\/posts\/[^/]+\/cancel$/.test(path)) return [200, { cancellation: { in_flight_target_ids: [] } }];

@@ -1,6 +1,7 @@
-import { AdminPage, TodaysPage } from '@/components/admin/kit';
-import AutomationPage from '@/app/admin/social/automation/page';
+import { Suspense } from 'react';
+import { AdminPage } from '@/components/admin/kit';
+import DraftsPage from './DraftsPage';
 
 export default function Page() {
-  return <AdminPage at='/admin/settings/drafts'><TodaysPage><AutomationPage /></TodaysPage></AdminPage>;
+  return <AdminPage at='/admin/settings/drafts'><Suspense><DraftsPage /></Suspense></AdminPage>;
 }

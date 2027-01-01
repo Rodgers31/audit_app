@@ -21,8 +21,8 @@ test('unsupported source explains its absent contract without asking for IDs or 
   render(<QueryClientProvider client={new QueryClient()}><GenerationPreview /></QueryClientProvider>);
   await screen.findByRole('option',{name:'OpenData'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:'opendata'}});
-  expect(screen.getByRole('button',{name:'2. Preview without saving'})).toBeDisabled();
-  expect(screen.getByText(/does not support the selected content/)).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeDisabled();
+  expect(screen.getByText(/can’t give that kind of draft/)).toBeInTheDocument();
   expect(generationApi.preview).not.toHaveBeenCalled();
 });
 
@@ -67,11 +67,11 @@ test('native report preview resolves extraction IDs from the selected completed 
   render(<QueryClientProvider client={new QueryClient()}><GenerationPreview /></QueryClientProvider>);
   await screen.findByRole('option',{name:'KRA revenue collections'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:'revenue_by_source'}});
-  fireEvent.change(screen.getByLabelText('Content to check'),{target:{value:'report'}});
-  await screen.findByRole('option',{name:/job #42/});
-  fireEvent.change(screen.getByLabelText('Completed live job'),{target:{value:'42'}});
-  const button=screen.getByRole('button',{name:'2. Preview without saving'});
+  fireEvent.change(screen.getByLabelText('What to look for'),{target:{value:'report'}});
+  await screen.findByRole('option',{name:/load 42/});
+  fireEvent.change(screen.getByLabelText('Load'),{target:{value:'42'}});
+  const button=screen.getByRole('button',{name:'2. Look, and save nothing'});
   await waitFor(()=>expect(button).toBeEnabled());fireEvent.click(button);
-  await screen.findByRole('heading',{name:'Preview outcome'});
+  await screen.findByRole('heading',{name:'What it found'});
   expect(generationApi.preview).toHaveBeenCalledWith({domain:'revenue_by_source',record_ids:[12],ingestion_id:42,reports:true,backfill:false});
 });
