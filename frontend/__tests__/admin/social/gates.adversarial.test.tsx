@@ -3,7 +3,7 @@ import api from '@/lib/api/axios';
 import { decodePost, SocialPost, SocialValidation, TargetState } from '@/lib/api/social';
 import { socialKeys } from '@/lib/hooks/useSocial';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { deliverySystem, accounts, actorId, instagramId, post, target, validation } from '../../../tests/socialFixtures';
 
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() } }));
@@ -34,19 +34,19 @@ function mount(p: SocialPost, connected = accounts) {
   return qc;
 }
 async function validate() {
-  fireEvent.click(screen.getByRole('button', { name: 'Save & validate' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save & validate' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Save and check' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
 }
 function expectClosed() {
-  const publish = screen.queryByRole('button', { name: 'Publish now' });
+  const publish = screen.queryByRole('button', { name: 'Post it now' });
   if (publish) expect(publish).toBeDisabled();
-  const confirm = screen.queryByRole('button', { name: 'Confirm schedule' });
+  const confirm = screen.queryByRole('button', { name: 'Schedule it' });
   if (confirm) expect(confirm).toBeDisabled();
   expect(send.mock.calls.some(call => call[0].endsWith('/publish') || call[0].endsWith('/schedule'))).toBe(false);
 }
 function openSchedule() {
-  fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
-  fireEvent.change(screen.getByLabelText('Local publish time'), { target: { value: '2027-01-05T10:00' } });
+  fireEvent.click(screen.getByLabelText(/^Pick a time/));
+  fireEvent.change(screen.getByLabelText('Day and time'), { target: { value: '2027-01-05T10:00' } });
 }
 
 beforeEach(() => {
@@ -80,7 +80,7 @@ test('empty selected destination list cannot be certified by valid=true and empt
 
 test.each(['queued', 'claimed', 'blocked', 'cancelled', 'dispatching', 'processing', 'retry_wait', 'reconciling', 'published', 'failed', 'outcome_unknown'] as TargetState[])('an existing approved %s authorization cannot be sent again', async state => {
   const p = approved(post(), [state]); mount(p);
-  const validateButton = screen.queryByRole('button', { name: 'Save & validate' });
+  const validateButton = screen.queryByRole('button', { name: 'Save and check' });
   if (validateButton) await validate();
   expectClosed();
   const schedule = screen.queryByRole('button', { name: 'Schedule' });
@@ -127,68 +127,67 @@ test('a backend validation platform differing from the selected account must not
 test('a saved unavailable account cannot enable publication from a contradictory valid envelope', async () => {
   const p = post(); send.mockResolvedValue({ data: validation(p) }); mount(p, []);
   await validate();
-  expect(screen.getByText(/No connected accounts/)).toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: /Unavailable account/ })).toBeChecked();
+  expect(screen.getByText(/No accounts are connected yet/)).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: /An account that’s gone/ })).toBeChecked();
   expectClosed();
 });
 
-test.each(['VERSION_CONFLICT', 'TARGET_VALIDATION_FAILED', 'PUBLISHING_PAUSED'])('server %s rejection revokes prior validation until review', async code => {
+test.each([['VERSION_CONFLICT', /^The other admin saved it at/], ['TARGET_VALIDATION_FAILED', 'Something has to be fixed before this can go out. Nothing was sent.'], ['PUBLISHING_PAUSED', 'Posting is off. Your post is saved.']])('server %s rejection revokes prior validation until review', async (code, said) => {
   mount(post()); await validate(); openSchedule();
-  expect(screen.getByRole('button', { name: 'Publish now' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled();
   send.mockRejectedValueOnce(typedError(code, 'Authoritative publication rejection.'));
-  fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-  await screen.findByText(/Authoritative publication rejection/);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save & validate' })).toBeEnabled());
-  expect(screen.getByLabelText('Post text')).toHaveValue(post().document.master.text);
-  expect(screen.getByRole('checkbox', { name: /Facebook · AuditGava test Page/ })).toBeChecked();
-  expect(screen.queryByText(/Publication accepted/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
+  await screen.findByText(said);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
+  expect(screen.getByLabelText('Words')).toHaveValue(post().document.master.text);
+  expect(screen.getByRole('checkbox', { name: /^Facebook/ })).toBeChecked();
+  expect(screen.queryByText(/Sending to/)).not.toBeInTheDocument();
   expect({
-    publishDisabled: (screen.getByRole('button', { name: 'Publish now' }) as HTMLButtonElement).disabled,
-    scheduleDisabled: (screen.getByRole('button', { name: 'Confirm schedule' }) as HTMLButtonElement).disabled,
+    publishDisabled: (screen.getByRole('button', { name: 'Post it now' }) as HTMLButtonElement).disabled,
+    scheduleDisabled: (screen.getByRole('button', { name: 'Schedule it' }) as HTMLButtonElement).disabled,
   }).toEqual({ publishDisabled: true, scheduleDisabled: true });
 });
 
 test('a live newer revision blocks validated commands and preserves unsaved text', async () => {
   const p = post(), qc = mount(p); await validate();
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Must preserve local text' } });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Must preserve local text' } });
   await act(async () => qc.setQueryData(socialKeys.detail(actorId, p.id), post({ version: 2, document: { ...p.document, master: { ...p.document.master, text: 'Changed by someone else' } } })));
-  await screen.findByText(/A newer saved post version is available/);
-  expect(screen.getByLabelText('Post text')).toHaveValue('Must preserve local text');
-  expect(screen.getByRole('button', { name: 'Load current revision' })).toBeDisabled();
+  await screen.findByText(/The other admin saved it at/);
+  expect(screen.getByLabelText('Words')).toHaveValue('Must preserve local text');
+  expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
   expectClosed();
 });
 
 test('stale save rejection preserves edits and does not retry with a newer version automatically', async () => {
   mount(post());
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Never discard on a conflict' } });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Never discard on a conflict' } });
   patch.mockRejectedValue(typedError('VERSION_CONFLICT', 'Save conflict fixture.'));
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-  await screen.findByText(/Save conflict fixture/);
-  expect(screen.getByLabelText('Post text')).toHaveValue('Never discard on a conflict');
+  fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+  await screen.findByText(/The other admin saved it at/);
+  expect(screen.getByLabelText('Words')).toHaveValue('Never discard on a conflict');
   expect(patch).toHaveBeenCalledTimes(1);
   expect(patch.mock.calls[0][1].expected_version).toBe(1);
-  expect(screen.getByRole('button', { name: 'Load current revision' })).toBeDisabled();
   expectClosed();
 });
 
 test('backend review attestation rejection never claims acceptance and a checked retry sends both facts and sources', async () => {
   const p = post({ content_type: 'financial_analysis' }); mount(p); await validate();
   send.mockRejectedValueOnce(typedError('REVIEW_ATTESTATION_REQUIRED', 'Explicit sensitive review is required.'));
-  fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-  await screen.findByText(/Explicit sensitive review is required/);
+  fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
+  await screen.findByText(/Tick “The figure matches the report” first, and name/);
   expect(send.mock.calls.find(call => call[0].endsWith('/publish'))[1].review_attestation).toBeUndefined();
-  expect(screen.queryByText(/Publication accepted/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('checkbox', { name: /I checked the facts and sources/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+  expect(screen.queryByText(/Sending to/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox', { name: /The figure matches the report/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
   await waitFor(() => expect(send.mock.calls.filter(call => call[0].endsWith('/publish'))).toHaveLength(2));
   expect(send.mock.calls.filter(call => call[0].endsWith('/publish'))[1][1].review_attestation).toEqual({ facts_checked: true, sources_checked: true });
 });
 
 test('editing content clears attestation and validation rather than reusing reviewed facts', async () => {
   mount(post()); await validate();
-  fireEvent.click(screen.getByRole('checkbox', { name: /I checked the facts and sources/ }));
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Different facts' } });
-  expect(screen.getByRole('checkbox', { name: /I checked the facts and sources/ })).not.toBeChecked();
-  expect(screen.getByLabelText('Post text')).toHaveValue('Different facts');
+  fireEvent.click(screen.getByRole('checkbox', { name: /The figure matches the report/ }));
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Different facts' } });
+  expect(screen.getByRole('checkbox', { name: /The figure matches the report/ })).not.toBeChecked();
+  expect(screen.getByLabelText('Words')).toHaveValue('Different facts');
   expectClosed();
 });

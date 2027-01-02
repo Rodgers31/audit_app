@@ -74,3 +74,7 @@ def decisions(svc: Service, page: int=Query(1, ge=1, le=1000000)):
     total = svc.db.scalar(select(func.count()).select_from(PolicyDecision))
     rows = svc.db.scalars(select(PolicyDecision).order_by(PolicyDecision.created_at.desc(), PolicyDecision.id).offset((page-1)*20).limit(20))
     return dict(decisions=[dict(id=r.id, snapshot_id=r.snapshot_id, post_id=r.post_id, revision_id=r.revision_id, content_hash=r.content_hash, inputs=r.inputs, decision_hash=r.decision_hash, created_at=r.created_at) for r in rows], total=total, page=page, page_size=20, has_more=page*20 < total)
+
+
+from ..posting_switch import router as posting_router
+router.include_router(posting_router)

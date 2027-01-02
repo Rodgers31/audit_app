@@ -11,9 +11,9 @@ function mount(p?:ReturnType<typeof post>){const qc=new QueryClient({defaultOpti
 beforeEach(()=>{jest.clearAllMocks();Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=> '00000000-0000-4000-8000-000000000123'});});
 test('a normal manual draft needs post text rather than a hidden metadata title',async()=>{
  get.mockResolvedValue({data:post()});send.mockImplementation(async(_path,body)=>({data:post(body)}));
- mount();fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'Read the source behind this county figure.\n\nReporting period matters.'}});
- fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
- await screen.findByText('Draft saved. Nothing has been queued for publication.');
+ mount();fireEvent.change(screen.getByLabelText('Words'),{target:{value:'Read the source behind this county figure.\n\nReporting period matters.'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save for later'}));
+ await screen.findByText('Saved. It waits in To check.');
  expect(send.mock.calls[0][1].title).toBe('Read the source behind this county figure.');
  expect(send.mock.calls[0][1].document.master.text).toBe('Read the source behind this county figure.\n\nReporting period matters.');
  expect(send.mock.calls[0][0]).toBe('/admin/social/posts');
@@ -23,9 +23,9 @@ test('generated evidence follows the newly saved immutable revision',async()=>{
  send.mockImplementation(async(path:string)=>{if(!path.endsWith('/validate'))throw new Error('Only validation admitted');return {data:validation(current)};});
  get.mockImplementation(async(path:string)=>({data:path.endsWith('/evidence')?{post_id:p.id,revision_id:current.revision_id,source_event_id:null,generator_metadata:{template_version:'factual-v1'},evidence:{evidence_version:1,source:{source_type:'cob',source_key:'fixture',ingestion_id:'1',facts:[]}}}:current}));
  patch.mockImplementation(async(_path,body)=>{current=post({...p,...body,version:2,revision_id:'00000000-0000-4000-8000-000000000042'});return {data:current};});
- mount(p);await waitFor(()=>expect(screen.getByRole('button',{name:'Save & validate'})).toBeEnabled());await waitFor(()=>expect(get.mock.calls.filter(([path])=>path.endsWith('/evidence'))).toHaveLength(1));
- fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'An edited statement needs a fresh review.'}});fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
- await screen.findByText('Draft saved. Nothing has been queued for publication.');
+ mount(p);await waitFor(()=>expect(screen.getByRole('button',{name:'Save and check'})).toBeEnabled());await waitFor(()=>expect(get.mock.calls.filter(([path])=>path.endsWith('/evidence'))).toHaveLength(1));
+ fireEvent.change(screen.getByLabelText('Words'),{target:{value:'An edited statement needs a fresh review.'}});fireEvent.click(screen.getByRole('button',{name:'Save for later'}));
+ await screen.findByText('Saved. It waits in To check.');
  await waitFor(()=>expect(get.mock.calls.filter(([path])=>path.endsWith('/evidence'))).toHaveLength(2));
  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

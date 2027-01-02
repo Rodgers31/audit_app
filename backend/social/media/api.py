@@ -12,6 +12,7 @@ from .deletion import PrivacyMediaDeletionCommand, PrivacyMediaDeletionResult, e
 from .operator import OperatorReport, prepare_reconciliation
 from .reconciliation import ReconcileOwnedUpload
 from .owned_writes import reconcile_owned
+from .space import PictureSpace, picture_space
 from ..service import SocialError
 
 router = APIRouter(prefix='/api/v1/admin/social/media', tags=['Admin Social Media'], dependencies=[Depends(social_admin)], route_class=MediaRoute)
@@ -38,6 +39,11 @@ def capabilities(svc: Service):
 @router.get('/maintenance', response_model=OperatorReport)
 def maintenance(svc: Service, limit: int = Query(20, ge=1, le=20), after_asset_id: UUID | None = None):
     return prepare_reconciliation(svc, limit=limit, after_asset_id=after_asset_id)
+
+
+@router.get('/space', response_model=PictureSpace)
+def space(svc: Service, admin: Admin):
+    return picture_space(svc, UUID(admin.id))
 
 
 @router.post('/assets/{asset_id}/retire', response_model=PrivacyMediaDeletionResult)

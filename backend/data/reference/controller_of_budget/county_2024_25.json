@@ -2380,5 +2380,289 @@
    ]
   }
  },
- "notes": []
+ "notes": [],
+ "money_score": {
+  "baringo": {
+   "received": 461130000,
+   "target": 600100000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "bomet": {
+   "received": 367770000,
+   "target": 482750000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "bungoma": {
+   "received": 1148790000,
+   "target": 1777930000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "busia": {
+   "received": 505980000,
+   "target": 697010000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "elgeyo-marakwet": {
+   "received": 367490000,
+   "target": 352430000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "embu": {
+   "received": 916990000,
+   "target": 1303420000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "garissa": {
+   "received": 478870000,
+   "target": 400000000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "homa-bay": {
+   "received": 1490380000,
+   "target": 1482810000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "isiolo": {
+   "received": 216150000,
+   "target": 371210000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "kajiado": {
+   "received": 907540000,
+   "target": 1640000000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "kakamega": {
+   "received": 1437930000,
+   "target": 2200000000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "kericho": {
+   "received": 1079650000,
+   "target": 1222600000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "kiambu": {
+   "received": 5060340000,
+   "target": 7250940000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "kilifi": {
+   "received": 1510380000,
+   "target": 1970800000,
+   "basis": "summary_table_actual_realised",
+   "page": 46
+  },
+  "kirinyaga": {
+   "received": 794120000,
+   "target": 648450000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "kisii": {
+   "received": 1538640000,
+   "target": 865000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "kisumu": {
+   "received": 2463030000,
+   "target": 3804070000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "kitui": {
+   "received": 895420000,
+   "target": 1018500000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "kwale": {
+   "received": 535780000,
+   "target": 650000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "laikipia": {
+   "received": 1269060000,
+   "target": 1445000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "lamu": {
+   "received": 231240000,
+   "target": 250000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "machakos": {
+   "received": 2181840000,
+   "target": 3925790000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "makueni": {
+   "received": 1285800000,
+   "target": 1471430000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "mandera": {
+   "received": 431170000,
+   "target": 350000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "marsabit": {
+   "received": 185420000,
+   "target": 251160000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "meru": {
+   "received": 1163320000,
+   "target": 1097000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "migori": {
+   "received": 691560000,
+   "target": 800000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "mombasa": {
+   "received": 5125710000,
+   "target": 6930660000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "muranga": {
+   "received": 1319780000,
+   "target": 1600000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "nairobi": {
+   "received": 13188790000,
+   "target": 20060930000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "nakuru": {
+   "received": 3647920000,
+   "target": 4445970000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "nandi": {
+   "received": 765700000,
+   "target": 844170000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "narok": {
+   "received": 5665060000,
+   "target": 6032000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "nyamira": {
+   "received": 741130000,
+   "target": 850000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "nyandarua": {
+   "received": 653240000,
+   "target": 850000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "nyeri": {
+   "received": 1453080000,
+   "target": 1636300000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "samburu": {
+   "received": 309830000,
+   "target": 281630000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "siaya": {
+   "received": 712815368,
+   "target": 1044061306,
+   "basis": "cash_receipts",
+   "page": 476
+  },
+  "taita-taveta": {
+   "received": 547990000,
+   "target": 850000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "tana-river": {
+   "received": 203230000,
+   "target": 153110000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "tharaka-nithi": {
+   "received": 481790000,
+   "target": 485000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "trans-nzoia": {
+   "received": 539920000,
+   "target": 680000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "turkana": {
+   "received": 400830000,
+   "target": 400000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "uasin-gishu": {
+   "received": 1243440000,
+   "target": 1474150000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "vihiga": {
+   "received": 397860000,
+   "target": 340000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "wajir": {
+   "received": 331720000,
+   "target": 270000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  },
+  "west-pokot": {
+   "received": 228080000,
+   "target": 230000000,
+   "basis": "summary_table_actual_realised",
+   "page": 47
+  }
+ }
 }

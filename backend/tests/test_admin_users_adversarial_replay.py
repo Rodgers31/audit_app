@@ -86,7 +86,9 @@ def test_http_200_semantic_failure_does_not_certify_mutation(memory, acknowledgm
     memory.acknowledgment = acknowledgment
     response = memory.client.request(method, ROOT + "/" + TARGET + suffix, json={} if method == "POST" else None)
     assert response.status_code == 502
-    assert [(request.method, request.url.path) for request in memory.requests] == [
+    # A deletion also reads the person's role, to know whether an admin is leaving.
+    assert [(request.method, request.url.path) for request in memory.requests
+            if request.url.path != "/rest/v1/profiles"] == [
         ("GET", "/auth/v1/admin/users/" + TARGET), (method, provider_path),
     ]
     assert memory.audits == []

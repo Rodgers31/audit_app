@@ -1,29 +1,29 @@
-import { correctionsRequest, type CorrectionsTransport } from './corrections';
+import { correctionsRequest } from './corrections';
 import { correctionPrefill } from '@/lib/corrections/contracts';
 
-export const intakeLimits = { name: 150, email: 254, organisation: 200, page: 2048, message: 5000, evidence: 2048 };
+export const intakeLimits = { page: 2048, message: 5000, evidence: 2048, organisation: 200, email: 254 };
 export type IntakeField = keyof typeof intakeLimits;
-export type IntakeDraft = Record<IntakeField, string> & { reply: boolean };
+export type IntakeDraft = Record<IntakeField, string> & {
+  /** They answer for the office the page is about */
+  reply: boolean;
+  /** They want an answer. Only then do we ask for an email. */
+  answer: boolean;
+};
 
 export type CorrectionSubmission = {
-  name: string;
-  email: string;
-  organisation: string | null;
   page: string;
-  findingId: number | null;
   message: string;
   evidence: string | null;
   kind: 'error' | 'reply';
+  organisation: string | null;
+  email: string | null;
 };
 
-export function validateCorrection(draft: IntakeDraft, targetPage: string, findingId: number | null) {
-  const { name, email, organisation, page, message, evidence, reply } = draft;
-  const target = correctionPrefill(page, findingId);
+export function validateCorrection(draft: IntakeDraft) {
+  const { email, organisation, page, message, evidence, reply, answer } = draft;
+  const target = correctionPrefill(page);
   const errors: Partial<Record<IntakeField, true>> = {};
-  if (!name.trim() || name.length > intakeLimits.name) errors.name = true;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > intakeLimits.email) errors.email = true;
-  if (organisation.length > intakeLimits.organisation) errors.organisation = true;
-  if (!target.page || page.length > intakeLimits.page) errors.page = true;
+  if (!target) errors.page = true;
   if (!message.trim() || message.length > intakeLimits.message) errors.message = true;
   if (evidence.trim()) {
     try {
@@ -34,16 +34,18 @@ export function validateCorrection(draft: IntakeDraft, targetPage: string, findi
       errors.evidence = true;
     }
   }
+  if (reply && (!organisation.trim() || organisation.length > intakeLimits.organisation)) errors.organisation = true;
+  if (answer && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > intakeLimits.email)) errors.email = true;
   const submission: CorrectionSubmission = {
-    name: name.trim(), email: email.trim(), organisation: organisation.trim() || null,
-    page: target.page, findingId: target.page === targetPage ? target.finding : null,
-    message: message.trim(), evidence: evidence.trim() || null, kind: reply ? 'reply' : 'error',
+    page: target, message: message.trim(), evidence: evidence.trim() || null, kind: reply ? 'reply' : 'error',
+    // What stands in a closed box is not sent.
+    organisation: reply ? organisation.trim() : null, email: answer ? email.trim() : null,
   };
   return { errors, submission };
 }
 
-export async function sendCorrection(transport: CorrectionsTransport, submission: CorrectionSubmission, key: string, website: string) {
-  const response = await correctionsRequest(transport, 'submissions', {
+export async function sendCorrection(submission: CorrectionSubmission, key: string, website: string) {
+  const response = await correctionsRequest('submissions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
     body: JSON.stringify(website ? { ...submission, website } : submission),

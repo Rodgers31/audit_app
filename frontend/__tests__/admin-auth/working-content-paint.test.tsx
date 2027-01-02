@@ -2,12 +2,13 @@ import React from 'react';
 import { renderToString } from 'react-dom/server.node';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Overview from '@/app/admin/page';
-import Etl from '@/app/admin/etl/page';
+import Run from '@/app/admin/data/run/[source]/page';
 
 let mockPathname = '/admin';
 jest.mock('next/navigation', () => ({
   usePathname: () => mockPathname,
   useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({ source: 'counties_budget' }),
   useRouter: () => ({ replace: jest.fn(), back: jest.fn() }),
 }));
 jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({
@@ -34,18 +35,16 @@ function expectPainted(element: Element | null) {
   }
 }
 
-test('overview working cards are visible at their first frame after access is verified', () => {
+test('every box of Today is there at the first frame after access is verified', () => {
   const document = firstFrame('/admin', <Overview />);
-  const cards = Array.from(document.querySelectorAll('.page-shell-content a'))
-    .filter(element => element.querySelector('strong'));
-  expect(cards.length).toBeGreaterThanOrEqual(5);
-  cards.forEach(expectPainted);
+  const boxes = Array.from(document.querySelectorAll('h2'));
+  expect(boxes.map(box => box.textContent)).toEqual(['Last night’s load', 'Waiting for you', 'Is the site OK?', 'Posts', 'Readers']);
+  boxes.forEach(expectPainted);
 });
 
-test('ETL planning cards and source container are visible without another entrance delay', () => {
-  const document = firstFrame('/admin/etl', <Etl />);
-  for (const label of ['Planned today', 'Worker evidence', 'Planning vs fixed']) {
-    expectPainted(Array.from(document.querySelectorAll('p')).find(element => element.textContent === label) ?? null);
-  }
-  expectPainted(Array.from(document.querySelectorAll('h2')).find(element => element.textContent === 'Sources') ?? null);
+test('the run page is there at the first frame, with its title', () => {
+  const document = firstFrame('/admin/data/run/counties_budget', <Run />);
+  expect(document.querySelector('h1')?.textContent).toBe('Run county budgets now');
+  expectPainted(document.querySelector('h1'));
+  expectPainted(document.querySelector('[role="status"]'));
 });

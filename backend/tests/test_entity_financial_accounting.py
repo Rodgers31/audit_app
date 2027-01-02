@@ -193,6 +193,7 @@ def test_newer_projection_does_not_replace_county_report(
     assert summary["fiscal_period"]["label"] == "FY2025/26"
 
 
+@pytest.mark.usefixtures("score_from_our_table")
 def test_county_health_ratios_use_the_published_classification(client, accounts, db_session):
     db_session.query(BudgetLine).filter(BudgetLine.category == "Total").delete()
     for row in db_session.query(BudgetLine).all():

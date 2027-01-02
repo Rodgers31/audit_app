@@ -41,7 +41,7 @@ _ALLOWED_MODULES = {
     "seeding.isolated_parser", "seeding.domains.county_borrowing.decoder", "seeding.domains.cra.decoder",
     "seeding.native_report_authority", "seeding.kra_report_catalogue",
     "seeding.native_ocr", "seeding.native_report_cover", "seeding.oag_report_catalogue",
-    "seeding.pdf_parsers", "seeding.county_borrowing_contract",
+    "seeding.pdf_parsers", "seeding.cob_report_reader", "seeding.county_borrowing_contract",
     "seeding.county_borrowing_mapping_evidence",
     "seeding.extractors.oag_blue_book", "seeding.extractors.oag_county_audit",
     "seeding.extractors.oag_county_volume",

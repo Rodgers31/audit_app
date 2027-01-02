@@ -4,7 +4,9 @@ name: Database Seeding & Data Refresh
 # night that did not run.
 run-name: >-
   ${{ github.event_name == 'schedule' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true'
-  && 'Skipped on purpose: the nightly refresh is the other entry' || 'Database Seeding & Data Refresh' }}
+  && 'Skipped on purpose: the nightly refresh is the other entry'
+  || inputs.admin_run && format('Asked for on the admin page: {0}', inputs.admin_run)
+  || 'Database Seeding & Data Refresh' }}
 
 on:
   # ── Scheduled runs ─────────────────────────────────────────────────
@@ -42,6 +44,7 @@ on:
           - cra
           - opendata
           - county_borrowing
+          - new_reports
       dry_run:
         description: 'Native preview (operational jobs/receipts may write; no schema migration)'
         required: false
@@ -80,6 +83,11 @@ on:
         default: ''
       # The dispatcher recognizes this declaration on the exact pinned writer.
       approved_monitor: {type: boolean, required: false, default: false}
+      admin_run:
+        description: 'Reserved for the admin page: the id it made for one run'
+        required: false
+        type: string
+        default: ''
       run_validation:
         description: 'Run data validation after seeding'
         required: false
@@ -150,6 +158,7 @@ env:
   SEED_NATIVE_FINANCIAL_SOURCE_ADMISSION_ENABLED: ${{ vars.SEED_NATIVE_FINANCIAL_SOURCE_ADMISSION_ENABLED || 'false' }}
   APPROVED_SCHEDULE_ROUTING: ${{ vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED }}
   SEED_PLAN_ROUTED_CRON: ${{ github.event.inputs.approved_schedule || '' }}
+  SEED_PLAN_ADMIN_RUN: ${{ github.event.inputs.admin_run || '' }}
   SEED_PLAN_EVENT: ${{ github.event_name }}
   SEED_PLAN_SCHEDULE: ${{ github.event.schedule }}
   SEED_PLAN_DOMAIN: ${{ github.event.inputs.domain }}
@@ -175,6 +184,7 @@ jobs:
       dry_run: ${{ steps.plan.outputs.dry_run }}
       source_sha: ${{ steps.plan.outputs.source_sha }}
       plan_sha256: ${{ steps.plan.outputs.plan_sha256 }}
+      switched_off: ${{ steps.night_switches.outputs.switched_off }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -221,9 +231,41 @@ jobs:
           python -B tools/nightly_acceptance_20261105/runtime.py install --wheelhouse "$INGESTION_SCRATCH/wheels" --venv "$INGESTION_SCRATCH/runtime" --python-only
           "$INGESTION_SCRATCH/runtime/bin/python" -B tools/nightly_acceptance_20261105/runtime.py verify-python
           printf '%s\n' "$INGESTION_SCRATCH/runtime/bin" >> "$GITHUB_PATH"
+      # Which sources the owner switched off on the admin pages. Only the real
+      # night asks, and the same load started earlier. If this can't be read, the list is empty and every source is read.
+      - name: Prepare verified TLS for the night switches
+        id: night_switches_tls
+        if: >-
+          github.repository == 'Rodgers31/audit_app' &&
+          vars.INGESTION_NIGHTLY_ENABLED == 'true' && github.sha == vars.INGESTION_WRITE_APPROVED_SHA &&
+          ((github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+            vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true') ||
+           (github.event_name == 'workflow_dispatch' &&
+            vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true' &&
+            github.ref == format('refs/tags/ingestion-release-{0}', github.sha) &&
+            ((github.actor == 'github-actions[bot]' && !inputs.admin_run &&
+              (inputs.approved_schedule == '0 2 * * 1-6' || inputs.approved_schedule == '0 3 * * 0')) ||
+             (github.actor == github.repository_owner && inputs.admin_run && inputs.domain == 'all' &&
+              !inputs.dry_run && !inputs.approved_schedule))))
+        continue-on-error: true
+        env:
+          AUDIT_GITHUB_DATABASE_TLS: '1'
+        run: python -I -B scripts/verification/github_database_qualify.py --prepare-writer-tls
+      - name: Read the night switches
+        id: night_switches
+        if: steps.night_switches_tls.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          AUDIT_GITHUB_DATABASE_TLS: '1'
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          cd backend
+          python -m seeding.night_switches | tail -n 1 | tee -a "$GITHUB_OUTPUT"
       - name: Validate whitelisted plan
         id: plan
         env:
+          SEED_PLAN_SWITCHED_OFF: ${{ steps.night_switches.outputs.switched_off }}
           SEED_BUDGETS_DATASET_URL: ${{ secrets.SEED_BUDGETS_DATASET_URL }}
           SEED_AUDITS_DATASET_URL: ${{ secrets.SEED_AUDITS_DATASET_URL }}
           SEED_POPULATION_DATASET_URL: ${{ secrets.SEED_POPULATION_DATASET_URL }}
@@ -242,7 +284,8 @@ jobs:
   healthcheck:
     needs: [source_plan]
     name: Data Source Health Check
-    if: github.event_name != 'schedule' || (vars.INGESTION_NIGHTLY_ENABLED == 'true' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true')
+    # The admin page follows its own runs, so they probe nothing and open no issue.
+    if: ${{ !inputs.admin_run && (github.event_name != 'schedule' || (vars.INGESTION_NIGHTLY_ENABLED == 'true' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true')) }}
     runs-on: ubuntu-latest
     # Allow time for the reviewed runtime plus the existing 240s probe budget.
     timeout-minutes: 8
@@ -265,6 +308,7 @@ jobs:
         env:
           HC_PLAN_SHA: ${{ needs.source_plan.outputs.plan_sha256 }}
           HC_SOURCE_SHA: ${{ needs.source_plan.outputs.source_sha }}
+          SEED_PLAN_SWITCHED_OFF: ${{ needs.source_plan.outputs.switched_off }}
           SEED_BUDGETS_DATASET_URL: ${{ secrets.SEED_BUDGETS_DATASET_URL }}
           SEED_AUDITS_DATASET_URL: ${{ secrets.SEED_AUDITS_DATASET_URL }}
           SEED_POPULATION_DATASET_URL: ${{ secrets.SEED_POPULATION_DATASET_URL }}
@@ -763,6 +807,8 @@ jobs:
           DISPATCH_EVENT: ${{ github.event_name }}
           DISPATCH_ACTOR: ${{ github.actor }}
           ROUTED_VALIDATION: ${{ inputs.run_validation }}
+          DISPATCH_ATTEMPT: ${{ github.run_attempt }}
+          DISPATCH_MONITOR: ${{ inputs.approved_monitor }}
           NIGHTLY_ENABLED: ${{ vars.INGESTION_NIGHTLY_ENABLED }}
         run: |
           set -eu
@@ -775,18 +821,41 @@ jobs:
           fi
           case "$DISPATCH_REF:$DISPATCH_EVENT" in
             refs/heads/main:workflow_dispatch)
-              test -z "${SEED_PLAN_ROUTED_CRON:-}"
+              test -z "${SEED_PLAN_ROUTED_CRON:-}${SEED_PLAN_ADMIN_RUN:-}"
               ;;
             refs/heads/main:schedule)
               test "$NIGHTLY_ENABLED" = true
               test "${APPROVED_SCHEDULE_ROUTING:-}" != true
+              test -z "${SEED_PLAN_ADMIN_RUN:-}"
               ;;
             "refs/tags/ingestion-release-$APPROVED_SHA:workflow_dispatch")
               test "$NIGHTLY_ENABLED" = true
               test "${APPROVED_SCHEDULE_ROUTING:-}" = true
-              test "$DISPATCH_ACTOR" = 'github-actions[bot]'
-              test "$ROUTED_VALIDATION" = true
-              case "$SEED_PLAN_ROUTED_CRON" in '0 2 * * 1-6'|'0 3 * * 0') ;; *) exit 1 ;; esac
+              if [ -n "${SEED_PLAN_ADMIN_RUN:-}" ]; then
+                # Asked for on the admin page by the owner, with the id the server made
+                # for it: one source, or the night's whole load, which is never tried.
+                # The id is looked up before anything is read.
+                test "$DISPATCH_ACTOR" = "${REPOSITORY%%/*}"
+                test "$DISPATCH_ATTEMPT" = 1
+                [[ "$SEED_PLAN_ADMIN_RUN" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
+                case "$SEED_PLAN_DOMAIN" in
+                  audits|counties_budget|county_officials|debt_timeline|economic_indicators|fiscal_summary|\
+                  imf_weo|learning_hub|national_budget|national_debt|national_gdp|pending_bills|population|\
+                  revenue_by_source|stalled_projects|cra|opendata) ;;
+                  all) test "$SEED_PLAN_DRY_RUN" = false ;;
+                  new_reports) test "$SEED_PLAN_DRY_RUN" = true ;;
+                  *) exit 1 ;;
+                esac
+                case "$SEED_PLAN_DRY_RUN:$ROUTED_VALIDATION" in true:false|false:true) ;; *) exit 1 ;; esac
+                test "$SEED_PLAN_BOOTSTRAP" = false
+                test "$SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF" = false
+                test "$DISPATCH_MONITOR" = false
+                test -z "$SEED_PLAN_ROUTED_CRON$SEED_PLAN_AUDITS_REVIEW$SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE"
+              else
+                test "$DISPATCH_ACTOR" = 'github-actions[bot]'
+                test "$ROUTED_VALIDATION" = true
+                case "$SEED_PLAN_ROUTED_CRON" in '0 2 * * 1-6'|'0 3 * * 0') ;; *) exit 1 ;; esac
+              fi
               ;;
             *) exit 1 ;;
           esac
@@ -817,7 +886,14 @@ jobs:
         run: |
           python -I -B scripts/verification/github_database_qualify.py --seed
           cd backend
-          test "$(alembic heads)" = 'a62e12020001 (head)'
+          test "$(alembic heads)" = 'b11e27020001 (head)'
+      - name: Check that the server asked for this run
+        if: env.SEED_PLAN_ADMIN_RUN != ''
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          cd backend
+          python -m seeding.admin_run --admit
 
       # A migration that "succeeded" is not a schema that matches the models.
       # `alembic stamp --purge` ASSERTS equivalence to a baseline, it never
@@ -849,7 +925,7 @@ jobs:
               sys.exit(1)
           "
           echo "source_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          echo 'schema_head=a62e12020001' >> "$GITHUB_OUTPUT"
+          echo 'schema_head=b11e27020001' >> "$GITHUB_OUTPUT"
 
   # ══════════════════════════════════════════════════════════════════
   # Step 2: Bootstrap seeding (counties, national GDP, population, etc.)
@@ -920,6 +996,8 @@ jobs:
   seed:
     name: Seed Data Domains
     needs: [source_plan, migrate]
+    # Asked for on the admin page: a new budget report is read in its own job below.
+    if: inputs.domain != 'new_reports'
     outputs:
       report: ${{ steps.results.outputs.report }}
       source_diagnostics: ${{ steps.results.outputs.source_diagnostics }}
@@ -1074,6 +1152,7 @@ jobs:
         id: cli
         timeout-minutes: 55
         env:
+          SEED_PLAN_SWITCHED_OFF: ${{ needs.source_plan.outputs.switched_off }}
           SEED_BUDGETS_DATASET_URL: ${{ secrets.SEED_BUDGETS_DATASET_URL }}
           SEED_AUDITS_DATASET_URL: ${{ secrets.SEED_AUDITS_DATASET_URL }}
           SEED_POPULATION_DATASET_URL: ${{ secrets.SEED_POPULATION_DATASET_URL }}
@@ -1177,6 +1256,7 @@ jobs:
         id: results
         if: ${{ !cancelled() && steps.database.outcome == 'success' && steps.native_boundary.outcome == 'success' }}
         env:
+          SEED_PLAN_SWITCHED_OFF: ${{ needs.source_plan.outputs.switched_off }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SEED_ADMITTED_SHA: ${{ needs.migrate.outputs.source_sha }}
           SEED_SCHEMA_HEAD: ${{ needs.migrate.outputs.schema_head }}
@@ -1375,6 +1455,82 @@ jobs:
               print('\nAll domains completed successfully.')
           publish(current)
           PY
+
+  # ══════════════════════════════════════════════════════════════════
+  # Step 3b: New budget reports, kept for the owner
+  # ══════════════════════════════════════════════════════════════════
+  # Not a source: nothing it reads reaches a reader until the owner presses a
+  # button. So it has a job of its own after the sources, nothing waits for it,
+  # and a failure here leaves the night as it was. A nightly check says so when
+  # a new report has been out a week and nobody has read it.
+  new_reports:
+    name: Read New Reports
+    needs: [source_plan, migrate, seed]
+    if: >-
+      !cancelled() && needs.migrate.result == 'success' &&
+      (inputs.admin_run && inputs.domain == 'new_reports' ||
+       !inputs.admin_run && (!inputs.domain || inputs.domain == 'all') && !inputs.dry_run &&
+       !inputs.reacquire_pending_pdf && needs.seed.result != 'skipped')
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AUDIT_GITHUB_DATABASE_TLS: '1'
+      # Where each download is kept, so a report is asked for once.
+      SEED_RECEIPT_STORAGE_BACKEND: ${{ vars.SEED_RECEIPT_STORAGE_BACKEND || 'local' }}
+      SEED_RECEIPT_R2_ACCOUNT_ID: ${{ vars.SEED_RECEIPT_R2_ACCOUNT_ID }}
+      SEED_RECEIPT_R2_BUCKET: ${{ vars.SEED_RECEIPT_R2_BUCKET }}
+      SEED_RECEIPT_R2_JURISDICTION: ${{ vars.SEED_RECEIPT_R2_JURISDICTION || 'default' }}
+      SEED_RECEIPT_MAX_BYTES: ${{ vars.SEED_RECEIPT_MAX_BYTES }}
+      SEED_RECEIPT_PART_MAX_BYTES: ${{ vars.SEED_RECEIPT_PART_MAX_BYTES }}
+      SEED_RECEIPT_STORAGE_TIMEOUT_SECONDS: ${{ vars.SEED_RECEIPT_STORAGE_TIMEOUT_SECONDS || '30' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Record independent runner native diagnostics
+        run: >-
+          /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin LC_ALL=C.UTF-8
+          GITHUB_JOB="$GITHUB_JOB" /usr/bin/python3 -B
+          tools/nightly_acceptance_20261105/native_jobs.py runner-diagnostics
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12.16'
+          architecture: x64
+          check-latest: false
+      - name: Require hosted native writer admission
+        env:
+          APPROVED_SHA: ${{ vars.INGESTION_WRITE_APPROVED_SHA }}
+          NIGHTLY_ENABLED: ${{ vars.INGESTION_NIGHTLY_ENABLED }}
+        run: python -I -B tools/nightly_acceptance_20261105/hosted_parser.py
+      - name: Prepare verified writer TLS without copying credentials
+        run: python -I -B scripts/verification/github_database_qualify.py --prepare-writer-tls
+      - name: Qualify this job's actual database connection
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -I -B scripts/verification/github_database_qualify.py --seed
+      # The sources may have downloaded the same report an hour ago. Only read here, never saved.
+      - name: Restore downloaded source PDFs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: backend/data/seeding/cache/pdfs
+          key: seed-pdf-cache-read-only-${{ github.run_id }}
+          restore-keys: |
+            seed-pdf-cache-
+      - name: Look at the lists and read what is new
+        timeout-minutes: 50
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RECEIPT_R2_ACCESS_KEY_ID: ${{ secrets.RECEIPT_R2_ACCESS_KEY_ID }}
+          RECEIPT_R2_SECRET_ACCESS_KEY: ${{ secrets.RECEIPT_R2_SECRET_ACCESS_KEY }}
+          RECEIPT_R2_CONTROL_TOKEN: ${{ secrets.RECEIPT_R2_CONTROL_TOKEN }}
+        run: |
+          cd backend
+          if [ -n "$SEED_PLAN_ADMIN_RUN" ]; then
+            python -m seeding.source_plan --execute
+          else
+            python -m seeding.new_reports
+          fi
 
   # ══════════════════════════════════════════════════════════════════
   # Step 4: Data validation — verify tables have data and key metrics are sane
@@ -1687,7 +1843,7 @@ jobs:
           needs.source_plan.outputs.dry_run == 'false' &&
           needs.source_plan.outputs.source_sha == github.sha &&
           needs.migrate.outputs.source_sha == github.sha &&
-          needs.migrate.outputs.schema_head == 'a62e12020001' &&
+          needs.migrate.outputs.schema_head == 'b11e27020001' &&
           needs.seed.outputs.source_sha == github.sha &&
           needs.seed.outputs.schema_head == needs.migrate.outputs.schema_head &&
           needs.seed.outputs.plan_sha256 != '' &&
@@ -1741,14 +1897,14 @@ jobs:
           sha, identity = os.environ['GITHUB_SHA'], plan.get('plan_sha256')
           require(re.fullmatch('[0-9a-f]{40}',sha) is not None and type(identity) is str and re.fullmatch('[0-9a-f]{64}',identity) is not None)
           require(all(o.get('source_sha') == sha for o in (plan,admitted,seed)))
-          require(seed.get('plan_sha256') == identity and admitted.get('schema_head') == seed.get('schema_head') == 'a62e12020001')
+          require(seed.get('plan_sha256') == identity and admitted.get('schema_head') == seed.get('schema_head') == 'b11e27020001')
           classification = seed.get('classification')
           require((needs['seed']['result'],classification) in (
               ('success','complete'),('success','complete_with_gaps'),('failure','required_source_incomplete')))
           require((plan.get('bootstrap'),needs['bootstrap']['result']) in (('true','success'),('false','skipped')))
           report = json.loads(seed['report'])
           require(type(report) is dict and type(report.get('version')) is int and report['version'] == 1)
-          require(report.get('source_sha') == sha and report.get('plan_sha256') == identity and report.get('schema_head') == 'a62e12020001')
+          require(report.get('source_sha') == sha and report.get('plan_sha256') == identity and report.get('schema_head') == 'b11e27020001')
           require(report.get('run_id') == os.environ['GITHUB_RUN_ID'] and report.get('run_attempt') == os.environ['GITHUB_RUN_ATTEMPT'])
           require(report.get('cache_eligible') is True and report.get('dry_run') is False and report.get('cli_executed') is True)
           require(type(report.get('cli_exit')) is int and report['cli_exit'] == 0 and report.get('cli_exit_zero') is True)
@@ -1786,7 +1942,7 @@ jobs:
   notify:
     name: Post-Run Summary
     needs: [source_plan, healthcheck, migrate, seed, bootstrap, validate, revalidate]
-    if: always() && (github.event_name != 'schedule' || (vars.INGESTION_NIGHTLY_ENABLED == 'true' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true'))
+    if: always() && !inputs.admin_run && (github.event_name != 'schedule' || (vars.INGESTION_NIGHTLY_ENABLED == 'true' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

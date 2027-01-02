@@ -20,6 +20,8 @@ from models import (
 from services.publication_gate import select_county_pending_bills
 from services.county_financial_health import county_audit_signals
 
+pytestmark = pytest.mark.usefixtures("score_from_our_table")
+
 
 @pytest.fixture
 def evidence(db_session, seed_country, seed_source_doc):

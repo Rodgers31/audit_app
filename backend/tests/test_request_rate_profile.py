@@ -19,6 +19,9 @@ def test_installed_peer_and_process_budgets_are_distinct_and_reachable(monkeypat
     app.build_middleware_stack()
     limits = app.state.security_limits
     assert limits['aggregate_calls'] < configured_server.max_requests
+    # While it restarts, nobody gets an answer: about 15 seconds on the live server (#1344).
+    # At the most this server lets through in a minute, that is not more than once in ten minutes.
+    assert configured_server.max_requests >= 10 * limits['aggregate_calls']
     assert 1 <= limits['calls'] < limits['aggregate_calls']
     assert limits['identity_scope'] == 'coarse_socket_peer'
     assert limits['process_scope'] == 'one_worker'

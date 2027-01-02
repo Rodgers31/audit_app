@@ -17,11 +17,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .freshness import is_curated_reference
+from .old_figures import was_put_back
 from .publisher_outage import kept_through_outage, noted
 from .source_plan import environment_plan, validate_plan
 from .refresh_completion import REQUIRED_DOMAINS, accepted_records, fiscal_components_complete, audit_inventory_complete, required_refresh_failures
 
-SCHEMA_HEAD = 'a62e12020001'
+SCHEMA_HEAD = 'b11e27020001'
 MAX_JOBS = 18
 PRIOR_STEPS = frozenset(('checkout', 'python', 'ocr', 'setup_python', 'dependencies', 'writer_tls',
     'database', 'pdf_cache_period', 'restore_pdfs', 'county_archive', 'native_boundary', 'cli',
@@ -458,6 +459,9 @@ def classify(jobs, plan, context, *, job_times=None):
         mode = meta.get('source_mode')
         nonpublisher = is_curated_reference(domain, mode, meta.get('source_fallback_reason'))
         held, put_off = [], False
+        # Old figures put back for the admin page. No publisher was read, so nothing here is one's.
+        went_back = (was_put_back(job) and plan.domains == (domain,)
+                     and meta['put_back']['run'] == context.get('admin_run'))
         if nonpublisher:
             reference_notice = ['served from fixture, not the publisher (reason=no_live_source)']
             if (result, job.errors) not in (('completed', []), ('completed_with_errors', reference_notice)):
@@ -473,10 +477,10 @@ def classify(jobs, plan, context, *, job_times=None):
             put_off = meta.get('source_fallback_reason') == 'audit_refresh_incomplete' and _audit_put_off(job)
         elif (result != 'completed' or job.errors) and not publisher_unavailable:
             reasons.append('job_errors_refused')
-        if type(mode) is not str or mode not in ('live', 'partial') and not (nonpublisher or publisher_unavailable):
+        if type(mode) is not str or mode not in ('live', 'partial') and not (nonpublisher or publisher_unavailable or went_back):
             reasons.append('source_mode_refused')
         completion = meta.get('refresh_completion')
-        required = domain in REQUIRED_DOMAINS
+        required = domain in REQUIRED_DOMAINS and not went_back
         required_state = 'not_required'
         if required:
             if type(completion) is not dict or type(completion.get('complete')) is not bool:
@@ -505,6 +509,8 @@ def classify(jobs, plan, context, *, job_times=None):
             rows[-1]['publisher_unavailable'] = True
         if put_off:
             rows[-1]['reports_put_off'] = True
+        if went_back:
+            rows[-1]['put_back'] = True
     if (len(domains) != len(plan.domains) or len(set(domains)) != len(domains)
             or set(domains) != set(plan.domains) or len(set(ids)) != len(ids)):
         reasons.append('selected_inventory_mismatch')
@@ -549,6 +555,7 @@ def environment_context():
                 'cli_executed': 'SEED_CLI_EXECUTED', 'cli_exit': 'SEED_CLI_EXIT',
                 'run_id': 'GITHUB_RUN_ID', 'run_attempt': 'GITHUB_RUN_ATTEMPT',
                 'cli_run_id': 'SEED_CLI_RUN_ID', 'cli_run_attempt': 'SEED_CLI_RUN_ATTEMPT',
+                'admin_run': 'SEED_PLAN_ADMIN_RUN',
                 'cli_floor': 'SEED_CLI_FLOOR', 'cli_started': 'SEED_CLI_STARTED', 'cli_finished': 'SEED_CLI_FINISHED'}.items()}}
 
 

@@ -1,20 +1,37 @@
-// Route-local URL and display contracts. The API verifies public page and finding identity.
+// Which pages a report can be about, and how their addresses are written. The server checks the same rules
+// (backend/services/correction_targets.py); both read backend/tests/fixtures/correction_pages.json.
 const PUBLIC_ORIGINS = new Set([
   'https://auditgava.com', 'https://www.auditgava.com',
   'https://auditgava.org', 'https://www.auditgava.org',
 ]);
 const PUBLIC_PAGES = new Set([
-  '/', '/about', '/audits', '/accountability/unaccounted-funds', '/budget',
-  '/debt', '/counties', '/counties/compare', '/sources', '/transparency',
-  '/learn', '/learn/glossary', '/learn/government', '/learn/quiz',
-  '/learn/videos', '/learn/why-it-matters',
+  '/', '/about', '/accessibility', '/accountability/unaccounted-funds', '/audits', '/audits/ministries', '/budget',
+  '/corrections', '/counties', '/counties/compare', '/debt', '/learn', '/learn/auditor-general-guide',
+  '/learn/budget-guide', '/learn/county-money-guide', '/learn/glossary', '/learn/government', '/learn/quiz',
+  '/learn/videos', '/learn/why-it-matters', '/privacy', '/sources', '/terms', '/transparency',
 ]);
 const COUNTY_PAGE = /^\/counties\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MINISTRY_PAGE = /^\/audits\/ministries\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIGURE_PAGE = /^\/sources\/figures\/(budget_lines|loans|gdp_data|economic_indicators|poverty_indices|debt_timeline|revenue_by_source)\/[1-9][0-9]{0,9}$/;
 const REPORT_PAGE = /^\/reports\/(national_budget|revenue_by_source|audits|pending_bills|counties_budget)\/[1-9][0-9]{0,9}$/;
 const PUBLIC_RECORD = /^[1-9][0-9]{0,9}$/;
-const COUNTY_TABS = new Set(['money', 'budget', 'audit', 'accountability']);
 
+/** The names the county tabs had in older links. */
+const OLD_TABS: Record<string, string> = { budget: 'money', audit: 'auditor', accountability: 'scores' };
+const FINDING = /^oag:[a-f0-9]{12}:p[1-9][0-9]{0,4}:[1-9][0-9]{0,4}b?$/;
+const YEAR = /^20[0-9]{2}-[0-9]{2}$/;
+type Parts = readonly (readonly [name: string, written: RegExp])[];
+/** The parts of an address that say which figure a reader was looking at, in the order they are written. */
+const COUNTY_PARTS: Parts = [['tab', /^(?:money|auditor|scores)$/], ['year', YEAR], ['office', /^(?:executive|assembly)$/], ['finding', FINDING]];
+const MINISTRY_PARTS: Parts = [['office', /^[0-9]{1,6}(?:-[0-9]{1,4})?$/], ['finding', FINDING]];
+const PAGE_PARTS: Record<string, Parts> = {
+  '/audits': [['place', /^[a-z0-9]+(?:-[a-z0-9]+)*$/], ['year', /^20[0-9]{2}\/[0-9]{2}$/], ['finding', FINDING]],
+  '/budget': [['year', YEAR]],
+  '/transparency': [['year', YEAR]],
+  '/counties/compare': [['ids', /^[a-z0-9-]{1,40}(?:,[a-z0-9-]{1,40}){1,2}$/]],
+};
+
+/** One of our public pages, written the one way the server reads, or `null`. */
 export function publicCorrectionPath(input: string): string | null {
   const value = input.trim();
   if (!value || value.length > 2048 || /[\\\s]/.test(value) || value.startsWith('//')) return null;
@@ -24,21 +41,17 @@ export function publicCorrectionPath(input: string): string | null {
     const url = new URL(value, 'https://www.auditgava.com');
     if (!PUBLIC_ORIGINS.has(url.origin) || url.username || url.password) return null;
     const path = url.pathname.replace(/\/$/, '') || '/';
-    const isCounty = COUNTY_PAGE.test(path) && path !== '/counties/compare';
-    const report = REPORT_PAGE.test(path);
-    if (!PUBLIC_PAGES.has(path) && !isCounty && !report && !FIGURE_PAGE.test(path)) return null;
+    const read = (key: string) => {
+      const values = url.searchParams.getAll(key);
+      return values.length === 1 ? values[0] : '';
+    };
+    const query = new URLSearchParams();
 
-    if (report) {
-      const read = (key: string) => {
-        const values = url.searchParams.getAll(key);
-        return values.length === 1 ? values[0] : '';
-      };
-      const view = read('view');
-      const entity = read('entity');
-      const record = read('record');
-      const snapshot = read('snapshot');
+    if (REPORT_PAGE.test(path)) {
+      const view = read('view'), entity = read('entity'), record = read('record'), snapshot = read('snapshot');
       if ((view !== 'report' && view !== 'financial') || !/^[a-f0-9]{64}$/.test(snapshot)) return null;
-      const query = new URLSearchParams({ view, snapshot });
+      query.set('view', view);
+      query.set('snapshot', snapshot);
       if (view === 'report') {
         if (!PUBLIC_RECORD.test(entity)) return null;
         query.set('entity', entity);
@@ -47,47 +60,30 @@ export function publicCorrectionPath(input: string): string | null {
         if (!PUBLIC_RECORD.test(record)) return null;
         query.set('record', record);
       }
-      return path + '?' + query.toString();
+      return `${path}?${query}`;
     }
 
-    // Only carry recognised public selectors. Arbitrary query strings and
-    // fragments can contain account tokens or personal information.
-    if (!isCounty) return path;
-    const query = new URLSearchParams();
-    const tabs = url.searchParams.getAll('tab');
-    const years = url.searchParams.getAll('fy');
-    if (tabs.length === 1 && COUNTY_TABS.has(tabs[0])) query.set('tab', tabs[0]);
-    if (years.length === 1 && /^(?:FY)?[0-9]{4}\/[0-9]{2}$/.test(years[0])) query.set('fy', years[0]);
-    return query.size ? path + '?' + query.toString() : path;
+    const parts = PUBLIC_PAGES.has(path) ? PAGE_PARTS[path] ?? []
+      : COUNTY_PAGE.test(path) ? COUNTY_PARTS : MINISTRY_PAGE.test(path) ? MINISTRY_PARTS : FIGURE_PAGE.test(path) ? [] : null;
+    if (!parts) return null;
+    // Only these parts go along. Anything else in an address can hold a login or what somebody searched for.
+    for (const [name, written] of parts) {
+      const given = name === 'tab' ? OLD_TABS[read(name)] ?? read(name) : read(name);
+      if (written.test(given)) query.set(name, given);
+    }
+    return query.size ? `${path}?${query}` : path;
   } catch {
     return null;
   }
 }
 
-export function correctionFindingId(value: unknown): number | null {
-  if (typeof value === 'string' && /^[1-9]\d*$/.test(value)) value = Number(value);
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
-}
+/** The page a link to the form names, or '' when it isn't one of ours. */
+export const correctionPrefill = (page: unknown): string => typeof page === 'string' ? publicCorrectionPath(page) ?? '' : '';
 
-function findingPath(path: string) {
-  return path === '/audits' || path === '/accountability/unaccounted-funds'
-    || (COUNTY_PAGE.test(path.split('?')[0])
-      && ['audit', 'accountability'].includes(new URLSearchParams(path.split('?')[1]).get('tab') ?? ''));
-}
-
-type CorrectionTarget = { page: string; finding: number | null };
-
-export function correctionPrefill(page: unknown, finding: unknown): CorrectionTarget {
-  const path = typeof page === 'string' ? publicCorrectionPath(page) : null;
-  return { page: path ?? '', finding: path && findingPath(path) ? correctionFindingId(finding) : null };
-}
-
-export function correctionsHref(page: string, finding?: number): string {
-  const target = correctionPrefill(page, finding);
-  if (!target.page) return '/corrections';
-  const query = new URLSearchParams({ page: target.page });
-  if (target.finding !== null) query.set('finding', String(target.finding));
-  return '/corrections?' + query.toString();
+/** The form, filled in with the page the reader is on. */
+export function correctionsHref(page: string): string {
+  const target = correctionPrefill(page);
+  return target ? `/corrections?${new URLSearchParams({ page: target })}` : '/corrections';
 }
 
 export type PublicCorrection = {
@@ -95,7 +91,7 @@ export type PublicCorrection = {
   date: string;
   path: string;
   summary: string;
-} & ({ kind: 'error' } | { kind: 'reply'; namedBody: string; findingId: number });
+} & ({ kind: 'error' } | { kind: 'reply'; namedBody: string });
 
 function publicText(value: unknown, limit: number): value is string {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
@@ -115,16 +111,11 @@ export function readPublicCorrections(value: unknown): PublicCorrection[] | null
     const { id, status, kind, date, path, summary, namedBody } = item;
     if (status !== 'published' || !publicText(id, 80) || entries.has(id) || !publicationDate(date)
       || typeof path !== 'string' || publicCorrectionPath(path) !== path || !publicText(summary, 3000)) return null;
-    // Explicit allowlist. A queued submission, contact, organisation, private
-    // message, evidence URL or operator notes never belong in this result.
+    // Only these fields go on. What a reader sent never belongs in this answer.
     const entry = { id, date, path, summary };
-    if (kind === 'error') {
-      entries.set(id, { ...entry, kind });
-    } else {
-      const findingId = findingPath(path) ? correctionFindingId(item.findingId) : null;
-      if (kind !== 'reply' || !publicText(namedBody, 200) || findingId === null) return null;
-      entries.set(id, { ...entry, kind, namedBody, findingId });
-    }
+    if (kind === 'error') entries.set(id, { ...entry, kind });
+    else if (kind === 'reply' && publicText(namedBody, 200)) entries.set(id, { ...entry, kind, namedBody });
+    else return null;
   }
   return Array.from(entries.values()).sort((a, b) => b.date.localeCompare(a.date));
 }

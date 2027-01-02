@@ -12,6 +12,7 @@ from ..api import Admin, PostDetail, Service, command
 from ..contracts import Hash, Platform, StrictModel, VersionCommand
 from ..http_boundary import IdempotencyKey, SocialRoute, social_admin
 from ..service import SocialError
+from . import plan
 from .analytics import observations
 from .contracts import Approval, Composition, Metric, TEMPLATES, TEMPLATE_DEFINITIONS
 from .integrity import bound_composition
@@ -190,3 +191,83 @@ def get_calendar(svc: Service, start: datetime, end: datetime, page: int = Query
 @router.get('/analytics/{target_id}', response_model=AnalyticsDTO)
 def get_analytics(target_id: UUID, svc: Service, page: int = Query(1, ge=1, le=100000)):
     return observations(svc.db, target_id, page)
+
+
+class PlannedPost(StrictModel):
+    post_id: UUID
+    version: int
+    title: str
+    at: datetime | None
+    state: Literal['waiting', 'in_line', 'out', 'not_out']
+    platforms: tuple[str, ...]
+    asset_id: UUID | None
+    figure: dict | None
+
+
+class Report(StrictModel):
+    key: str
+    title: str
+    publisher: str
+    every: str
+
+
+class Month(StrictModel):
+    month: str
+    on: bool
+    #: Approved posts that wait for the switch, on any day
+    waiting: int
+    posts: tuple[PlannedPost, ...]
+    more: bool
+    right_away: tuple[PlannedPost, ...]
+
+
+class Watch(StrictModel):
+    reports: tuple[Report, ...]
+
+
+class Place(StrictModel):
+    target_id: UUID
+    platform: str
+    name: str
+    state: Literal['out', 'not_out', 'unsure', 'on_its_way', 'stopped']
+    url: str | None
+    #: None is "we can't tell yet", and never 0
+    saw: int | None
+    liked: int | None
+    shared: int | None
+    came_over: int | None
+    counted_at: datetime | None
+    why: str | None
+    can_retry: bool
+    why_not: str | None
+
+
+class PostedPost(StrictModel):
+    post_id: UUID
+    title: str
+    at: datetime
+    asset_id: UUID | None
+    figure: dict | None
+    places: tuple[Place, ...]
+
+
+class Posted(StrictModel):
+    posts: tuple[PostedPost, ...]
+    on: bool
+    page: int
+    has_more: bool
+
+
+@router.get('/month', response_model=Month)
+def get_month(svc: Service, month: str = Query(max_length=7)):
+    return plan.month(svc.db, month, svc.now())
+
+
+@router.get('/reports-to-watch', response_model=Watch)
+def get_watch(svc: Service):
+    return {'reports': plan.watch(svc.db)}
+
+
+@router.get('/posted', response_model=Posted)
+def get_posted(svc: Service, page: int = Query(1, ge=1, le=10_000)):
+    return plan.posted(svc.db, page, svc.now())

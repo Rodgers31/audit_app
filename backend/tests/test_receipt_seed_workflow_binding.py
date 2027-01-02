@@ -168,7 +168,9 @@ def test_r2_workflow_binding_and_cli_only_secrets(tmp_path, monkeypatch):
             if job_name == "seed":
                 continue
             holders = [s.get("name") for s in job.get("steps", []) if name in str(s)]
-            assert holders == (["Prepare reviewed retained county-source bytes"] if job_name == "validate" else [])
+            assert holders == {"validate": ["Prepare reviewed retained county-source bytes"],
+                               # It reads the copy we kept, so their site is asked for a report once.
+                               "new_reports": ["Look at the lists and read what is new"]}.get(job_name, [])
             assert name not in str({k: v for k, v in job.items() if k != "steps"})
 
 

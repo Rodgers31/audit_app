@@ -22,11 +22,11 @@ test('preview loads the saved document on demand and resolves account overrides 
   expect(get.mock.calls.some(([path]) => path.endsWith('/posts/' + p.id))).toBe(false);
   fireEvent.click(button);
   await screen.findByText('Nairobi County: about KSh 86.9 billion.');
-  expect(screen.getByRole('link', {name: p.document.master.link!})).toHaveAttribute('href', p.document.master.link);
-  expect(screen.getByText(/Approximate preview/)).toBeInTheDocument();
+  expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toContain(p.document.master.link);
+  expect(screen.getByRole('region', { name: 'How the post will look' })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Preview account'), {target: {value: instagramId}});
   expect(screen.getByText('Instagram wording')).toBeInTheDocument();
-  expect(screen.getByText(/may not be clickable on Instagram/)).toBeInTheDocument();
+  expect(screen.getByText(/Nobody can tap a link on Instagram/)).toBeInTheDocument();
   expect(api.post).not.toHaveBeenCalled(); expect(api.patch).not.toHaveBeenCalled();
 });
 test('late private preview cannot appear after actor switch', async () => {

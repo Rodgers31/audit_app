@@ -33,7 +33,10 @@ def test_every_table_adds_up_to_the_total_the_report_prints():
     assert reviewed_tables() == []
 
 
-@pytest.mark.parametrize("key,table", [(k, t) for k in records.COUNTY_REPORTS for t in records.load(k)["tables"]])
+COUNTY_FILES = [path.stem for path in sorted(records.FOLDER.glob("county_*.json"))]
+
+
+@pytest.mark.parametrize("key,table", [(k, t) for k in COUNTY_FILES for t in records.load(k)["tables"]])
 def test_every_table_names_all_47_counties_and_the_page_of_each(key, table):
     entry = records.load(key)["tables"][table]
     assert len(entry["rows"]) == 47
@@ -104,12 +107,12 @@ def test_a_wrong_cell_shows_up_as_a_gap_with_the_total():
     good = records.load("county_2025_26")
     bad = copy.deepcopy(good)
     bad["tables"]["budget"]["rows"]["baringo"]["budget"] += 300_000
-    original = records.load
+    original = records.reports
     try:
-        records.load = lambda key: bad if key == "county_2025_26" else original(key)
+        records.reports = lambda level: [bad if r is good else r for r in original(level)]
         found = check.reviewed_tables()
     finally:
-        records.load = original
+        records.reports = original
     assert len(found) == 1 and "Table 2.5" in found[0] and "budget" in found[0]
 
 
@@ -155,7 +158,8 @@ def test_a_reader_is_told_when_the_ages_add_up_to_more_than_the_bills():
 
 
 def test_the_counties_a_sentence_names_are_read_from_the_sentence():
-    from scripts.build_cob_reference import NOT_REPORTED, named_in
+    from scripts.build_cob_reference import NOT_REPORTED
+    from seeding.cob_report_reader import named_in
 
     named = {(key, rule["table"], rule["page"]): len(named_in(rule["quote"]))
              for key, rules in NOT_REPORTED.items() for rule in rules}
@@ -208,7 +212,7 @@ def test_an_aim_is_read_when_the_heading_breaks_the_word_targeted():
     ("aia", "", "Not named in the report"),
 ])
 def test_an_income_line_has_a_clean_name(section, printed, label):
-    from scripts.build_cob_reference import income_label
+    from seeding.cob_report_reader import income_label
 
     assert income_label(section, printed) == label
 

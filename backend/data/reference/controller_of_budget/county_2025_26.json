@@ -10559,5 +10559,289 @@
     ]
    }
   }
+ },
+ "money_score": {
+  "baringo": {
+   "received": 557780216,
+   "target": 927002100,
+   "basis": "cash_receipts",
+   "page": 59
+  },
+  "bomet": {
+   "received": 623950852,
+   "target": 897120500,
+   "basis": "cash_receipts",
+   "page": 77
+  },
+  "bungoma": {
+   "received": 1727395127,
+   "target": 2077454843,
+   "basis": "cash_receipts",
+   "page": 94
+  },
+  "busia": {
+   "received": 702975969,
+   "target": 999760610,
+   "basis": "cash_receipts",
+   "page": 112
+  },
+  "elgeyo-marakwet": {
+   "received": 403111252,
+   "target": 452429872,
+   "basis": "cash_receipts",
+   "page": 128
+  },
+  "embu": {
+   "received": 1272724237,
+   "target": 1677714197,
+   "basis": "cash_receipts",
+   "page": 145
+  },
+  "garissa": {
+   "received": 463576183,
+   "target": 450000000,
+   "basis": "cash_receipts",
+   "page": 163
+  },
+  "homa-bay": {
+   "received": 1656350521,
+   "target": 1671087323,
+   "basis": "cash_receipts",
+   "page": 182
+  },
+  "isiolo": {
+   "received": 216735164,
+   "target": 375208180,
+   "basis": "cash_receipts",
+   "page": 199
+  },
+  "kajiado": {
+   "received": 965302731,
+   "target": 1968471707,
+   "basis": "cash_receipts",
+   "page": 218
+  },
+  "kakamega": {
+   "received": 1663720670,
+   "target": 2200000001,
+   "basis": "cash_receipts",
+   "page": 236
+  },
+  "kericho": {
+   "received": 960611444,
+   "target": 1461194576,
+   "basis": "cash_receipts",
+   "page": 256
+  },
+  "kiambu": {
+   "received": 6000097668,
+   "target": 9934222680,
+   "basis": "cash_receipts",
+   "page": 275
+  },
+  "kilifi": {
+   "received": 1729849230.96,
+   "target": 2567489053,
+   "basis": "cash_receipts",
+   "page": 312
+  },
+  "kirinyaga": {
+   "received": 1110627876.55,
+   "target": 764000000,
+   "basis": "cash_receipts",
+   "page": 296
+  },
+  "kisii": {
+   "received": 2486891009,
+   "target": 3167000000,
+   "basis": "cash_receipts",
+   "page": 330
+  },
+  "kisumu": {
+   "received": 1591040253,
+   "target": 3623883124,
+   "basis": "cash_receipts",
+   "page": 349
+  },
+  "kitui": {
+   "received": 968156610,
+   "target": 1119250000,
+   "basis": "cash_receipts",
+   "page": 367
+  },
+  "kwale": {
+   "received": 884880000,
+   "target": 1004360000,
+   "basis": "summary_table_actual_realised",
+   "page": 37
+  },
+  "laikipia": {
+   "received": 1368765033,
+   "target": 1351000000,
+   "basis": "cash_receipts",
+   "page": 404
+  },
+  "lamu": {
+   "received": 284173564,
+   "target": 280000000,
+   "basis": "cash_receipts",
+   "page": 420
+  },
+  "machakos": {
+   "received": 3325255316,
+   "target": 4090775116,
+   "basis": "cash_receipts",
+   "page": 438
+  },
+  "makueni": {
+   "received": 1704446046,
+   "target": 1667556464,
+   "basis": "cash_receipts",
+   "page": 462
+  },
+  "mandera": {
+   "received": 409244624,
+   "target": 682525007,
+   "basis": "cash_receipts",
+   "page": 482
+  },
+  "marsabit": {
+   "received": 191999556.12,
+   "target": 320000000,
+   "basis": "cash_receipts",
+   "page": 500
+  },
+  "meru": {
+   "received": 1666811778,
+   "target": 1821500000,
+   "basis": "cash_receipts",
+   "page": 520
+  },
+  "migori": {
+   "received": 850030000,
+   "target": 1032000000,
+   "basis": "summary_table_actual_realised",
+   "page": 37
+  },
+  "mombasa": {
+   "received": 6214590483,
+   "target": 8388177983,
+   "basis": "cash_receipts",
+   "page": 564
+  },
+  "muranga": {
+   "received": 1597117623,
+   "target": 2549859189,
+   "basis": "cash_receipts",
+   "page": 582
+  },
+  "nairobi": {
+   "received": 15536966200,
+   "target": 21578050589,
+   "basis": "cash_receipts",
+   "page": 600
+  },
+  "nakuru": {
+   "received": 4551008392,
+   "target": 4936134416,
+   "basis": "cash_receipts",
+   "page": 624
+  },
+  "nandi": {
+   "received": 1473123499.09,
+   "target": 1735883354,
+   "basis": "cash_receipts",
+   "page": 644
+  },
+  "narok": {
+   "received": 4444531209,
+   "target": 6373339929,
+   "basis": "cash_receipts",
+   "page": 661
+  },
+  "nyamira": {
+   "received": 613007212,
+   "target": 868710000,
+   "basis": "cash_receipts",
+   "page": 676
+  },
+  "nyandarua": {
+   "received": 738551260,
+   "target": 1038477207,
+   "basis": "cash_receipts",
+   "page": 693
+  },
+  "nyeri": {
+   "received": 746510000,
+   "target": 800000000,
+   "basis": "summary_table_actual_realised",
+   "page": 37
+  },
+  "samburu": {
+   "received": 453940000,
+   "target": 342000000,
+   "basis": "summary_table_actual_realised",
+   "page": 37
+  },
+  "siaya": {
+   "received": 876139542,
+   "target": 3252420825,
+   "basis": "cash_receipts",
+   "page": 748
+  },
+  "taita-taveta": {
+   "received": 648407050,
+   "target": 949600000,
+   "basis": "cash_receipts",
+   "page": 765
+  },
+  "tana-river": {
+   "received": 121565742,
+   "target": 200419681,
+   "basis": "cash_receipts",
+   "page": 782
+  },
+  "tharaka-nithi": {
+   "received": 662325191,
+   "target": 668481692,
+   "basis": "cash_receipts",
+   "page": 798
+  },
+  "trans-nzoia": {
+   "received": 699714145,
+   "target": 600000000,
+   "basis": "cash_receipts",
+   "page": 815
+  },
+  "turkana": {
+   "received": 495859552,
+   "target": 600000000,
+   "basis": "cash_receipts",
+   "page": 832
+  },
+  "uasin-gishu": {
+   "received": 1692183071,
+   "target": 1882034571,
+   "basis": "cash_receipts",
+   "page": 847
+  },
+  "vihiga": {
+   "received": 501270736,
+   "target": 446650174,
+   "basis": "cash_receipts",
+   "page": 864
+  },
+  "wajir": {
+   "received": 432524721,
+   "target": 350000000,
+   "basis": "cash_receipts",
+   "page": 882
+  },
+  "west-pokot": {
+   "received": 429307603,
+   "target": 351655999,
+   "basis": "cash_receipts",
+   "page": 898
+  }
  }
 }

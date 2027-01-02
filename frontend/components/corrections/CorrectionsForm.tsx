@@ -1,26 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { correctionPrefill } from '@/lib/corrections/contracts';
-import type { CorrectionsTransport } from '@/lib/api/corrections';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Button } from '@/components/kit/parts';
 import { intakeLimits, sendCorrection, validateCorrection, type IntakeDraft, type IntakeField } from '@/lib/api/corrections-intake';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { correctionsText, type CorrectionsMessage } from './messages';
 import styles from './corrections.module.css';
 
-const fields = ['name', 'email', 'organisation', 'page', 'message', 'evidence'] as const;
-const required = new Set<IntakeField>(['name', 'email', 'page', 'message']);
-const emptyDraft = { name: '', email: '', organisation: '', page: '', message: '', evidence: '', reply: false };
+const FIELDS = ['page', 'message', 'evidence', 'organisation', 'email'] as const;
+const empty = (page: string): IntakeDraft => ({ page, message: '', evidence: '', organisation: '', email: '', reply: false, answer: false });
 
 type SendStatus = Awaited<ReturnType<typeof sendCorrection>>;
 
-export default function CorrectionsForm({ target, transport }: {
-  target: ReturnType<typeof correctionPrefill>;
-  transport: CorrectionsTransport;
-}) {
+export default function CorrectionsForm({ page }: { page: string }) {
   const { lang } = useLang();
   const t = (key: CorrectionsMessage) => correctionsText(lang, key);
-  const [draft, setDraft] = useState<IntakeDraft>({ ...emptyDraft, page: target.page });
+  const [draft, setDraft] = useState(() => empty(page));
   const [errors, setErrors] = useState<Partial<Record<IntakeField, true>>>({});
   const [status, setStatus] = useState<SendStatus | null>(null);
   const [sending, setSending] = useState(false);
@@ -30,8 +25,6 @@ export default function CorrectionsForm({ target, transport }: {
   const form = useRef<HTMLFormElement>(null);
   const website = useRef<HTMLInputElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
-  const feedbackText = transport === 'live' && status === 'received' ? 'liveReceived'
-    : transport === 'live' && status === 'duplicate' ? 'liveDuplicate' : status;
   const success = status === 'received' || status === 'duplicate';
 
   useEffect(() => {
@@ -48,9 +41,9 @@ export default function CorrectionsForm({ target, transport }: {
     event.preventDefault();
     if (inFlight.current || success) return;
     setStatus(null);
-    const { errors: nextErrors, submission } = validateCorrection(draft, target.page, target.finding);
+    const { errors: nextErrors, submission } = validateCorrection(draft);
     setErrors(nextErrors);
-    const firstError = fields.find(field => nextErrors[field]);
+    const firstError = FIELDS.find(field => nextErrors[field]);
     if (firstError) {
       setFocusField(firstError);
       return;
@@ -65,11 +58,11 @@ export default function CorrectionsForm({ target, transport }: {
       const bytes = new TextEncoder().encode(retryNonce.current + JSON.stringify(submission));
       const digest = await crypto.subtle.digest('SHA-256', bytes);
       const key = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-      const result = await sendCorrection(transport, submission, key, website.current?.value ?? '');
+      const result = await sendCorrection(submission, key, website.current?.value ?? '');
       setStatus(result);
       if (result === 'received' || result === 'duplicate') {
         retryNonce.current = null;
-        setDraft({ ...emptyDraft, page: target.page });
+        setDraft(empty(page));
       }
     } catch {
       setStatus('sendFailed');
@@ -79,73 +72,72 @@ export default function CorrectionsForm({ target, transport }: {
     }
   }
 
-  const currentTarget = correctionPrefill(draft.page, target.finding);
-  const finding = currentTarget.page === target.page ? currentTarget.finding : null;
+  const field = (name: IntakeField, label: CorrectionsMessage, hint?: CorrectionsMessage) => {
+    const id = 'corrections-' + name;
+    const props = {
+      id,
+      className: styles.field,
+      value: draft[name],
+      required: name !== 'evidence',
+      maxLength: intakeLimits[name],
+      readOnly: sending,
+      'aria-invalid': errors[name],
+      'aria-describedby': [hint && id + '-hint', errors[name] && id + '-error'].filter(Boolean).join(' ') || undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const value = event.target.value;
+        setDraft(current => ({ ...current, [name]: value }));
+        if (errors[name]) setErrors(current => ({ ...current, [name]: undefined }));
+      },
+    };
+    return (
+      <div className='space-y-1'>
+        <label htmlFor={id} className='block text-sm font-semibold'>{t(label)}</label>
+        {name === 'message' ? <textarea {...props} rows={4} />
+          : <input {...props} type={name === 'email' ? 'email' : 'text'}
+              inputMode={name === 'page' || name === 'evidence' ? 'url' : undefined}
+              autoComplete={name === 'email' ? 'email' : name === 'organisation' ? 'organization' : 'off'} />}
+        {hint && <p id={id + '-hint'} className='text-sm text-neutral-muted'>{t(hint)}</p>}
+        {errors[name] && <p id={id + '-error'} className='text-sm text-signal-alarm'>{t(`${name}Error`)}</p>}
+      </div>
+    );
+  };
+
+  /** A box to tick, and the field it opens. */
+  const choice = (name: 'reply' | 'answer', label: CorrectionsMessage, opens: ReactNode) => (
+    <div className='space-y-1'>
+      <label className={`${styles.checkbox} flex min-h-11 cursor-pointer items-center gap-3 rounded px-1 py-2 text-sm font-medium`}>
+        <input type='checkbox' className='size-6 shrink-0 accent-[var(--signal-context)]' checked={draft[name]}
+          disabled={sending} onChange={event => { const on = event.target.checked; setDraft(current => ({ ...current, [name]: on })); }} />
+        {t(label)}
+      </label>
+      {draft[name] && opens}
+    </div>
+  );
+
   return (
     <>
       {/* Keep controls out of ordinary form submission before hydration. */}
       {!success && (
         <form ref={form} method='post' noValidate onSubmit={submit} className='space-y-4'>
-          {fields.map(field => {
-            const id = 'corrections-' + field;
-            const description = [
-              field === 'page' && id + '-hint',
-              field === 'page' && finding !== null && id + '-finding',
-              errors[field] && id + '-error',
-            ].filter(Boolean).join(' ');
-            const props = {
-              id,
-              className: styles.field,
-              value: draft[field],
-              required: required.has(field),
-              maxLength: intakeLimits[field],
-              readOnly: sending,
-              'aria-invalid': errors[field],
-              'aria-describedby': description || undefined,
-              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-                setDraft(current => ({ ...current, [field]: event.target.value }));
-                if (errors[field]) setErrors(current => ({ ...current, [field]: undefined }));
-              },
-            };
-            return (
-              <div key={field} className='space-y-1'>
-                <label htmlFor={id} className='block text-sm font-semibold'>{t(field)}</label>
-                {field === 'message' ? <textarea {...props} rows={4} />
-                  : <input {...props} type={field === 'email' ? 'email' : 'text'}
-                      inputMode={field === 'page' || field === 'evidence' ? 'url' : undefined}
-                      autoComplete={field === 'page' || field === 'evidence' ? 'off'
-                        : field === 'organisation' ? 'organization' : field} />}
-                {field === 'page' && (
-                  <>
-                    <p id={id + '-hint'} className='text-sm text-neutral-muted'>{t('pageHint')}</p>
-                    {finding !== null && <p id={id + '-finding'} className='text-sm font-semibold'>{t('finding')} #{finding}</p>}
-                  </>
-                )}
-                {errors[field] && <p id={id + '-error'} className='text-sm text-signal-alarm'>{t(`${field}Error`)}</p>}
-              </div>
-            );
-          })}
+          {field('page', 'page', 'pageHint')}
+          {field('message', draft.reply ? 'yourReply' : 'message')}
+          {field('evidence', 'evidence')}
+          {choice('reply', 'reply', field('organisation', 'organisation'))}
+          {choice('answer', 'answer', field('email', 'email', 'emailHint'))}
           <div hidden><input ref={website} name='website' autoComplete='off' tabIndex={-1} maxLength={256} /></div>
-          <label className={`${styles.checkbox} flex min-h-11 cursor-pointer items-center gap-3 rounded px-1 py-2 text-sm font-medium`}>
-            <input type='checkbox' className='size-6 shrink-0 accent-[var(--signal-context)]' checked={draft.reply}
-              disabled={sending} onChange={event => setDraft(current => ({ ...current, reply: event.target.checked }))} />
-            {t('reply')}
-          </label>
-          <button type='submit' aria-disabled={sending} className={`audit-control ${styles.primary}`}>
-            {t(sending ? 'sending' : 'send')}
-          </button>
+          <Button type='submit' kind='main' aria-disabled={sending}>{t(sending ? 'sending' : 'send')}</Button>
         </form>
       )}
       <p role='status' ref={feedback} tabIndex={success ? -1 : undefined}
         className={`text-sm font-medium ${status && !success ? 'mt-3 text-signal-alarm' : ''}`}>
-        {feedbackText && t(feedbackText)}
+        {status && t(status)}
       </p>
       {success && (
-        <button type='button' className='audit-control mt-3' onClick={() => {
+        <Button onClick={() => {
           setStatus(null);
           // The form is mounted again after the feedback is removed.
           requestAnimationFrame(() => form.current?.querySelector('input')?.focus());
-        }}>{t('more')}</button>
+        }}>{t('more')}</Button>
       )}
     </>
   );

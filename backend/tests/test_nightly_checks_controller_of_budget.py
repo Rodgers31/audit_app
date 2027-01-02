@@ -3,28 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pathlib import Path
 
-import httpx
 import pytest
-import yaml
 from models import (
     BudgetLine, DebtCategory, Entity, EntityType, FiscalPeriod, Loan, SourceDocument,
 )
-from seeding.nightly_checks import Gap
 from seeding.nightly_checks import check_not_published_is_true as blanks
 from seeding.nightly_checks import check_tables_add_up as sums
 from services import budget_records
 
 REPORT = budget_records.load("county_2025_26")
-LINK = '<a onclick="location.href=\'https://cob.go.ke/download/{}/?wpdmdl={}\'">Download</a>'
-COUNTY_Q1 = LINK.format("county-governments-budget-implementation-review-report-first-quarter-of-fy-2026-27-october-2026", 16495)
-COUNTY_YEAR = LINK.format("county-governments-budget-implementation-review-report-for-the-financial-year-2025-26", 16482)
-NATIONAL_Q1 = LINK.format("national-government-budget-implementation-review-report-first-three-months-fy-2026-27", 16492)
-
-
-def _site(county, national=NATIONAL_Q1):
-    return lambda url: national if "national" in url else county
 
 
 @pytest.fixture()
@@ -86,72 +74,6 @@ def test_nandi_really_has_no_total_so_its_blank_is_no_problem(stored):
 def test_an_empty_database_is_not_a_pass(db_session, seed_country):
     assert blanks.dropped_figures(db_session) == [
         "The database holds no counties, so nothing could be compared with the report."]
-
-
-def test_a_newer_report_is_reported_and_ours_is_not():
-    assert blanks.newer_reports(_site(COUNTY_Q1 + COUNTY_YEAR)) == []
-    half = LINK.format("county-governments-budget-implementation-review-report-first-half-of-fy-2026-27", 16700)
-    found = blanks.newer_reports(_site(COUNTY_Q1 + half))
-    assert found == ["The Controller of Budget has a newer county report, for the first half of 2026/27. "
-                     "Read it before saying a figure isn't published."]
-
-
-def test_a_list_that_cannot_be_read_is_not_a_pass():
-    def down(_url):
-        raise ConnectionError("connection timed out")
-
-    assert len(blanks.newer_reports(down)) == 2
-    # What cob.go.ke really answered on 23 December 2026: 200, and nothing in it.
-    assert len(blanks.newer_reports(lambda _url: "")) == 2
-
-
-@pytest.mark.parametrize("status,text,gap", [
-    (403, "Forbidden", True), (502, "Bad gateway", True),
-    (200, "", True), (200, "<title>One moment, please...</title>", True),
-    (404, "Not found", False), (200, "<title>County Reports - Office of the Controller of Budget</title>", False),
-])
-def test_only_a_list_the_site_did_not_serve_us_is_a_gap(monkeypatch, status, text, gap):
-    monkeypatch.setattr(httpx, "get", lambda url, **_: httpx.Response(
-        status, request=httpx.Request("GET", url), text=text))
-    found = blanks.newer_reports()
-    assert len(found) == 2 and all(isinstance(line, Gap) is gap for line in found)
-
-
-def test_one_address_that_answered_badly_is_enough_for_a_problem(monkeypatch):
-    def get(url, **_):
-        return httpx.Response(404 if "/reports/" in url else 502, request=httpx.Request("GET", url))
-    monkeypatch.setattr(httpx, "get", get)
-    assert not any(isinstance(line, Gap) for line in blanks.newer_reports())
-
-
-def test_a_slow_site_is_waited_for_inside_the_steps_own_limit(monkeypatch):
-    """26 December 2026: 27 seconds to connect and 33 to answer, and the check gave up at 15."""
-    waits = []
-
-    def slow(url, *, timeout, **_):
-        waits.append(timeout)
-        if timeout < 45:
-            raise httpx.ConnectTimeout("_ssl.c:994: The handshake operation timed out")
-        return httpx.Response(200, request=httpx.Request("GET", url), text=NATIONAL_Q1 if "national" in url else COUNTY_Q1)
-
-    monkeypatch.setattr(httpx, "get", slow)
-    assert blanks.newer_reports() == []
-    # The county and national lists are read side by side, and each may try both its addresses.
-    workflow = yaml.safe_load((Path(__file__).parents[2] / ".github/workflows/seed.yml").read_text())
-    [step] = [s for job in workflow["jobs"].values() for s in job.get("steps", []) if s.get("id") == "nightly_checks"]
-    addresses = max(map(len, blanks._LISTS.values()))
-    assert max(waits) * addresses + 60 <= step["timeout-minutes"] * 60
-
-
-@pytest.mark.parametrize("slug,expected", [
-    ("county-governments-budget-implementation-review-report-for-the-financial-year-2025-26", (2025, 12)),
-    ("national-government-budget-implementation-review-report-fy-2025-2026", (2025, 12)),
-    ("county-governments-budget-implementation-review-report-for-the-first-nine-months-of-fy-2025-26", (2025, 9)),
-    ("national-government-budget-implementation-review-report-first-three-months-fy-2026-27", (2026, 3)),
-    ("county-governments-budget-implementation-review-report", None),
-])
-def test_what_a_report_covers_is_read_from_its_address(slug, expected):
-    assert blanks.covers(slug) == expected
 
 
 # ── Tables add up ───────────────────────────────────────────────────────────

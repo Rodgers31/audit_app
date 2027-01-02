@@ -124,7 +124,7 @@ export async function GET(request: Request) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${confirmation.title.en} | AuditGava</title><style>${style}</style></head>
 <body><main><h1>${confirmation.title.en}</h1><p role="status">${fallback}</p><button hidden type="button"></button>
-<div><a href="/#newsletter" rel="noreferrer">${confirmation.back.en}</a></div></main><script>${script}</script></body></html>`, {
+<div><a href="/" rel="noreferrer">${confirmation.back.en}</a></div></main><script>${script}</script></body></html>`, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'private, no-store',
