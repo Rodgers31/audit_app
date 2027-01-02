@@ -98,9 +98,10 @@ def _one_page(pages) -> Optional[int]:
 
 def published_on(url: Optional[str], meta: Any = None) -> Optional[date]:
     """The day the publisher put this exact report out, where somebody or something read it."""
-    for key in (*budget_records.COUNTY_REPORTS, *budget_records.NATIONAL_REPORTS):
-        if budget_records.load(key)["url"] == url:
-            return _publication_day(budget_records.load(key)["published"])
+    for level in budget_records.LEVELS:
+        for report in budget_records.reports(level):
+            if report["url"] == url:
+                return _publication_day(report["published"])
     for report in _reviewed_reports():
         if url in report["urls"]:
             return None if report.get("only_a_file_time") else _publication_day(report["published"])

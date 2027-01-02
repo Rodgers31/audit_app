@@ -1,9 +1,15 @@
 """The Controller of Budget's figures, as the reports print them.
 
-Every figure here comes from ``data/reference/controller_of_budget/*.json``,
-which ``scripts/build_cob_reference.py`` reads out of the published PDFs and
-checks against each report's own total rows. No database is involved, so a
-figure cannot be older or newer than the report it names.
+Each report is one record, read whole out of the published PDF and checked
+against the report's own total rows. A release carries some of them as files in
+``data/reference/controller_of_budget``. One the owner put on the site stands in
+a private table (``services/report_rows.py``) and takes the place of the file for
+the same months. Nothing mixes the two: a figure cannot be older or newer than
+the report it names.
+
+What readers get is kept in memory. It is read again when a report goes up or is
+put back, and when the server starts. Without the database they keep the last
+good copy, or else the files.
 
 Rules the routes keep:
 
@@ -17,17 +23,25 @@ Rules the routes keep:
 from __future__ import annotations
 
 import json
+import logging
 import re
+import threading
+import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
+
+from cache.invalidation import register_local_cache
+
+logger = logging.getLogger(__name__)
 
 FOLDER = Path(__file__).resolve().parents[1] / "data" / "reference" / "controller_of_budget"
 
-COUNTY_REPORTS = ("county_2025_26", "county_2024_25", "county_2026_27_first_3_months")
-NATIONAL_REPORTS = ("national_2025_26", "national_2024_25", "national_2026_27_first_3_months")
-FIRST_THREE_MONTHS = "first-3-months"
-PART_LABELS = {None: None, FIRST_THREE_MONTHS: "first 3 months"}
+LEVELS = ("county", "national")
+PART_LABELS = {None: None, "first-3-months": "first 3 months", "first-6-months": "first 6 months",
+               "first-9-months": "first 9 months"}
+#: How much of the year each holds. A year adds up from 1 July.
+MONTHS = {"first-3-months": 3, "first-6-months": 6, "first-9-months": 9, None: 12}
 
 #: AuditGava's own line. No law or report sets it, and the pages must say so.
 SPENDING_MARK = 70
@@ -47,7 +61,128 @@ class UnknownRecord(LookupError):
 
 @lru_cache(maxsize=None)
 def load(key: str) -> dict:
+    """One file of the release. What readers see is ``reports``."""
     return json.loads((FOLDER / f"{key}.json").read_text(encoding="utf-8"))
+
+
+# ── What readers see now ────────────────────────────────────────────────────
+
+def covers(report: dict) -> tuple:
+    """The year it began, and how many months it holds, so the newest is the largest."""
+    return int(report["year"][:4]), MONTHS[report["part"]]
+
+
+def released(level: str) -> List[dict]:
+    """The reports this release carries as files."""
+    return [load(path.stem) for path in sorted(FOLDER.glob(f"{level}_*.json"))]
+
+
+def _in_order(records: List[dict]) -> List[dict]:
+    """Full years first, and the newest first among them. Then the parts of a year."""
+    return sorted(records, key=lambda r: (r["part"] is not None, *(-n for n in covers(r))))
+
+
+def together(up: List[dict], hidden: set) -> Dict[str, List[dict]]:
+    """One record for each kind, year and part: the one that is up, and else the release's file."""
+    found = {}
+    for level in LEVELS:
+        mine = {covers(r): r for r in released(level) if (level, r["sha256"]) not in hidden}
+        mine.update({covers(r): r for r in up if r["level"] == level})
+        found[level] = _in_order(list(mine.values()))
+    return found
+
+
+def _session():
+    from database import request_session
+
+    return request_session()
+
+
+class _Shown:
+    """What readers get, kept in memory and changed all at once."""
+
+    LOOK_AGAIN = 300   # only if a press never reached this process
+    TRY_AGAIN = 60     # while the database doesn't answer
+
+    def __init__(self, session: Callable = _session):
+        self.session = session
+        self._lock = threading.Lock()
+        self._told = 0          # counts every time we were told that something changed
+        self._kept: Optional[dict] = None
+        self._mark = None       # what the table said then
+        self._as_of_told = -1
+        self._next_look = 0.0
+
+    def changed(self) -> int:
+        """Something went up or was put back. Nobody gets the old answer after this, as long as the database answers."""
+        self._told += 1
+        return 1
+
+    def now(self) -> dict:
+        kept, told = self._kept, self._told
+        if kept is not None and self._as_of_told == told and time.monotonic() < self._next_look:
+            return kept
+        # After a change everybody waits for the new answer. For a mere look, the others go on with what we have.
+        if not self._lock.acquire(blocking=kept is None or self._as_of_told != told):
+            return kept
+        try:
+            if self._kept is None or self._as_of_told != self._told or time.monotonic() >= self._next_look:
+                self._look()
+            return self._kept
+        finally:
+            self._lock.release()
+
+    def _look(self) -> None:
+        told = self._told  # a press while we read means reading once more
+        try:
+            mark, found = self._read()
+        except Exception as error:
+            if self._kept is None:
+                self._kept = together([], set())
+            logger.warning("The reports the owner put up could not be read (%s). Readers get %s.", type(error).__name__,
+                           "the last good copy" if self._mark is not None else "the files of this release")
+            self._as_of_told, self._next_look = told, time.monotonic() + self.TRY_AGAIN
+            return
+        if found is not None:
+            self._kept = together(found["up"], found["hidden"])
+        self._mark, self._as_of_told, self._next_look = mark, told, time.monotonic() + self.LOOK_AGAIN
+
+    def _read(self) -> tuple:
+        from services import report_rows
+
+        with self.session() as db:
+            mark = report_rows.mark(db)
+            return mark, None if mark == self._mark and self._kept is not None else report_rows.what_readers_get(db)
+
+
+_shown = _Shown()
+
+
+def changed() -> int:
+    """A report went up or was put back: nobody gets the old answer after this."""
+    return _shown.changed()
+
+
+register_local_cache("budget_records", changed)
+
+
+def reports(level: str) -> List[dict]:
+    """Every report of this kind a reader can ask for, the newest full year first."""
+    return _shown.now()[level]
+
+
+def newest_full_year(level: str) -> dict:
+    return next(r for r in reports(level) if r["part"] is None)
+
+
+def _offered(level: str) -> List[dict]:
+    """For each year the full one, or the newest part of it. An older part still answers by its own address."""
+    offered, years = [], set()
+    for report in reports(level):
+        if report["year"] not in years:
+            years.add(report["year"])
+            offered.append(report)
+    return offered
 
 
 def county_name(slug: str) -> str:
@@ -66,10 +201,9 @@ def county_slug(value: str) -> str:
     return {"nairobi-city": "nairobi"}.get(slug, slug)
 
 
-def find(keys, year: str, part: Optional[str]) -> dict:
+def find(level: str, year: str, part: Optional[str]) -> dict:
     wanted = year_key(year)
-    for key in keys:
-        report = load(key)
+    for report in reports(level):
         if report["year"] == wanted and report["part"] == (part or None):
             return report
     raise UnknownRecord(f"no report for {year!r}" + (f", part {part!r}" if part else ""))
@@ -104,11 +238,15 @@ def source(report: dict, page: int, table: Optional[str] = None, as_of: Optional
     }
 
 
+_MONTHS_IN_WORDS = {3: "Three", 6: "Six", 9: "Nine"}
+
+
 def spending_mark(report: dict) -> dict:
     full = report["part"] is None
     return {
         "value": SPENDING_MARK, "set_by": "AuditGava", "is_legal_target": False, "applies": full,
-        "why_not": None if full else "Three months are not a year, so no county passes or fails here.",
+        "why_not": None if full else
+        f"{_MONTHS_IN_WORDS[MONTHS[report['part']]]} months are not a year, so no county passes or fails here.",
     }
 
 
@@ -308,7 +446,7 @@ def _differences(report: dict) -> List[dict]:
 
 def counties(year: str, part: Optional[str] = None) -> dict:
     """Every county in one report, with the 47-county totals it prints."""
-    report = find(COUNTY_REPORTS, year, part)
+    report = find("county", year, part)
     rows = [{"id": slug, "name": county_name(slug), **_county(report, slug), "notes": _notes(report, slug)}
             for slug in _slugs(report)]
     mark = spending_mark(report)
@@ -322,7 +460,7 @@ def counties(year: str, part: Optional[str] = None) -> dict:
 
 def county(slug: str, year: str, part: Optional[str] = None) -> dict:
     """One county, with the parts of the report that are only about it."""
-    report = find(COUNTY_REPORTS, year, part)
+    report = find("county", year, part)
     slug = county_slug(slug)
     if slug not in report["tables"]["budget"]["rows"]:
         raise UnknownRecord(f"no county {slug!r}")
@@ -407,6 +545,29 @@ def _by_hand(report: dict, reviewed: Optional[dict]) -> dict:
     }
 
 
+# ── The money score ─────────────────────────────────────────────────────────
+
+def money_score_inputs(report: dict, slug: str) -> Optional[dict]:
+    """What a county's money score is worked out from, all out of one report.
+
+    Its own income here is the money it really received. The pages show what the
+    summary table says it raised, which for some counties counts bills nobody
+    has paid yet. Both are in the report, and the score keeps to the first.
+    """
+    own = (report.get("money_score") or {}).get(slug)
+    if own is None or slug not in report["tables"]["budget"]["rows"]:
+        return None
+    budget = report["tables"]["budget"]["rows"][slug]
+    return {
+        "figures": {
+            "total_allocated": budget["budget"], "total_spent": budget["spent"],
+            "pending_bills": report["tables"]["unpaid_bills"]["rows"][slug]["total"],
+            "own_source_target": own["target"], "own_source_actual": own["received"],
+        },
+        "basis": own["basis"], "year": report["year"], "url": report["url"], "as_at": report["covers_to"],
+    }
+
+
 # ── Ministries ──────────────────────────────────────────────────────────────
 
 def _money(row: dict) -> dict:
@@ -437,11 +598,32 @@ def _promise(report: dict, row: dict) -> dict:
     }
 
 
+def _stages(report: dict) -> dict:
+    """The budget as approved, and as changed since. Empty, with the reason, when nobody could confirm it."""
+    stages = report["budget_stages"]
+    if stages is None:
+        return {"stages": [], "change_kes": None, "counts_old_loans_repaid": True, "rounded_by_the_report": True,
+                "quotes": [], "source": None, "absent_reason": report["budget_stages_absent_reason"]}
+    first, last = stages["stages"][0], stages["stages"][-1]
+    return {
+        "stages": [{"stage": s["stage"], "name": s["label"], "amount_kes": s["amount"]} for s in stages["stages"]],
+        "change_kes": last["amount"] - first["amount"],
+        "counts_old_loans_repaid": True, "rounded_by_the_report": True,
+        "quotes": stages["quotes"], "source": source(report, stages["page"]),
+    }
+
+
+def _office(report: dict, office: dict) -> dict:
+    found = {"name": office["name"], **_money(office), "note": office.get("note"),
+             "source": source(report, office["page"], office["table"])}
+    if office.get("note_page"):  # the owner's note, which may rest on another page than the figure
+        found["note_source"] = source(report, office["note_page"])
+    return found
+
+
 def national(year: str, part: Optional[str] = None) -> dict:
     """What ministries were given and spent, by group and by office."""
-    report = find(NATIONAL_REPORTS, year, part)
-    stages = report["budget_stages"]
-    first, last = stages["stages"][0], stages["stages"][-1]
+    report = find("national", year, part)
     bills = report["unpaid_bills"]
     groups = []
     for sector in report["sectors"]:
@@ -449,10 +631,7 @@ def national(year: str, part: Optional[str] = None) -> dict:
             "id": sector["id"], "name": sector["name"], **_money(sector),
             "building": _money(sector["development"]), "salaries_and_running_costs": _money(sector["recurrent"]),
             "parts": [_part(report, p) for p in sector["parts"]],
-            "offices": [
-                {"name": o["name"], **_money(o), "note": o.get("note"), "source": source(report, o["page"], o["table"])}
-                for o in sector["offices"]
-            ],
+            "offices": [_office(report, o) for o in sector["offices"]],
             "offices_minus_group": {"given_kes": sector["offices_differ_by"]["given"],
                                     "spent_kes": sector["offices_differ_by"]["spent"]},
             "promises": [_promise(report, p) for p in sector["promises"]],
@@ -464,12 +643,7 @@ def national(year: str, part: Optional[str] = None) -> dict:
         "period": period(report),
         "ministries": {**_money(report["total"]), "source": source(report, report["total"]["page"])},
         "groups": groups,
-        "budget_stages": {
-            "stages": [{"stage": s["stage"], "name": s["label"], "amount_kes": s["amount"]} for s in stages["stages"]],
-            "change_kes": last["amount"] - first["amount"],
-            "counts_old_loans_repaid": True, "rounded_by_the_report": True,
-            "quotes": stages["quotes"], "source": source(report, stages["page"]),
-        },
+        "budget_stages": _stages(report),
         "unpaid_bills": {
             "total_kes": bills["total"], "ministries_kes": bills["ministries"],
             "state_companies_kes": bills["state_companies"], "year_before_kes": bills["year_before"],
@@ -477,7 +651,8 @@ def national(year: str, part: Optional[str] = None) -> dict:
             "source": source(report, bills["page"], as_of=bills["as_of"]),
         } if bills else {
             "total_kes": None, "ministries_kes": None, "state_companies_kes": None, "year_before_kes": None,
-            "as_of": None, "absent_reason": "The report has this table. We have not loaded it for this year.",
+            "as_of": None, "absent_reason": report.get("unpaid_bills_absent_reason")
+            or "The report has this table. We have not loaded it for this year.",
             "source": None,
         },
     }
@@ -488,34 +663,32 @@ def national(year: str, part: Optional[str] = None) -> dict:
 def periods() -> dict:
     """The years and parts of years each list can show, newest full year first."""
 
-    def listed(keys) -> List[dict]:
-        entries = []
-        for key in keys:
-            report = load(key)
-            entries.append({**period(report), "published_on": report["published"], "title": report["title"],
-                            "url": report["url"]})
-        return entries
+    def listed(level: str) -> List[dict]:
+        return [{**period(report), "published_on": report["published"], "title": report["title"], "url": report["url"]}
+                for report in _offered(level)]
 
-    earlier = load("national_2024_25")
-    before = earlier["budget_stages"]["year_before"]
+    full_years = {r["year"] for r in reports("national") if r["part"] is None}
+    earlier = [
+        (report, before) for report in reports("national")
+        if (before := (report["budget_stages"] or {}).get("year_before")) and before["year"] not in full_years
+    ]
     return {
-        "counties": listed(COUNTY_REPORTS), "national": listed(NATIONAL_REPORTS),
-        "default_county_year": load(COUNTY_REPORTS[0])["year"].replace("/", "-"),
+        "counties": listed("county"), "national": listed("national"),
+        "default_county_year": newest_full_year("county")["year"].replace("/", "-"),
         "earlier_national_totals": [{
             "year": before["year"].replace("/", "-"), "amount_kes": before["amount"], "stage": None,
-            "stage_absent_reason": "The 2024/25 report gives one total for the year before and no stage.",
-            "source": source(earlier, earlier["budget_stages"]["page"]),
-        }],
+            "stage_absent_reason": f"The {report['year']} report gives one total for the year before and no stage.",
+            "source": source(report, report["budget_stages"]["page"]),
+        } for report, before in earlier],
     }
 
 
 def report_urls() -> set:
     """Every Controller of Budget report whose figures this file serves."""
-    return {load(k)["url"] for k in COUNTY_REPORTS + NATIONAL_REPORTS}
+    return {report["url"] for level in LEVELS for report in reports(level)}
 
 
 def latest_publication(level: Optional[str] = None) -> Optional[Dict[str, str]]:
     """The newest report read, by the publisher's own posting date."""
-    reports = [load(k) for k in COUNTY_REPORTS + NATIONAL_REPORTS]
-    reports = [r for r in reports if level in (None, r["level"])]
-    return max(reports, key=lambda r: r["published"], default=None)
+    found = [r for one in LEVELS if level in (None, one) for r in reports(one) if r["published"]]
+    return max(found, key=lambda r: r["published"], default=None)

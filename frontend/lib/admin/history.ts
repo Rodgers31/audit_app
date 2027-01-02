@@ -81,6 +81,9 @@ const ABOUT_A_SOURCE: Record<string, string> = {
 const SENTENCES: Record<string, string> = {
   'sources.all_asked': 'Asked to run the whole load',
   'reports.handed_in': 'Handed in a report', 'reports.thrown_away': 'Threw away a report that was handed in',
+  'reports.put_up': 'Put a new report on the site', 'reports.put_back': 'Put the old figures back, in place of a new report',
+  'reports.note_saved': 'Wrote a note beside a figure in a new report', 'reports.note_taken_off': 'Took a note off a new report',
+  'reports.confirmed': 'Said if a figure in a new report is right', 'reports.read_asked': 'Asked to read a new report',
   'users.send_reset': 'Sent a password link',
   'users.delete': 'Deleted an account',
   'newsletter.opened': 'Opened a newsletter address',

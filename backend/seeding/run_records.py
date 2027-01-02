@@ -20,7 +20,9 @@ from sqlalchemy.orm import Session
 KINDS = ("try", "load", "put_back")
 #: The night's own load, started earlier. It reads every source that is switched on, and has no try.
 WHOLE_LOAD = "all"
-#: It keeps this much clear of the night, so nothing it reads can fall in one.
+#: Not a source: reading one new report of the Controller of Budget, or looking for them. Nothing readers see changes.
+NEW_REPORTS = "new_reports"
+#: The whole load keeps this much clear of the night, so nothing it reads can fall in one.
 WHOLE_LOAD_TAKES = timedelta(minutes=90)
 STATES = ("asked", "started", "finished", "failed", "not_started")
 

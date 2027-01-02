@@ -9,7 +9,7 @@ import logging
 from fastapi import APIRouter, Depends
 
 from routers import (
-    admin_alerts, admin_health, admin_mistakes, admin_newsletter, admin_nights, admin_post_figures, admin_reports, admin_runs, admin_sources,
+    admin_alerts, admin_health, admin_mistakes, admin_new_reports, admin_newsletter, admin_nights, admin_post_figures, admin_reports, admin_runs, admin_sources,
     admin_waiting,
 )
 from services import admin_alerts as alerts
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 for part in (admin_nights, admin_waiting, admin_health, admin_alerts, admin_sources, admin_post_figures,
-             admin_newsletter, admin_reports, admin_mistakes, admin_runs):
+             admin_newsletter, admin_reports, admin_mistakes, admin_runs, admin_new_reports):
     router.include_router(part.router)
 
 

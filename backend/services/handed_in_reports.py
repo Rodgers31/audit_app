@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from seeding.cob_cbirr import REPORTS_LISTING_URL as COUNTY_PAGE, covers_part_of_a_year
 from seeding.cob_report_scope import COB_PERIOD_DESCRIPTORS
-from seeding.run_records import metadata, runs, utc
+from seeding.run_records import NEW_REPORTS, metadata, runs, utc
 from services import handed_in_store
 from services.handed_in_store import StoreFailed
 
@@ -70,8 +70,8 @@ REASONS = {
     "too_big": "That file is bigger than 64 MB, and we can’t read one that big.",
     "not_their_address": "That isn’t a report’s own address on the Controller of Budget’s site. It starts with https://cob.go.ke/download/ and ends with wpdmdl= and a number.",
     "not_known": "We can’t tell from that address which report it is.",
-    "cant_take_yet": "We can’t take that report yet.",
-    "finish_first": "Finish with the report you added first. Put it on the site, or throw it away.",
+    "have_it": "We have this very file already, so there is nothing to add.",
+    "finish_first": "The report you added first hasn’t been read yet. Wait for that, or throw it away.",
     "not_the_file": "That isn’t the file we’re waiting for. It has the right address, but not the same pages.",
     "not_their_copy": "It isn’t the file we read from that address before. Their report has changed, or this copy has, and we can’t tell which. Nothing was added.",
     "not_here_yet": "The file hasn’t arrived yet.",
@@ -139,6 +139,10 @@ def report_at(address: str) -> Report:
     if kind is None or year is None or part is None:
         raise Refused("not_known")
     return Report(f"https://cob.go.ke/download/{slug}/?wpdmdl={number[1]}", kind, year, part)
+
+
+#: The same parts by the names readers' pages use.
+PARTS = {"": None, "Q1": "first-3-months", "H1": "first-6-months", "9M": "first-9-months"}
 
 
 @dataclass(frozen=True)
@@ -301,8 +305,22 @@ def tidy(db: Session, now: datetime) -> None:
         db.commit()
 
 
-def _unfinished(file: dict) -> bool:
-    return file["state"] == "here" and not file["wanted"] and not any(use["loaded"] for use in file["uses"])
+def _was_read(db: Session, sha256: str) -> Optional[dict]:
+    """The new report this file became. ``None`` before it is read, and on a database from before there were any."""
+    from services.report_rows import reports, row_of
+
+    try:
+        with db.begin_nested():
+            return row_of(db.execute(select(reports.c.id, reports.c.state, reports.c.put_up_at).where(
+                reports.c.sha256 == sha256, reports.c.from_release.is_(False))).first())
+    except Exception as error:
+        logger.warning("The new reports could not be read: %s", type(error).__name__)
+        return None
+
+
+def _unfinished(db: Session, file: dict) -> bool:
+    return (file["state"] == "here" and not file["wanted"] and not any(use["loaded"] for use in file["uses"])
+            and _was_read(db, file["sha256"]) is None)
 
 
 def _from_their_site(db: Session, address: str) -> Optional[str]:
@@ -336,9 +354,9 @@ def ask(db: Session, *, sha256: str, size: int, address: Optional[str], by: str,
     if (already := here(db, sha256)) is not None:
         return {"file": describe(db, already), "upload": None}
     if known is None:
-        if not any(use.ready for use in uses_of(report)):
-            raise Refused("cant_take_yet")
-        if any(_unfinished(file) for file in listed(db)):
+        if _was_read(db, sha256) is not None:
+            raise Refused("have_it")
+        if any(_unfinished(db, file) for file in listed(db)):
             raise Refused("finish_first")
         if (theirs := _from_their_site(db, report.address)) is not None and theirs != sha256:
             raise Refused("not_their_copy")
@@ -425,7 +443,8 @@ def throw_away(db: Session, file_id: str, *, by: str, now: Optional[datetime] = 
     if any(run["over_at"] is None for run in history):
         db.rollback()
         raise Refused("being_read")
-    if _loaded(history):
+    read = _was_read(db, file["sha256"])
+    if _loaded(history) or read is not None and read["put_up_at"]:
         db.rollback()
         raise Refused("keeps_figures")
     try:
@@ -434,6 +453,10 @@ def throw_away(db: Session, file_id: str, *, by: str, now: Optional[datetime] = 
         db.rollback()
         logger.warning("A report could not be deleted: %s", error)
         raise Refused("store_silent") from None
+    if read is not None:
+        from services.report_rows import reports
+
+        db.execute(reports.delete().where(reports.c.id == read["id"], reports.c.put_up_at.is_(None)))
     # While the link to send it can still be used, ``tidy`` looks at the store once more.
     gone = _change(db, file_id, only_from="here", state="gone", gone_at=now, gone_by=by, read_link=None,
                    cleared=now >= file["asked_at"] + ARRIVES_WITHIN)
@@ -453,7 +476,7 @@ def lend(db: Session, source: str, sha256: str) -> bool:
         return False
     if store is None or file is None or wanted(sha256) is not None:
         return False
-    if not any(use.ready and use.source == source for use in uses_of(report_at(file["address"]))):
+    if source != NEW_REPORTS and not any(use.ready and use.source == source for use in uses_of(report_at(file["address"]))):
         return False
     try:
         link = store.link_to_read(key_of(file), int(READ_WITHIN.total_seconds()))

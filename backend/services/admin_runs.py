@@ -24,7 +24,7 @@ from seeding.admin_run import CANT_TELL, held
 from seeding.night_switches import FEWEST
 from seeding.old_figures import fingerprint
 from seeding.run_records import (
-    WHOLE_LOAD, WHOLE_LOAD_TAKES, add_run, add_switch, change_run, last_change, last_run, off_at, open_run, read_run, read_switches,
+    NEW_REPORTS, WHOLE_LOAD, WHOLE_LOAD_TAKES, add_run, add_switch, change_run, last_change, last_run, off_at, open_run, read_run, read_switches,
 )
 from seeding.source_plan import ADMIN_SOURCES
 from services import handed_in_reports
@@ -214,7 +214,12 @@ def _in_the_way_back(db: Session, load: dict, now: datetime) -> Optional[str]:
 
 
 def file_is_ready(db: Session, source: str, sha256: str) -> bool:
-    """Is this handed-in file checked and ready to be read for this source? If so, GitHub's load is lent a link to it."""
+    """Is this handed-in file checked and ready to be read for this source? If so, GitHub's load is lent a link to it.
+
+    A new report we downloaded ourselves has no link: GitHub asks its publisher again.
+    """
+    if source == NEW_REPORTS and handed_in_reports.here(db, sha256) is None:
+        return True
     return handed_in_reports.lend(db, source, sha256)
 
 

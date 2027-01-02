@@ -181,10 +181,14 @@ def test_only_the_admin_it_was_made_for_can_finish_it(site, db):  # noqa: F811
     (COUNTY.replace("cob.go.ke", "cob.go.ke@example.invalid"), "not_their_address"), (COUNTY.split("?")[0], "not_their_address"),
     ("https://cob.go.ke/wp-content/uploads/a.pdf", "not_their_address"), (COUNTY + "\nhttps://example.invalid", "not_their_address"),
     (ROOT + "a-circular-fy-2025-26/?wpdmdl=9", "not_known"), (COUNTY.replace("first-nine-months", "last-three-months"), "not_known"),
-    (COUNTY.replace("2025-26", "2025-28"), "not_known"), (FULL_NATIONAL, "cant_take_yet")])
+    (COUNTY.replace("2025-26", "2025-28"), "not_known")])
 def test_only_a_reports_own_address_on_its_publishers_site(site, store, address, code):
     refused(site.ask(address=address), code)
     assert not store.links
+
+
+def test_every_report_of_theirs_can_be_added(site, store):
+    assert site.ask(address=FULL_NATIONAL).status_code == 201
 
 
 def test_an_address_as_a_browser_copies_it_is_understood(site):

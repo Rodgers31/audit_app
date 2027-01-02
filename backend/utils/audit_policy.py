@@ -57,6 +57,14 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
             value = payload.get(key)
             if isinstance(value, str) and re.fullmatch(shape, value):
                 result[key] = value
+    elif action in {"reports.put_up", "reports.put_back", "reports.note_saved", "reports.note_taken_off", "reports.confirmed",
+                    "reports.read_asked"}:
+        # Which report, and never the words of a note.
+        for key, shape in (("kind", "county|national"), ("year", r"20\d\d/\d\d"), ("part", "first-[369]-months|"),
+                           ("sha256", "[0-9a-f]{64}"), ("what", "budget_stages|unpaid_bills"), ("answer", "right|left_out|")):
+            value = payload.get(key)
+            if isinstance(value, str) and re.fullmatch(shape, value):
+                result[key] = value
     elif action == "privacy.request_added":
         # Numbers only. The address of the person who asked is never kept.
         if payload.get("kind") in {"see", "delete"}:

@@ -34,7 +34,7 @@ def _cells(row: dict, prefix: str = ""):
 
 def reviewed_tables() -> list[str]:
     problems = []
-    for report in map(budget_records.load, budget_records.COUNTY_REPORTS):
+    for report in budget_records.reports("county"):
         for table in report["tables"].values():
             sums: dict = {}
             for row in table["rows"].values():
@@ -49,17 +49,13 @@ def reviewed_tables() -> list[str]:
                 if column in known or counted or abs(gap) > ROW_ROUNDING:
                     problems.append(f"{report['title']}, {table['table']}: the counties' {column.replace('_', ' ')} "
                                     f"add up to {sums.get(column, 0):,}, and the report's total is {total:,}.")
-    for report in map(budget_records.load, budget_records.NATIONAL_REPORTS):
+    for report in budget_records.reports("national"):
         for side in ("given", "spent"):
             added = sum(sector[side] for sector in report["sectors"])
             if abs(added - report["total"][side]) > len(report["sectors"]):
                 problems.append(f"{report['title']}: the sectors' money {side} adds up to {added:,}, "
                                 f"and the report's total is {report['total'][side]:,}.")
     return problems
-
-
-def _newest(keys):
-    return max((r for r in map(budget_records.load, keys) if r["part"] is None), key=lambda r: r["covers_to"])
 
 
 def _year_lines(session, entity_type, year: str):
@@ -79,7 +75,7 @@ def stored_budgets(session) -> list[str]:
     from models import EntityType
 
     problems: list[str] = []
-    county, national = _newest(budget_records.COUNTY_REPORTS), _newest(budget_records.NATIONAL_REPORTS)
+    county, national = map(budget_records.newest_full_year, budget_records.LEVELS)
     totals = [line for line in _year_lines(session, EntityType.COUNTY, county["year"])
               if (line.category or "").strip().lower() == "total" and not line.subcategory]
     printed = county["tables"]["budget"]["printed_total"]
@@ -100,7 +96,7 @@ def stored_unpaid_bills(session) -> list[str]:
     from models import DebtCategory, Entity, EntityType, Loan
     from services.publication_gate import select_county_pending_bills
 
-    report = _newest(budget_records.COUNTY_REPORTS)
+    report = budget_records.newest_full_year("county")
     by_county: dict = {}
     for loan in (session.query(Loan).join(Entity, Entity.id == Loan.entity_id)
                  .filter(Entity.type == EntityType.COUNTY, Loan.debt_category == DebtCategory.PENDING_BILLS)):
