@@ -32,6 +32,10 @@ describe('the years the server sends', () => {
     get.mockResolvedValue({ data: { ...periods, years: { ...sent, plan: {} } } });
     expect(yearsFrom(await getBudgetPeriods())).toEqual({ ...sent, plan: TYPED_YEARS.plan });
   });
+  it.each([null, '2026-05'])('a report published on %s keeps the list of periods', async published_on => {
+    get.mockResolvedValue({ data: { ...periods, years: sent, counties: periods.counties.map(period => ({ ...period, published_on })), national: periods.national.map(period => ({ ...period, published_on })) } });
+    expect(yearsFrom(await getBudgetPeriods())).toEqual(sent);
+  });
   it('a sum of two reports is for the last year both have', () => {
     expect(sharedSpendingYear({ ...TYPED_YEARS, county_spending: '2026-27' })).toBe('2025-26');
     expect(sharedSpendingYear({ ...TYPED_YEARS, national_spending: '2026-27' })).toBe('2025-26');

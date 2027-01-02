@@ -13,7 +13,7 @@ import type { Lang } from '@/lib/i18n/messages';
 import { countyQueries } from '../countyQueries';
 import { billAges, BillsFacts } from './Bills';
 import styles from './County.module.css';
-import { CobLine, End, useCountySay, waiting, type TabProps } from './shared';
+import { CobLine, End, FigureNotes, useCountySay, waiting, type TabProps } from './shared';
 
 type BoxProps = { money: CountyBudget; name: string };
 const one = (kes: number) => (kes / 1e9).toFixed(1);
@@ -54,6 +54,7 @@ function InAndOut({ money, name }: BoxProps) {
           : <MoneyParts title={say('cameIn')} parts={cameIn} figure={one} value={billions} picture={<TapedNote pieces={pieces(cameIn)} gap={never > 0 ? { share: never, text: one(never) } : undefined} label={says(cameIn)} big={38} />} />}
         <MoneyParts title={say('wentOut')} parts={wentOut} figure={one} value={billions} picture={<TornNote pieces={pieces(wentOut)} label={says(wentOut)} big={38} />} />
       </InAndOutGrid>
+      <FigureNotes money={money} about={['budget', 'spent']} />
     </Box>
   );
 }

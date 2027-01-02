@@ -45,7 +45,8 @@ export function viewFrom(asked: Asked, id: string, newest: string): CountyView {
 export function viewQuery({ tab, year, level, office, finding, beside }: Partial<CountyView>, newest?: string): string {
   const query = new URLSearchParams();
   if (tab && tab !== 'overview') query.set('tab', tab);
-  if (year && year !== newest) query.set('year', year.replace('/', '-'));
+  // A link to one finding always says its year, or it would stop working once there is a newer audit.
+  if (year && (finding || year !== newest)) query.set('year', year.replace('/', '-'));
   if (level && level !== 'all') query.set('level', level);
   if (office && office !== 'whole') query.set('office', office);
   if (finding) query.set('finding', finding);

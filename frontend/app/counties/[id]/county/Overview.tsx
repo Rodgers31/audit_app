@@ -19,7 +19,7 @@ import { BillsFacts, BillsPicture, billsTitle } from './Bills';
 import styles from './County.module.css';
 import { AuditSlip, MoneySlip } from './Grades';
 import MoreAbout from './MoreAbout';
-import { CobLine, End, judged, LETTER_WORDS, useCountySay, waiting, type CountySay, type Judged, type TabProps } from './shared';
+import { CobLine, End, FigureNotes, judged, LETTER_WORDS, useCountySay, waiting, type CountySay, type Judged, type TabProps } from './shared';
 
 /** The biggest amounts that come with the auditor's words, and short ones before long ones. */
 export function twoToShow(findings: readonly AuditFinding[]): AuditFinding[] {
@@ -108,6 +108,7 @@ function BuildingBox({ money, name }: { money: CountyBudget; name: string }) {
             <p><b>{say('ofEvery', { percent: percent(all) })}</b> {say('inAll')}</p>
             {strip(all, all.not_spent_kes)}
           </div>
+          <FigureNotes money={money} about={['budget', 'spent']} />
         </div>
       </div>
     </Box>

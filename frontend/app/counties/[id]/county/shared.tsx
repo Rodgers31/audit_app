@@ -55,5 +55,10 @@ export function judged(verdicts: CountyVerdicts | undefined, id: string, auditYe
   };
 }
 
+/** What a reader should know about a figure, in the words kept with the report. */
+export const FigureNotes = ({ money, about }: { money: CountyBudget; about: readonly string[] }) => (
+  <>{money.notes.filter(note => about.includes(note.about)).map(note => <p key={note.text} className={styles.small}>{note.text}</p>)}</>
+);
+
 /** Every county's money comes from the same three blocks, so a box asks for its part of the answer. */
 export type Money = CountyBudget;

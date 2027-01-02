@@ -41,6 +41,7 @@ RECORDS = FRONTEND / "__tests__/fixtures/records"
 WORDS = [f for found in json.loads((RECORDS / "s7-newest-findings.json").read_text()).values() for f in found]
 LEVELS = ("serious", "warning", "note")
 FIRST, NEWEST = 2020, 2024
+LEFT_OUT = "The report says this in one place only, and we couldn’t check it, so we don’t show it."
 NOW = NEWEST + (MODE == "next")
 V1 = "/api/v1"
 
@@ -133,6 +134,9 @@ async def next_year(path, query):
         for kind in ("counties", "national"):
             full = [p for p in now[kind] if p["is_full_year"]]
             now[kind] = [a_year_on(full[0]), *full, *(six_months(a_year_on(p)) for p in now[kind] if not p["is_full_year"])]
+        for period in now["counties"] + now["national"]:
+            if not period["is_full_year"]:
+                period["published_on"] = None
         now["default_county_year"] = now["counties"][0]["year"]
         now["years"] = {"county_spending": "2026-27", "national_spending": "2026-27", "plan": "2027-28", "county_audit": "2025/26", "national_audit": "2025/26"}
         return 200, now
@@ -140,7 +144,11 @@ async def next_year(path, query):
         year, part = query.get("year", "").replace("/", "-"), query.get("part")
         if (year, part) == ("2027-28", "first-6-months"):
             status, body = await get(path, year="2026-27", part="first-3-months")
-            return status, six_months(a_year_on(body))
+            body = six_months(a_year_on(body))
+            if "budget_stages" in body:  # The owner didn't say these two are right.
+                body["budget_stages"] = {"stages": [], "change_kes": None, "quotes": [], "source": None, "absent_reason": LEFT_OUT}
+                body["unpaid_bills"] = {**dict.fromkeys(body["unpaid_bills"]), "absent_reason": LEFT_OUT}
+            return status, body
         if (year, part) == ("2026-27", None):
             status, body = await get(path, year="2025-26")
             return status, a_year_on(body)

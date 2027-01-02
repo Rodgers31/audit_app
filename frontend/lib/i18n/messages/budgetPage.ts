@@ -75,6 +75,7 @@ export const BUDGET_PAGE = {
   changedOnce: same('The budget was changed once after it was approved', 'Bajeti ilibadilishwa mara moja baada ya kuidhinishwa'),
   changedTwice: same('The budget was changed twice after it was approved', 'Bajeti ilibadilishwa mara mbili baada ya kuidhinishwa'),
   changedMany: same('The budget was changed {count} times after it was approved', 'Bajeti ilibadilishwa mara {count} baada ya kuidhinishwa'),
+  changedUnknown: same('How the budget changed during the year', 'Jinsi bajeti ilivyobadilika wakati wa mwaka'),
   changedNote: same('One note is KES {each} billion.', 'Noti moja ni KES bilioni {each}.'),
   changedCounts: same('These totals count old loans being paid back.', 'Jumla hizi zinahesabu mikopo ya zamani inayolipwa.'),
   approved: same('Approved, {when}', 'Iliidhinishwa, {when}'),
@@ -160,5 +161,6 @@ const NAMES_SW: Record<string, string> = {
   'The report prints a dash: nothing was reported for these three months.': 'Ripoti ina kistari: hakuna kilichoripotiwa kwa miezi hii mitatu.',
   'The report prints a dash: nothing was reported for these six months.': 'Ripoti ina kistari: hakuna kilichoripotiwa kwa miezi hii sita.',
   'The report prints a dash: nothing was reported for these nine months.': 'Ripoti ina kistari: hakuna kilichoripotiwa kwa miezi hii tisa.',
+  'The report says this in one place only, and we couldn’t check it, so we don’t show it.': 'Ripoti inasema hili mahali pamoja tu, na hatukuweza kulihakikisha, kwa hivyo hatulionyeshi.',
 };
 export const serverName = (name: string, lang: Lang) => (lang === 'sw' && NAMES_SW[name]) || name;

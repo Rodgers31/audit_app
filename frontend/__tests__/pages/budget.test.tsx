@@ -3,7 +3,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import BudgetPageClient from '@/app/budget/BudgetPageClient';
 import BudgetPage, { generateMetadata } from '@/app/budget/page';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { answering, sample, show } from '@/test/moneyPages';
+import { getNationalBudget } from '@/lib/api/budgetRecords';
+import { ANSWERS, answering, sample, show } from '@/test/moneyPages';
 
 const mockGet = jest.fn();
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, apiClient: { get: (url: string) => mockGet(url) }, default: { get: (url: string) => mockGet(url) } }));
@@ -111,5 +112,55 @@ describe('on the server', () => {
     const about = await generateMetadata(at('2024-25'));
     expect(about.title).toBe('Where do my taxes go?');
     expect(about.description).not.toMatch(/KES|undefined|null/);
+  });
+});
+
+describe('what the owner says about a report', () => {
+  const NOW = '/budget-records/national?year=2026-27&part=first-3-months';
+  const WHY = 'The report says this in one place only, and we couldn’t check it, so we don’t show it.';
+  const open = (change: (answer: any) => void) => {
+    const answer = JSON.parse(JSON.stringify(sample('s3-national-2026-27-first-3-months')));
+    change(answer);
+    mockGet.mockImplementation(answering(new Set(), { ...ANSWERS, [NOW]: answer }));
+    act(() => window.history.replaceState(null, '', '/budget?group=education'));
+    return show(<BudgetPageClient />);
+  };
+  const leftOut = (answer: any) => {
+    answer.budget_stages = { stages: [], change_kes: null, quotes: [], source: null, absent_reason: WHY };
+    answer.unpaid_bills = { total_kes: null, ministries_kes: null, state_companies_kes: null, year_before_kes: null, as_of: null, absent_reason: WHY, source: null };
+  };
+  afterEach(() => localStorage.clear());
+
+  it.each([
+    ['en', 'How the budget changed during the year', WHY],
+    ['sw', 'Jinsi bajeti ilivyobadilika wakati wa mwaka', 'Ripoti inasema hili mahali pamoja tu, na hatukuweza kulihakikisha, kwa hivyo hatulionyeshi.'],
+  ])('a figure left out keeps its box, with the reason, and loses nothing else (%s)', async (lang, title, why) => {
+    localStorage.setItem('auditgava-lang', lang);
+    open(leftOut);
+    expect(await screen.findByRole('region', { name: title })).toHaveTextContent(why);
+    expect(document.getElementById('budget-execution')).toBeInTheDocument();
+    expect(screen.queryByText(/Did not load|Haikufunguka/)).toBeNull();
+  });
+  it('stages with no reason, or a reason for stages that are there, is not an answer we know', async () => {
+    const at = (budget_stages: object) => { const answer = sample('s3-national-2025-26'); return { ...answer, budget_stages: { ...answer.budget_stages, ...budget_stages } }; };
+    const read = (answer: object) => { mockGet.mockResolvedValue({ data: answer }); return getNationalBudget({ year: '2025-26' }); };
+    await expect(read(at({}))).resolves.toBeTruthy();
+    await expect(read(at({ stages: [], change_kes: null, source: null }))).rejects.toThrow('a figure or a reason');
+    await expect(read(at({ change_kes: null }))).rejects.toThrow('change_kes is not a number');
+  });
+
+  it('a note is under its own office, with its page when the server sends one', async () => {
+    open(answer => {
+      const group = answer.groups.find((item: any) => item.id === 'education');
+      const own = group.offices.find((office: any) => group.parts.some((part: any) => part.offices.length === 1 && part.offices[0] === office.name && !part.one_line_of_the_office));
+      own.note = 'Under its own line.';
+      own.note_source = { ...own.source, page: 77, link: own.source.link.replace(/#page=\d+$/, '#page=77') };
+      group.offices.push({ ...own, name: 'An office in no part', note: 'Under its name.', note_source: undefined });
+    });
+    const note = await screen.findByText('Under its own line.');
+    expect(note.closest('li')).not.toBeNull();
+    expect(within(note.closest('li')!).getByRole('link', { name: /p\. 77/ })).toHaveAttribute('href', expect.stringMatching(/#page=77$/));
+    const named = screen.getByText('An office in no part: Under its name.');
+    expect(named.parentElement!.querySelector('a')).toBeNull();
   });
 });

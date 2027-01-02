@@ -129,6 +129,15 @@ function Group({ id, group, shut, detail, year, part: soFar }: {
     part.pages.map(page => ({ ...part.source, page, link: part.source.link.replace(/#page=\d+$/, `#page=${page}`) })));
   const notes = parts.flatMap(part => part.worked_out ? [`${serverName(part.name, lang)}: ${serverName(part.worked_out, lang)}`]
     : part.one_line_of_the_office ? [`${serverName(part.name, lang)}: “${part.one_line_of_the_office}”.`] : []);
+  const noted = group.offices.filter(office => office.note);
+  const noteOn = (office: typeof noted[number], named: boolean) => (
+    <div key={office.name} className={styles.officeNote}>
+      <span className={styles.small}>{named && `${serverName(office.name, lang)}: `}{serverName(office.note!, lang)}</span>
+      {office.note_source && <SourcePages sources={[office.note_source]} detail={detail} />}
+    </div>
+  );
+  // A part that is one whole office has that office's note under it. Any other office is named.
+  const partOf = (office: string) => parts.find(part => part.offices.length === 1 && part.offices[0] === office && !part.one_line_of_the_office)?.name;
   const pick = AUDITOR_PICKS.find(item => item.group === group.id);
   const own3 = lang === 'sw' ? 'sw' : 'en';
 
@@ -143,8 +152,10 @@ function Group({ id, group, shut, detail, year, part: soFar }: {
         <TornNote pieces={parts.map(part => ({ share: part.given_kes, tone: part.tone }))} wide={{ width: 756, height: 40 }} phone={{ width: 326, height: 48 }}
           label={parts.map(part => `${serverName(part.name, lang)}: KES ${roundAmount(part.given_kes, 1)}`).join('. ')} />
         <ul className={styles.parts}>
-          {parts.map(part => <li key={part.name}><Swatch tone={part.tone} /><span>{serverName(part.name, lang)}</span><b>{roundAmount(part.given_kes, 1)}</b></li>)}
+          {parts.map(part => <li key={part.name}><Swatch tone={part.tone} /><span>{serverName(part.name, lang)}</span><b>{roundAmount(part.given_kes, 1)}</b>
+            {noted.filter(office => partOf(office.name) === part.name).map(office => noteOn(office, false))}</li>)}
         </ul>
+        {noted.filter(office => !partOf(office.name)).map(office => noteOn(office, true))}
         {notes.length > 0 && <p className={styles.small}>{notes.join(' ')}</p>}
         <SourcePages sources={partSources} detail={detail} />
       </div>

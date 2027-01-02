@@ -2,11 +2,12 @@
 
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useYears } from '@/components/YearsProvider';
 import { Box, ButtonLink, DashedNote, DidNotLoad, FindingsList, FindingYears, LEVELS, LevelSwatch, Loading, reportHref, SourceLine, Sources, VerdictFile, VerdictGuide, type Level } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
 import type { FindingCounts, LevelCounts } from '@/lib/api/auditRecords';
+import { HOW_GIVEN } from '@/data/pages/audits';
 import { CANCELLED, UNACCOUNTED } from '@/data/pages/countyNairobi';
 import { amount, compareHref, COUNTY_NAMES, countyHref, whole } from '@/lib/counties/figures';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -39,7 +40,7 @@ function Guide({ verdict }: { verdict: Judged }) {
       <VerdictGuide current={verdict.is} />
       <Sources items={[
         ...(verdict.pages ? [{ publisher: kit('auditor'), page: say('pages', { first: verdict.pages[0], last: verdict.pages[1] }), detail: verdict.year, href: reportHref(url, verdict.pages[0]) }] : []),
-        { publisher: kit('auditor'), page: 13, detail: say('howGiven'), href: reportHref(url, 13) },
+        ...(verdict.year === HOW_GIVEN.year ? [{ publisher: kit('auditor'), page: HOW_GIVEN.page, detail: say('howGiven'), href: reportHref(url, HOW_GIVEN.page) }] : []),
       ]} />
     </div>
   );
@@ -119,11 +120,21 @@ export default function AuditorTab({ id, name }: TabProps) {
   const say = useCountySay();
   const { lang } = useLang();
   const { county_audit: auditYear } = useYears();
-  const view = viewFrom(useSearchParams(), id, auditYear);
+  const address = useSearchParams();
+  const view = viewFrom(address, id, auditYear);
   const verdicts = useQuery(countyQueries.verdicts());
   const counts = useQuery(countyQueries.counts(id));
   const lists = useQueries({ queries: yearsAsked(view.year, auditYear).map(year => countyQueries.findings(id, year)) });
   const go = (next: Partial<CountyView>) => window.history.replaceState(null, '', `${window.location.pathname}${viewQuery({ ...view, tab: 'auditor', ...next }, auditYear)}${window.location.hash}`);
+
+  // A link shared before links said the year. Its finding may be from the audit before the newest one.
+  const { finding } = view;
+  const before = finding && address.get('year') === null ? auditYears(auditYear).at(-2) : undefined;
+  const has = (list: { data?: { findings: readonly { key: string }[] } }) => !!list.data?.findings.some(item => item.key === finding);
+  const seek = before !== undefined && lists[0].data !== undefined && !has(lists[0]);
+  const older = useQuery({ ...countyQueries.findings(id, before ?? auditYear), enabled: seek });
+  const foundIn = seek && has(older) ? before : undefined;
+  useEffect(() => { if (foundIn) go({ year: foundIn }); }, [foundIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const verdict = judged(verdicts.data, id, auditYear);
   const loading = say('loading', { county: name });
@@ -153,7 +164,7 @@ export default function AuditorTab({ id, name }: TabProps) {
       ) : <p>{say('notRead')}</p>}
     </Box>}
     {failed.length ? <DidNotLoad title={say('auditor')} retrying={failed.some(list => list.isFetching)} onRetry={() => failed.forEach(list => void list.refetch())} />
-      : late.length ? <Loading title={say('auditor')} label={loading} height={420} width={1200} />
+      : late.length || foundIn || (seek && older.isLoading) ? <Loading title={say('auditor')} label={loading} height={420} width={1200} />
         : <FindingsList id='findings' search findings={shown} title={title} level={view.level} open={view.finding ?? undefined} onOpen={finding => go({ finding })}
           years={{ value: view.year, onChange: year => go({ year, finding: null }),
             options: [...[...auditYears(auditYear)].reverse().map(year => ({ value: year, label: year === auditYear ? say('newestYear', { year }) : year })), { value: 'all', label: allYears }] }}

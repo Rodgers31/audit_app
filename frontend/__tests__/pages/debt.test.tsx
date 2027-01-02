@@ -78,6 +78,23 @@ it('says why when a report gives no sum of unpaid bills, and never adds up the c
   expect(box('pending-bills')).not.toHaveTextContent('is owed by');
 });
 
+it('keeps the unpaid bills when the owner left out the national figure, and says why in both languages', async () => {
+  const path = '/budget-records/national?year=2025-26';
+  const why = { en: 'The report says this in one place only, and we couldn’t check it, so we don’t show it.', sw: 'Ripoti inasema hili mahali pamoja tu, na hatukuweza kulihakikisha, kwa hivyo hatulionyeshi.' };
+  const national = sample('s3-national-2025-26');
+  national.budget_stages = { stages: [], change_kes: null, source: null, absent_reason: why.en };
+  national.unpaid_bills = { total_kes: null, ministries_kes: null, state_companies_kes: null, year_before_kes: null, as_of: null, absent_reason: why.en, source: null };
+  try {
+    for (const lang of ['en', 'sw'] as const) {
+      localStorage.setItem('auditgava-lang', lang);
+      mockGet.mockImplementation(answering(new Set(), { ...ANSWERS, [path]: national }));
+      const { unmount } = show(<DebtPageClient />);
+      await waitFor(() => expect(box('pending-bills')).toHaveTextContent(why[lang]));
+      unmount();
+    }
+  } finally { localStorage.clear(); }
+});
+
 it('leaves no English sentence from the server in Kiswahili', async () => {
   localStorage.setItem('auditgava-lang', 'sw');
   try {

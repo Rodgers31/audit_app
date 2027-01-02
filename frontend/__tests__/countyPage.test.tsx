@@ -1,7 +1,9 @@
 import { readFileSync } from 'fs';
+import { YearsProvider } from '@/components/YearsProvider';
+import { TYPED_YEARS, type Years } from '@/lib/years';
 import { join } from 'path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CountyDetailPage, { generateMetadata } from '@/app/counties/[id]/page';
 import CountyPageClient from '@/app/counties/[id]/CountyPageClient';
 import CountyLoading from '@/app/counties/[id]/loading';
@@ -68,9 +70,9 @@ const show = (page: React.ReactNode) => render(
 /** A zero where a figure is missing */
 const NO_MONEY = /KES 0(\.0+)?[BM]?(?![.\d])/;
 const LOADING = /Loading .+’s figures/;
-async function open(id: string, asked = '') {
+async function open(id: string, asked = '', years: Years = TYPED_YEARS) {
   window.history.replaceState(null, '', `/counties/${id}${asked}`);
-  const view = show(<CountyPageClient id={id} />);
+  const view = show(<YearsProvider years={years}><CountyPageClient id={id} /></YearsProvider>);
   await waitFor(() => expect(view.container).not.toHaveTextContent(LOADING));
   return view.container;
 }
@@ -390,4 +392,107 @@ it('gives every fact read by hand its report, page and the auditor’s words', (
     expect(report).toContain(year);
     for (const number of [kes, payments]) expect(words).toContain(number.toLocaleString('en-GB'));
   }
+});
+
+describe('a note kept with a figure', () => {
+  const noted = (about: string) => ({ '/budget-records/counties/nairobi': (answer: any) => ({ ...answer, notes: [{ about, text: `A note on ${about}.`, source: answer.spending.source }] }) });
+  const moneyBox = /^Nairobi planned/, paidBox = 'The salaries money was spent, but not the building money';
+
+  it.each([
+    ['budget', '?tab=money', moneyBox], ['spent', '?tab=money', moneyBox], ['budget', '', paidBox], ['spent', '', paidBox],
+    ['stalled', '', 'More about Nairobi'],
+  ])('on %s is in the box that shows it, at "%s"', async (about, tab, name) => {
+    serve(noted(about));
+    const page = await open('nairobi', tab);
+    expect(box(name)).toHaveTextContent(`A note on ${about}.`);
+    // Once on the tab, and in no other box.
+    expect(page.textContent!.split(`A note on ${about}.`)).toHaveLength(2);
+  });
+});
+
+describe('a link to one finding', () => {
+  const list = (county: string) => answers.get(same(`/audit-records/findings?scope=county&county=${county}&year=2024/25&page=1&limit=50`)) as unknown as { findings: { key: string }[] };
+  const next: Years = { ...TYPED_YEARS, county_audit: '2025/26' };
+  const key = 'oag:033e2aa26aa7:p51:78';
+
+  it('always says the year, and a list of findings only when it isn’t the newest', () => {
+    expect(viewQuery({ tab: 'auditor', year: '2024/25', finding: 'a' }, '2024/25')).toBe('?tab=auditor&year=2024-25&finding=a');
+    expect(viewQuery({ tab: 'auditor', year: '2024/25', finding: null }, '2024/25')).toBe('?tab=auditor');
+  });
+
+  /** A year on: the newest audit has other findings, and the one before it has those we know. */
+  const aYearOn = () => {
+    const known = new Map(answers);
+    const empty = { ...list('tana-river'), year: '2025/26', findings: list('tana-river').findings.slice(0, 2).map((finding, i) => ({ ...finding, key: `new:${i}`, year: '2025/26' })), total: 2, pages: 1 };
+    get.mockImplementation((address: string) => {
+      const answer = address.includes('year=2025') ? empty : known.get(same(address));
+      return answer ? Promise.resolve({ data: JSON.parse(JSON.stringify(answer)) }) : Promise.reject(new Error(address));
+    });
+  };
+  const asked = (year: string) => get.mock.calls.filter(([address]) => address.includes('/findings') && new URLSearchParams(address.split('?')[1]).get('year') === year).length;
+  const settle = () => act(async () => { await new Promise(done => setTimeout(done, 20)); window.dispatchEvent(new Event('address')); await new Promise(done => setTimeout(done, 20)); });
+
+  it('shared before links said the year opens in the audit before the newest one', async () => {
+    aYearOn();
+    await open('tana-river', `?tab=auditor&finding=${encodeURIComponent(key)}`, next);
+    await settle();
+    expect(window.location.search).toBe(`?tab=auditor&year=2024-25&finding=${encodeURIComponent(key)}`);
+    expect(screen.getByRole('heading', { name: '43 findings in 2024/25' })).toBeVisible();
+    expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1);
+  });
+
+  it.each([
+    ['is in the newest audit', 'finding=new:1'], ['says its year', 'year=2025-26&finding=gone'],
+  ])('that %s looks nowhere else', async (_, link) => {
+    aYearOn();
+    await open('tana-river', `?tab=auditor&${link}`, next);
+    await settle();
+    expect(asked('2024/25')).toBe(0);
+    expect(screen.getByRole('heading', { name: '2 findings in the newest audit' })).toBeVisible();
+  });
+
+  it('to one in neither audit stays on the newest', async () => {
+    aYearOn();
+    await open('tana-river', '?tab=auditor&finding=gone', next);
+    await settle();
+    expect(asked('2024/25')).toBe(1);
+    expect(screen.getByRole('heading', { name: '2 findings in the newest audit' })).toBeVisible();
+  });
+});
+
+describe('once there is an audit for 2025/26', () => {
+  const next: Years = { ...TYPED_YEARS, county_audit: '2025/26' };
+  const aYearOn = () => serve({
+    '/audit-records/verdicts': answer => ({ ...answer, places: answer.places.map((place: any) => ({ ...place, verdicts: place.verdicts.map((verdict: any) => ({ ...verdict, year: '2025/26' })) })) }),
+  });
+
+  it('counts six years of findings, on the Overview and in the list', async () => {
+    aYearOn();
+    await open('nairobi', '', next);
+    expect(box('The auditor has raised 272 findings in six years')).toBeVisible();
+  });
+  it('offers all six years in the list', async () => {
+    // Two findings for each audit.
+    const list = answers.get(same('/audit-records/findings?scope=county&county=tana-river&year=2024/25&page=1&limit=50')) as unknown as { findings: object[] };
+    get.mockImplementation((address: string) => {
+      const year = address.includes('/findings') && new URLSearchParams(address.split('?')[1]).get('year');
+      const answer = year ? { ...list, year, total: 2, pages: 1, findings: list.findings.slice(0, 2).map((finding, i) => ({ ...finding, key: `${year}:${i}`, year })) } : answers.get(same(address));
+      return answer ? Promise.resolve({ data: JSON.parse(JSON.stringify(answer)) }) : Promise.reject(new Error(address));
+    });
+    await open('tana-river', '?tab=auditor&year=all', next);
+    expect(screen.getByRole('heading', { name: '12 findings in six years' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'All six years' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '28 serious' }).parentElement).toHaveTextContent(/in six years$/);
+    expect(document.body).not.toHaveTextContent(/five years/);
+  });
+
+  it('names page 13 only for the report it was read in', async () => {
+    await open('tana-river', '?tab=auditor');
+    expect(screen.getByRole('link', { name: /p\. 13, how verdicts are given/ })).toHaveAttribute('href', expect.stringMatching(/#page=13$/));
+    cleanup();
+    aYearOn();
+    await open('tana-river', '?tab=auditor', next);
+    expect(screen.getByText(/There are four verdicts/)).toBeVisible();
+    expect(screen.queryByText(/how verdicts are given/)).toBeNull();
+  });
 });
