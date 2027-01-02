@@ -1,14 +1,15 @@
 import type { CountiesBudget } from '@/lib/api/budgetRecords';
-import { AUDIT_YEAR, FIRST_AUDIT_YEAR, type CountyFigures } from '@/lib/counties/figures';
+import type { CountyFigures } from '@/lib/counties/figures';
+import { FIRST_AUDIT_YEAR } from '@/lib/years';
 
 const cell = (value: string | number | null | undefined) => `"${String(value ?? '').replaceAll('"', '""')}"`;
 
 /** Every county and all four questions, in whole shillings, with where each figure comes from. A figure no report gives is left empty. */
-export function countiesCsv(rows: readonly CountyFigures[], budget: CountiesBudget | undefined): string {
+export function countiesCsv(rows: readonly CountyFigures[], budget: CountiesBudget | undefined, auditYear: string): string {
   const year = budget?.period.label ?? '';
   const billsDate = budget?.all_counties.unpaid_bills.source.as_of ?? '';
   const lines: (string | number | null | undefined)[][] = [[
-    'County', `Auditor-General's verdict, ${AUDIT_YEAR}`, 'Verdict page', `Serious findings since ${FIRST_AUDIT_YEAR}`, `Warnings since ${FIRST_AUDIT_YEAR}`, `Notes since ${FIRST_AUDIT_YEAR}`,
+    'County', `Auditor-General's verdict, ${auditYear}`, 'Verdict page', `Serious findings since ${FIRST_AUDIT_YEAR}`, `Warnings since ${FIRST_AUDIT_YEAR}`, `Notes since ${FIRST_AUDIT_YEAR}`,
     `Given, ${year} (KES)`, `Spent, ${year} (KES)`, 'Spent (% of budget)', 'Spending source', `Unpaid bills on ${billsDate} (KES)`, 'Unpaid bills (% of budget)', 'Unpaid bills source', 'Why there is no unpaid bills figure',
     'People, 2019 census', 'Budget per person (KES)',
   ]];

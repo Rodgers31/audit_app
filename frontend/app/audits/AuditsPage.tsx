@@ -1,7 +1,7 @@
 'use client';
 
-import { Box, Button, ButtonLink, DashedNote, DidNotLoad, FindingCard, Gaps, Loading, Page, PageHeader, SourceLine, TextLink, kesAmount } from '@/components/kit';
-import { COUNTY_EXAMPLES, COUNTY_PROBLEMS, NATIONAL_THREE, YEAR } from '@/data/pages/audits';
+import { Box, Button, ButtonLink, DashedNote, DidNotLoad, FindingCard, Gaps, Loading, Page, PageHeader, SourceLine, TextLink, kesAmount, reportHref } from '@/components/kit';
+import { COUNTY_EXAMPLES, COUNTY_PROBLEMS, NATIONAL_THREE, NATIONAL_VERDICT_PAGES, YEAR } from '@/data/pages/audits';
 import { BUILDINGS } from '@/data/pages/buildings';
 import { officeName } from '@/data/pages/ministries';
 import { UNACCOUNTED } from '@/data/pages/unaccounted';
@@ -38,7 +38,10 @@ export default function AuditsPage() {
   const newest = verdicts?.years[0];
 
   const numbered = (name: string, last: number) => { const n = Number(asked.get(name) ?? 0) - 1; return Number.isInteger(n) && n >= 0 && n < last ? n : 0; };
-  const nationalReport = reports?.find(({ scope }) => scope === 'national');
+  // The counts are for the newest audit, and the pages we know are in one year's report.
+  const nationalYear = national?.year ?? YEAR;
+  const nationalReport = reports?.find(({ scope, year }) => scope === 'national' && year === nationalYear);
+  const nationalPages = nationalYear === YEAR ? NATIONAL_VERDICT_PAGES : null;
   const nationalCounts = national?.years.find(({ year }) => year === national.year)?.counts;
   const nakuru = COUNTY_EXAMPLES.nakuru;
   const nakuruAt = whereIsIt(nakuru.key, reports);
@@ -70,13 +73,13 @@ export default function AuditsPage() {
     <Page header={<PageHeader title={word('title')}
       line={newest && word(newest.counts.clean ? 'line' : 'lineNone', { clean: newest.counts.clean, total: newest.counts.total, year: newest.year })}
       actions={<div className={styles.actions}><ShareButton title={word('title')} /><Button onClick={save} disabled={!verdicts}>{word('download')}</Button></div>} />}>
-      {verdicts ? <Finder counties={verdicts} national={national} nationalHref={nationalReport?.url ?? null} onSearchAll={searchAll} /> : waiting(word('findTitle'), verdictsRead, 480)}
+      {verdicts ? <Finder counties={verdicts} national={national} nationalUrl={nationalReport?.url ?? null} onSearchAll={searchAll} /> : waiting(word('findTitle'), verdictsRead, 480)}
       <CountyMoney reports={reports} chosen={numbered('problem', COUNTY_PROBLEMS.length)} onChoose={i => choose({ problem: i ? String(i + 1) : null })} />
       <SameBuilding reports={reports} chosen={numbered('building', BUILDINGS.length)} onChoose={i => choose({ building: i ? String(i + 1) : null })} />
 
       <Box title={word('nationalTitle')} line={nationalCounts && word('nationalLine', { ...nationalCounts })}
         foot={<div className={styles.foot}><ButtonLink kind='main' href='/audits/ministries'>{word('seeMinistries')}</ButtonLink>
-          <SourceLine publisher={word('auditor')} page={word('to', { from: 909, to: 914 })} detail={YEAR} href={nationalReport?.url && `${nationalReport.url}#page=909`} /></div>}>
+          <SourceLine publisher={word('auditor')} page={nationalPages && word('to', nationalPages)} detail={nationalYear} href={reportHref(nationalReport?.url, nationalPages?.from)} /></div>}>
         <div className={styles.three}>
           {NATIONAL_THREE.map((finding, i) => <FindingCard key={finding.key} showYear finding={asFinding(finding, reports, YEAR, 'national', officeName({ id: NATIONAL_OFFICES[i], name: finding.office }, lang, true))} />)}
         </div>

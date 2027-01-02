@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { Box, SourceLine } from '@/components/kit';
 import CountyBorrowingNote from '@/components/county/CountyBorrowingNote';
 import InfoSheet from '@/components/ui/InfoSheet';
@@ -32,7 +33,7 @@ function Leader({ role, person }: { role: string; person: Official | null }) {
 
 export default function MoreAbout({ id, name }: TabProps) {
   const say = useCountySay();
-  const budget = useQuery(countyQueries.budget(id));
+  const budget = useQuery(countyQueries.budget(id, useYears()));
   const about = useQuery(countyQueries.about(id));
   const title = say('more', { county: name });
   const wait = waiting([budget, about], title, say('loading', { county: name }));

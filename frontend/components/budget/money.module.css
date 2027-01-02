@@ -70,7 +70,7 @@
 .promiseBar { position: relative; height: 16px; border: 1.5px dashed var(--kit-dash); border-radius: 3px; }
 .promiseBar[data-missing] { border-color: var(--kit-red-text); }
 .promiseBar i { position: absolute; inset: -1.5px auto -1.5px -1.5px; max-width: calc(100% + 3px); border-radius: 2px; }
-.promiseBar s { position: absolute; left: 25%; top: -4px; bottom: -4px; width: 2px; background: rgb(var(--c-neutral-text)); }
+.promiseBar s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgb(var(--c-neutral-text)); }
 .asked { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--kit-red-text) 34%, transparent); border-radius: 5px; background: var(--kit-red-wash); }
 .asked p, .asked blockquote { margin: 0; }
 .askedRow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }

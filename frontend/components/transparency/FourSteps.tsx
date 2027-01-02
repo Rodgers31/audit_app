@@ -2,11 +2,12 @@
 
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { Box, DidNotLoad, Loading, reportHref, SourceLine, Stamp } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
 import type { CountyVerdicts } from '@/lib/api/auditRecords';
 import type { CountiesBudget } from '@/lib/api/budgetRecords';
-import { AUDIT_YEAR, whole } from '@/lib/counties/figures';
+import { whole } from '@/lib/counties/figures';
 import { useSay } from '@/lib/counties/words';
 import { MONEY_WORDS } from '@/lib/i18n/messages/transparency';
 import styles from './FollowTheMoney.module.css';
@@ -32,13 +33,14 @@ const Step = ({ icon, title, picture, children }: { icon: keyof typeof ICONS; ti
 export default function FourSteps({ budget, verdicts }: { budget: CountiesBudget; verdicts: UseQueryResult<CountyVerdicts> }) {
   const say = useSay(MONEY_WORDS);
   const kit = useKitWords();
+  const { county_audit: auditYear } = useYears();
   const { all_counties: { spending }, counties, period } = budget;
   const percent = (spending.spent_kes / spending.given_kes) * 100;
   const billion = (kes: number) => `${whole(kes / 1e9)}B`;
   const soFar = !period.is_full_year;
   const mostBuilding = (spending.building.given_kes - spending.building.spent_kes) * 2 > spending.not_spent_kes;
 
-  const newest = verdicts.data?.places.flatMap(place => place.verdicts.filter(item => item.year === AUDIT_YEAR && item.verdict).map(item => ({ ...item, name: place.name }))) ?? [];
+  const newest = verdicts.data?.places.flatMap(place => place.verdicts.filter(item => item.year === auditYear && item.verdict).map(item => ({ ...item, name: place.name }))) ?? [];
   const clean = newest.filter(item => item.verdict === 'clean');
   const pages = newest.flatMap(item => item.report.page ?? []);
   const [first, last] = [Math.min(...pages), Math.max(...pages)];
@@ -56,7 +58,7 @@ export default function FourSteps({ budget, verdicts }: { budget: CountiesBudget
         </Step>
         {newest.length > 0 ? (
           <Step icon='checked' title={say('checked')} picture={<div className={styles.stamp}><Stamp tone='warning' size='large' text={say('stamp', { count: clean.length, all: newest.length })} /></div>}>
-            {clean.length === 1 ? say('checkedOne', { county: clean[0].name, year: AUDIT_YEAR }) : say(clean.length ? 'checkedMany' : 'checkedNone', { count: clean.length, year: AUDIT_YEAR })}
+            {clean.length === 1 ? say('checkedOne', { county: clean[0].name, year: auditYear }) : say(clean.length ? 'checkedMany' : 'checkedNone', { count: clean.length, year: auditYear })}
           </Step>
         ) : <Step icon='checked' title={say('checked')} picture={verdicts.isError
           ? <DidNotLoad retrying={verdicts.isFetching} onRetry={() => void verdicts.refetch()} /> : <Loading height={60} width={200} line={false} />} />}

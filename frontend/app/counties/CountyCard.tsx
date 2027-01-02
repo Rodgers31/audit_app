@@ -2,15 +2,17 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { useYears } from '@/components/YearsProvider';
 import { Button, ButtonLink, FindingCard, LEVELS, LevelSwatch, Loading, NotPublished, PaperPile, TextLink, TornStrip, VerdictFile } from '@/components/kit';
 import { PersonNotes } from '@/components/county/countyPictures';
 import { usePeople } from '@/components/county/CountyFacts';
 import {
-  amount, AUDIT_YEAR, FIRST_AUDIT_YEAR, hasFigure, isHeavy, largest, QUESTIONS, quoteAsked, quoteFrom, share, spentTone, whole, countyHref,
+  amount, hasFigure, isHeavy, largest, QUESTIONS, quoteAsked, quoteFrom, share, spentTone, whole, countyHref,
   type CountyFigures, type Question,
 } from '@/lib/counties/figures';
 import { useSay } from '@/lib/counties/words';
 import { COUNTIES_WORDS } from '@/lib/i18n/messages/countyExplorer';
+import { FIRST_AUDIT_YEAR } from '@/lib/years';
 import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
 import { RowPicture } from './CountiesList';
 import { useKitWords } from '@/components/kit/useKitWords';
@@ -120,13 +122,14 @@ function Picture({ county, rows, question, mark }: { county: CountyFigures; rows
 
 function VerdictPicture({ county, rows }: { county: CountyFigures; rows: readonly CountyFigures[] }) {
   const say = useSay(COUNTIES_WORDS);
+  const { county_audit: auditYear } = useYears();
   const { finding, waiting } = useQuote(county);
   if (!county.verdict || !county.findings) return <p>{say('noFigure')}</p>;
   const { is } = county.verdict;
   const alike = rows.filter(row => row.verdict?.is === is).length;
   return <>
     <div className={styles.verdict}>
-      <VerdictFile verdict={is} above={say('accountsOf')} name={county.name} year={AUDIT_YEAR} size='small' />
+      <VerdictFile verdict={is} above={say('accountsOf')} name={county.name} year={auditYear} size='small' />
       <div>
         <p><b>{county.findings.total}</b> {say('findingsSince', { first: FIRST_AUDIT_YEAR })}</p>
         <LevelLinks county={county} />

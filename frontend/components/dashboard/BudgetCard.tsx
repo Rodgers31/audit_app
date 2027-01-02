@@ -1,5 +1,6 @@
 'use client';
 
+import { useYears } from '@/components/YearsProvider';
 import { ButtonLink, DidNotLoad, Loading, SourceLine, TapedNote, TextLink, TONES } from '@/components/kit';
 import { KenyaFlag } from '@/components/ui/KenyaFlag';
 import type { FiscalYear } from '@/lib/api/fiscalYears';
@@ -49,7 +50,7 @@ function Plan({ plan }: { plan: FiscalYear }) {
 /** The plan for this year, and how much of it is borrowed. */
 export default function BudgetCard() {
   const { say } = useHomeWords();
-  const query = useQuery(homeQueries.plan());
+  const query = useQuery(homeQueries.plan(useYears()));
   return (
     <section className={styles.budget} aria-labelledby='home-budget-heading'>
       <header className={styles.budgetHead}><KenyaFlag className='size-[34px] flex-none' /><h2 id='home-budget-heading'>{say('budgetTitle')}</h2></header>
@@ -66,7 +67,7 @@ const PARTS = ['interest', 'running_costs', 'development', 'counties'] as const;
 /** Where every 100 shillings of the plan go. */
 export function HundredShillings() {
   const { say } = useHomeWords();
-  const query = useQuery(homeQueries.plan());
+  const query = useQuery(homeQueries.plan(useYears()));
   const plan = query.data;
   const interest = plan?.goes_to.find(part => part.key === 'interest');
   return (

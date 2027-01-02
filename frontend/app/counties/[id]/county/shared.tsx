@@ -5,7 +5,7 @@ import { DidNotLoad, Loading, SourceLine, type GradeLetter } from '@/components/
 import type { ComponentProps, ReactNode } from 'react';
 import type { AuditVerdict, CountyVerdicts } from '@/lib/api/auditRecords';
 import type { BudgetSource, CountyBudget } from '@/lib/api/budgetRecords';
-import { AUDIT_YEAR, longDate } from '@/lib/counties/figures';
+import { longDate } from '@/lib/counties/figures';
 import { useSay, type Say } from '@/lib/counties/words';
 import { COUNTY_PAGE_WORDS } from '@/lib/i18n/messages/countyPage';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -40,16 +40,16 @@ export function CobLine({ source, pages, dated = false, table = false }: { sourc
     detail={[dated && longDate(source.as_of, lang), table && number && say('table', { table: number })].filter(Boolean).join(', ') || undefined} />;
 }
 
-export interface Judged { is: AuditVerdict; same: number; clean: string[]; report: CountyVerdicts['places'][number]['verdicts'][number]['report']; pages: [number, number] | null }
+export interface Judged { year: string; is: AuditVerdict; same: number; clean: string[]; report: CountyVerdicts['places'][number]['verdicts'][number]['report']; pages: [number, number] | null }
 
 /** This county's newest verdict, how many got the same one, and who got a clean one. */
-export function judged(verdicts: CountyVerdicts | undefined, id: string): Judged | null {
-  const newest = verdicts?.places.flatMap(place => place.verdicts.filter(item => item.year === AUDIT_YEAR).map(item => ({ ...item, key: place.key, name: place.name }))) ?? [];
+export function judged(verdicts: CountyVerdicts | undefined, id: string, auditYear: string): Judged | null {
+  const newest = verdicts?.places.flatMap(place => place.verdicts.filter(item => item.year === auditYear).map(item => ({ ...item, key: place.key, name: place.name }))) ?? [];
   const own = newest.find(item => item.key === id);
   if (!own?.verdict) return null;
   const pages = newest.flatMap(item => item.report.page ?? []);
   return {
-    is: own.verdict, report: own.report, same: newest.filter(item => item.verdict === own.verdict).length,
+    year: auditYear, is: own.verdict, report: own.report, same: newest.filter(item => item.verdict === own.verdict).length,
     clean: newest.filter(item => item.verdict === 'clean').map(item => item.name),
     pages: pages.length ? [Math.min(...pages), Math.max(...pages)] : null,
   };

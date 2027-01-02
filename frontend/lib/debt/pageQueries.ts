@@ -7,6 +7,7 @@ import { getNationalLoans, type NationalLoan } from '@/lib/api/debt';
 import { displayLenderName } from '@/lib/debt/lenderName';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { recordQuery } from '@/lib/react-query/recordsQuery';
+import { sharedSpendingYear, type Years } from '@/lib/years';
 
 export type LoanKind = 'home' | 'multilateral' | 'bilateral' | 'commercial';
 
@@ -62,11 +63,8 @@ async function readLoans(signal?: AbortSignal) {
 /** `kes` is null when the report gives no sum. `why` then says so in its own words. */
 export interface UnpaidBills { kes: number | null; as_of: string | null; why: string | null; source: BudgetSource | null }
 
-/** The last full year both reports cover, so the two sums are for one date. */
-const YEAR = '2025-26';
-
-async function readUnpaidBills(signal?: AbortSignal) {
-  const [nation, all] = await Promise.all([getNationalBudget({ year: YEAR }, signal), getCountiesBudget({ year: YEAR }, signal)]);
+async function readUnpaidBills(year: string, signal?: AbortSignal) {
+  const [nation, all] = await Promise.all([getNationalBudget({ year }, signal), getCountiesBudget({ year }, signal)]);
   const national = nation.unpaid_bills;
   const { total_kes, absent_reason, source } = all.all_counties.unpaid_bills;
   const biggest = all.counties.reduce<{ name: string; kes: number } | null>((most, county) => {
@@ -84,5 +82,9 @@ export type Unpaid = Awaited<ReturnType<typeof readUnpaidBills>>;
 
 export const debtPageQueries = {
   loans: () => recordQuery(['debt', 'page', 'loans'], readLoans),
-  unpaid: () => recordQuery(['debt', 'page', 'unpaid-bills'], readUnpaidBills),
+  /** For the last full year both reports cover, so the two sums are for one date. */
+  unpaid: (years: Years) => {
+    const year = sharedSpendingYear(years);
+    return recordQuery(['debt', 'page', 'unpaid-bills', year], signal => readUnpaidBills(year, signal));
+  },
 };

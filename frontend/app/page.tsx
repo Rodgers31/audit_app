@@ -4,8 +4,10 @@
  * out, and its own block reads it again in the browser.
  */
 import { FIRST_COUNTY, homeQueries, levelFor } from '@/components/dashboard/homeQueries';
+import { YearsProvider } from '@/components/YearsProvider';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { prefetchRecordsToStore } from '@/lib/react-query/storedPage';
+import { giveUpAt, prefetchRecordsToStore } from '@/lib/react-query/storedPage';
+import { yearsFrom } from '@/lib/years';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import HomeDashboardClient from './HomeDashboardClient';
@@ -22,18 +24,23 @@ export const maxDuration = 60;
 
 export default async function HomePage() {
   const client = getQueryClient();
-  // In the order of the page: the first ones go first.
+  const until = giveUpAt();
+  // In the order of the page: the first ones go first. The list of periods says which years the other two are for.
   await prefetchRecordsToStore(client, [
-    homeQueries.debt(), homeQueries.lenders(), homeQueries.payments(), homeQueries.history(), homeQueries.plan(),
-    homeQueries.verdicts(), homeQueries.counts(), homeQueries.budgets(), homeQueries.national(), homeQueries.auditLetters(), homeQueries.moneyLetters(),
-  ]);
+    homeQueries.periods(), homeQueries.debt(), homeQueries.lenders(), homeQueries.payments(), homeQueries.history(),
+    homeQueries.verdicts(), homeQueries.counts(), homeQueries.national(), homeQueries.auditLetters(), homeQueries.moneyLetters(),
+  ], undefined, until);
+  const years = yearsFrom(client.getQueryData(homeQueries.periods().queryKey));
+  await prefetchRecordsToStore(client, [homeQueries.plan(years), homeQueries.budgets(years)], undefined, until);
   // The first county's findings depend on how many serious ones it has.
   const now = client.getQueryData(homeQueries.counts().queryKey)?.of[FIRST_COUNTY]?.years.at(-1);
   if (now) await prefetchRecordsToStore(client, [homeQueries.county(FIRST_COUNTY, now.year, levelFor(now.serious))], 2000);
 
+  // The page is given the years, and has no use for the rest of the list.
+  client.removeQueries({ queryKey: homeQueries.periods().queryKey });
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <HomeDashboardClient />
+      <YearsProvider years={years}><HomeDashboardClient /></YearsProvider>
     </HydrationBoundary>
   );
 }

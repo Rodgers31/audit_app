@@ -1,10 +1,11 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { HydrationBoundary, type QueryClient } from '@tanstack/react-query';
+import { YearsProvider } from '@/components/YearsProvider';
 import type { BudgetPeriods } from '@/lib/api/budgetRecords';
 import type { FiscalYear, FiscalYears } from '@/lib/api/fiscalYears';
 import { askedYear, ministryReport, yearToShow } from '@/lib/fiscal/budgetYear';
-import { fromSnapshot, pageSnapshot } from '@/lib/fiscal/pageSnapshot';
+import { fromSnapshot, pageSnapshot, yearsIn } from '@/lib/fiscal/pageSnapshot';
 import { amountInWords } from '@/lib/fiscal/say';
 import { BUDGET_PAGE } from '@/lib/i18n/messages/budgetPage';
 import { fillWord } from '@/lib/i18n/words';
@@ -51,9 +52,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function BudgetPage({ searchParams }: Props) {
+  const state = await snapshotFor(await askedIn(searchParams));
   return (
-    <HydrationBoundary state={await snapshotFor(await askedIn(searchParams))}>
-      <BudgetPageClient />
+    <HydrationBoundary state={state}>
+      <YearsProvider years={yearsIn(state)}><BudgetPageClient /></YearsProvider>
     </HydrationBoundary>
   );
 }

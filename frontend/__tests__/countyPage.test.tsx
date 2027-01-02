@@ -13,6 +13,10 @@ import { apiClient } from '@/lib/api/axios';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import { allCounties } from '@/test-support/allCounties';
 
+// On the server every read has its own client. This test runs the server's part in a browser, where they'd share one.
+jest.mock('@/lib/react-query/getQueryClient', () => ({
+  getQueryClient: () => new (jest.requireActual('@tanstack/react-query').QueryClient)({ defaultOptions: { queries: { retry: false } } }),
+}));
 jest.mock('@/lib/api/axios', () => ({ apiClient: { get: jest.fn() } }));
 jest.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }));
 jest.mock('next/server', () => ({ connection: jest.fn() }));
@@ -81,15 +85,15 @@ describe('the address', () => {
   it('keeps old links to a tab working', () => {
     expect(['budget', 'audit', 'accountability', 'money', 'auditor', 'scores', 'overview', 'nonsense', 'constructor', null].map(tabFrom))
       .toEqual(['money', 'auditor', 'scores', 'money', 'auditor', 'scores', 'overview', 'overview', 'overview', 'overview']);
-    expect(viewFrom(new URLSearchParams('tab=audit&fy=2023&layout=table&view=all&p=3'), 'nairobi')).toMatchObject({ tab: 'auditor', year: '2024/25', level: 'all', office: 'whole', finding: null });
+    expect(viewFrom(new URLSearchParams('tab=audit&fy=2023&layout=table&view=all&p=3'), 'nairobi', '2024/25')).toMatchObject({ tab: 'auditor', year: '2024/25', level: 'all', office: 'whole', finding: null });
   });
 
   it('holds the year, the level, the office and the open finding', () => {
     const view = { tab: 'auditor', year: '2022/23', level: 'serious', office: 'assembly', finding: 'oag:abc:p1:2', beside: 'kiambu' } as const;
-    expect(viewFrom(new URLSearchParams(viewQuery(view)), 'nairobi')).toEqual(view);
+    expect(viewFrom(new URLSearchParams(viewQuery(view, '2024/25')), 'nairobi', '2024/25')).toEqual(view);
     expect(viewQuery({ tab: 'overview' })).toBe('');
     // A county can't be compared with itself.
-    expect(viewFrom(new URLSearchParams('tab=auditor&with=nairobi&year=1999/00'), 'nairobi')).toMatchObject({ beside: null, year: '2024/25' });
+    expect(viewFrom(new URLSearchParams('tab=auditor&with=nairobi&year=1999/00'), 'nairobi', '2024/25')).toMatchObject({ beside: null, year: '2024/25' });
   });
 });
 

@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useYears } from '@/components/YearsProvider';
 import { countiesCsv } from '@/app/counties/countiesCsv';
 import { Box, Button, ButtonLink, LinkButton, LoadingFigure, Page, PageHeader, TextLink } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
 import { KRA_YEAR } from '@/data/pages/sources';
 import { correctionsHref } from '@/lib/corrections/contracts';
-import { countyFigures, SPENDING_YEAR } from '@/lib/counties/figures';
+import { countyFigures } from '@/lib/counties/figures';
 import { fullDate, monthYear } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { SOURCES_PAGE } from '@/lib/i18n/messages/sources';
@@ -60,15 +61,16 @@ function usePublishers() {
 function DownloadData() {
   const word = usePageWords(SOURCES_PAGE);
   const client = useQueryClient();
+  const years = useYears();
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
   async function download() {
     setState('busy');
     try {
-      const [budget, verdicts, counts] = downloadQueries();
+      const [budget, verdicts, counts] = downloadQueries(years);
       const [money, said, found] = await Promise.all([client.fetchQuery(budget), client.fetchQuery(verdicts), client.fetchQuery(counts)]);
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob(['\uFEFF', countiesCsv(countyFigures(money, said, found), money)], { type: 'text/csv;charset=utf-8' }));
-      link.download = `auditgava-counties-${SPENDING_YEAR}.csv`;
+      link.href = URL.createObjectURL(new Blob(['\uFEFF', countiesCsv(countyFigures(money, said, found, years.county_audit), money, years.county_audit)], { type: 'text/csv;charset=utf-8' }));
+      link.download = `auditgava-counties-${years.county_spending}.csv`;
       link.click();
       URL.revokeObjectURL(link.href);
       setState('ready');

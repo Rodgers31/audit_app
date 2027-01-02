@@ -11,11 +11,13 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { getCountyComprehensive, isMissingCounty } from '@/lib/api/counties';
 import { countyIdOf } from '@/lib/counties/figures';
-import { countySnapshot } from '@/lib/counties/snapshot';
+import { YearsProvider } from '@/components/YearsProvider';
+import { countySnapshot, inNewestYears } from '@/lib/counties/snapshot';
+import type { Years } from '@/lib/years';
 import CountyPageClient from './CountyPageClient';
 import { resolveCountyMetadataRoute } from './countyMetadata';
 import { firstQueries, thenQueries } from './countyQueries';
-import { AUDIT_YEARS, tabFrom, viewFrom, type CountyTab } from './countyView';
+import { tabFrom, viewFrom, type CountyTab } from './countyView';
 
 type Asked = Record<string, string | string[] | undefined>;
 type CountyPageProps = { params: Promise<{ id: string }>; searchParams: Promise<Asked> };
@@ -35,8 +37,8 @@ const findCounty = cache(async (route: string) => {
 });
 
 const readSnapshot = countySnapshot(
-  (id, tab, year) => firstQueries(id, tab as CountyTab, year),
-  (client, id, tab) => thenQueries(client, id, tab as CountyTab),
+  (years: Years, id: string, tab: CountyTab, year: string) => firstQueries(years, id, tab, year),
+  (client, years, id, tab) => thenQueries(client, years, id, tab),
 );
 
 const TITLES: Record<CountyTab, (name: string) => string> = {
@@ -73,8 +75,10 @@ export default async function CountyDetailPage({ params, searchParams }: CountyP
   const id = county && countyIdOf(county.name);
   if (missing) notFound();
   if (!id) throw new Error('The county for this address did not load');
-  const { tab, year } = viewFrom({ get: name => one(asked[name]) }, id);
-  // Five years of findings at once are read in the browser, so the page itself is not held up.
-  const state = await readSnapshot(id, tab, tab === 'auditor' && year !== 'all' ? year : AUDIT_YEARS[AUDIT_YEARS.length - 1]);
-  return <HydrationBoundary state={state}><CountyPageClient id={id} /></HydrationBoundary>;
+  const { years, figures } = await inNewestYears(newest => {
+    const { tab, year } = viewFrom({ get: name => one(asked[name]) }, id, newest.county_audit);
+    // All the years of findings at once are read in the browser, so the page itself is not held up.
+    return readSnapshot(newest, id, tab, tab === 'auditor' && year !== 'all' ? year : newest.county_audit);
+  });
+  return <HydrationBoundary state={figures}><YearsProvider years={years}><CountyPageClient id={id} /></YearsProvider></HydrationBoundary>;
 }

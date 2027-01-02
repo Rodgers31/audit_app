@@ -38,6 +38,7 @@ import { unstable_cache } from 'next/cache';
 
 import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 import { answering } from '../test/moneyPages';
+import { TYPED_YEARS } from '@/lib/years';
 import { debtPageQueries } from '@/lib/debt/pageQueries';
 import { homeQueries } from '@/components/dashboard/homeQueries';
 import { homeRecords } from '../test/fixtures/homeRecords';
@@ -172,8 +173,8 @@ const ROUTES: Route[] = [
     load: () => import('@/app/page') as never,
     // The page's sections call `useQuery` with these same objects.
     readers: Object.fromEntries([
-      homeQueries.debt(), homeQueries.lenders(), homeQueries.payments(), homeQueries.history(), homeQueries.plan(),
-      homeQueries.verdicts(), homeQueries.counts(), homeQueries.budgets(), homeQueries.national(),
+      homeQueries.debt(), homeQueries.lenders(), homeQueries.payments(), homeQueries.history(), homeQueries.plan(TYPED_YEARS),
+      homeQueries.verdicts(), homeQueries.counts(), homeQueries.budgets(TYPED_YEARS), homeQueries.national(),
       homeQueries.auditLetters(), homeQueries.moneyLetters(), homeQueries.county('nairobi', '2024/25', 'warning'),
     ].map(query => [hashKey(query.queryKey), { useReader: () => useQuery(query as never) }])),
     answers: homeRecords,
@@ -210,7 +211,7 @@ const ROUTES: Route[] = [
       '["debt","records","bonds"]': { useReader: useDebtBonds },
       '["debt","records","history"]': { useReader: useDebtHistory },
       '["debt","page","loans"]': { useReader: () => useQuery(debtPageQueries.loans()) },
-      '["debt","page","unpaid-bills"]': { useReader: () => useQuery(debtPageQueries.unpaid()), requests: 2 },
+      '["debt","page","unpaid-bills","2025-26"]': { useReader: () => useQuery(debtPageQueries.unpaid(TYPED_YEARS)), requests: 2 },
     },
   },
   {

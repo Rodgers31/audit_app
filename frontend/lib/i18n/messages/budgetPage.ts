@@ -48,7 +48,7 @@ export const BUDGET_PAGE = {
   pickPlan: same('Pick a group to see who gets the money, what was promised, and what the auditor questioned.', 'Chagua kundi uone nani anapata pesa, nini kiliahidiwa, na mkaguzi alihoji nini.'),
   pickDone: same('Pick a group to see who got the money, what was promised, and what the auditor questioned.', 'Chagua kundi uone nani alipata pesa, nini kiliahidiwa, na mkaguzi alihoji nini.'),
   pickNoPromises: same('Pick a group to see who got the money and what the auditor questioned.', 'Chagua kundi uone nani alipata pesa na mkaguzi alihoji nini.'),
-  firstMonths: same('{year}, first 3 months', '{year}, miezi 3 ya kwanza'),
+  firstMonths: same('{year}, first {count} months', '{year}, miezi {count} ya kwanza'),
   spentBy: same('Spent by {month}', 'Zilizotumika kufikia {month}'),
   stillToSpend: same('Still to spend', 'Bado hazijatumika'),
   spent: same('Spent', 'Zilizotumika'),
@@ -59,6 +59,8 @@ export const BUDGET_PAGE = {
   ofEvery: same('{count} of every 100 spent', '{count} kati ya kila 100 zilitumika'),
   promised: same('Promised and delivered', 'Kilichoahidiwa na kilichotimizwa'),
   quarterLine: same('The line marks a quarter of the year.', 'Mstari unaonyesha robo ya mwaka.'),
+  halfLine: same('The line marks half of the year.', 'Mstari unaonyesha nusu ya mwaka.'),
+  threeQuarterLine: same('The line marks three quarters of the year.', 'Mstari unaonyesha robo tatu za mwaka.'),
   ofPromised: same('of {promised}', 'kati ya {promised}'),
   promiseBar: same('{name}: {delivered}, of {promised} promised', '{name}: {delivered}, kati ya {promised} zilizoahidiwa'),
   notReported: same('Not reported', 'Haijaripotiwa'),
@@ -156,5 +158,7 @@ const NAMES_SW: Record<string, string> = {
   'The report has these tables. We have not loaded them for this year.': 'Ripoti ina majedwali haya. Bado hatujayapakia ya mwaka huu.',
   'The report prints 0, which cannot be the number of children in school.': 'Ripoti inaonyesha 0, ambayo haiwezi kuwa idadi ya watoto shuleni.',
   'The report prints a dash: nothing was reported for these three months.': 'Ripoti ina kistari: hakuna kilichoripotiwa kwa miezi hii mitatu.',
+  'The report prints a dash: nothing was reported for these six months.': 'Ripoti ina kistari: hakuna kilichoripotiwa kwa miezi hii sita.',
+  'The report prints a dash: nothing was reported for these nine months.': 'Ripoti ina kistari: hakuna kilichoripotiwa kwa miezi hii tisa.',
 };
 export const serverName = (name: string, lang: Lang) => (lang === 'sw' && NAMES_SW[name]) || name;

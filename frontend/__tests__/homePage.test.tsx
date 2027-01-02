@@ -13,6 +13,7 @@ jest.mock('@/lib/api/axios', () => {
 jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<unknown>) => read }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
 
+import { TYPED_YEARS } from '@/lib/years';
 import HomeDashboardClient from '@/app/HomeDashboardClient';
 import HomePage from '@/app/page';
 import { countyTyped } from '@/components/dashboard/CountyExplorer';
@@ -154,7 +155,7 @@ describe('while it loads, and when an answer fails', () => {
 
 describe('the county map', () => {
   it('puts the worst county first for each question, and one with no figure last', async () => {
-    const data = { budgets: await readCountyBudgets(), verdicts: await readVerdicts(), counts: await readCounts() };
+    const data = { budgets: await readCountyBudgets(TYPED_YEARS.county_spending), verdicts: await readVerdicts(), counts: await readCounts() };
     const ids = data.budgets.counties.map(county => county.id);
     expect(orderFor('verdict', ids, data)).toEqual(['tana-river', 'kericho', 'nairobi', 'siaya', 'nandi', 'makueni']);
     expect(orderFor('spent', ids, data)[0]).toBe('siaya');

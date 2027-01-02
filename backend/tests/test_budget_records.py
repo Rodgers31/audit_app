@@ -232,3 +232,42 @@ def test_a_printed_aim_never_goes_missing(client):
                          "kisumu": {"hospital": 2_666_952_862, "aia": 91_180_045}}.items():
         groups = {g["key"]: g for g in _get(client, f"/counties/{county}?year=2025-26")["income_streams"]["groups"]}
         assert {key: groups[key]["aim_kes"] for key in aims} == aims
+
+
+# ── Which years the public pages show first ─────────────────────────────────
+
+def test_the_years_to_show_are_the_newest_of_each_kind(client):
+    from services import audit_accounts, fiscal_records
+
+    body = _get(client, "/periods")
+    years = body["years"]
+    assert set(years) == {"county_spending", "national_spending", "plan", "county_audit", "national_audit"}
+    assert years["county_spending"] == body["default_county_year"]
+    assert years["plan"] == fiscal_records.fiscal_years()["years"][0]["path"]
+    assert years["county_audit"] == audit_accounts.county_years()[0]["year"]
+    assert years["national_audit"] == audit_accounts.national_years()[0]
+
+
+def test_a_new_report_moves_its_year_and_part_of_a_year_never_does(client, monkeypatch):
+    from services import audit_accounts, fiscal_records
+
+    def report(year, part=None):
+        return {"year": year, "part": part, "is_full_year": part is None}
+
+    monkeypatch.setattr(records, "periods", lambda: {
+        "counties": [report("2025-26"), report("2026-27"), report("2027-28", "first-6-months")],
+        "national": [report("2027-28", "first-9-months"), report("2025-26")],
+    })
+    monkeypatch.setattr(fiscal_records, "fiscal_years", lambda: {"years": [{"path": "2026-27"}, {"path": "2027-28"}]})
+    monkeypatch.setattr(audit_accounts, "county_years", lambda: [{"year": "2024/25"}, {"year": "2025/26"}])
+    monkeypatch.setattr(audit_accounts, "national_years", lambda: ["2024/25"])
+    assert _get(client, "/periods")["years"] == {
+        "county_spending": "2026-27", "national_spending": "2025-26", "plan": "2027-28",
+        "county_audit": "2025/26", "national_audit": "2024/25",
+    }
+
+
+@pytest.mark.parametrize("part,status", [("first-6-months", 404), ("first-9-months", 404), ("first-5-months", 422)])
+def test_a_part_we_know_but_dont_hold_is_not_found(client, part, status):
+    for path in ("/counties", "/counties/nairobi", "/national"):
+        assert client.get(f"{BASE}{path}?year=2026-27&part={part}").status_code == status

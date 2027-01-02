@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { useYears } from '@/components/YearsProvider';
 import { ConstitutionLine } from '@/components/budget/ConstitutionLine';
 import { ShareButton } from '@/components/budget/ShareButton';
 import { DidNotLoad, Gaps, Loading, LoadingFigure, Page, PageHeader } from '@/components/kit';
@@ -39,7 +40,7 @@ export default function DebtPageClient() {
   // Never more than five questions at once.
   const enabled = [overview, lenders, payments, bonds, history].every(answer => !answer.isLoading);
   const loans = useQuery({ ...debtPageQueries.loans(), enabled });
-  const unpaid = useQuery({ ...debtPageQueries.unpaid(), enabled });
+  const unpaid = useQuery({ ...debtPageQueries.unpaid(useYears()), enabled });
 
   const address = useSearchParams();
   const lender = readLenderQuery(address?.getAll('lender') ?? []);

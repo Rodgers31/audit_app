@@ -1,5 +1,6 @@
-import { AUDIT_YEAR, FIRST_AUDIT_YEAR, countyIdOf } from '@/lib/counties/figures';
+import { countyIdOf } from '@/lib/counties/figures';
 import type { FindingLevel } from '@/lib/api/auditRecords';
+import { auditYears } from '@/lib/years';
 
 export const TABS = ['overview', 'money', 'auditor', 'scores'] as const;
 export type CountyTab = typeof TABS[number];
@@ -7,14 +8,9 @@ export type CountyTab = typeof TABS[number];
 /** The page had five tabs. Links that were shared before still open the right one. */
 const OLD_TABS: Record<string, CountyTab> = { budget: 'money', audit: 'auditor', accountability: 'scores' };
 
-const first = Number(FIRST_AUDIT_YEAR.slice(0, 4));
-/** 2020/21 to 2024/25 */
-export const AUDIT_YEARS: readonly string[] = Array.from({ length: Number(AUDIT_YEAR.slice(0, 4)) - first + 1 }, (_, i) =>
-  `${first + i}/${String(first + i + 1).slice(2)}`);
-
 export interface CountyView {
   tab: CountyTab;
-  /** One audit, or all five */
+  /** One audit, or all of them */
   year: string;
   level: FindingLevel | 'all';
   office: 'whole' | 'executive' | 'assembly';
@@ -33,11 +29,11 @@ export function tabFrom(value: string | null | undefined): CountyTab {
   return among(value ?? null, TABS, 'overview');
 }
 
-export function viewFrom(asked: Asked, id: string): CountyView {
+export function viewFrom(asked: Asked, id: string, newest: string): CountyView {
   const beside = countyIdOf(asked.get('with') ?? '');
   return {
     tab: tabFrom(asked.get('tab')),
-    year: among(asked.get('year')?.replace('-', '/') ?? null, ['all', ...AUDIT_YEARS], AUDIT_YEAR),
+    year: among(asked.get('year')?.replace('-', '/') ?? null, ['all', ...auditYears(newest)], newest),
     level: among(asked.get('level'), ['all', 'serious', 'warning', 'note'], 'all'),
     office: among(asked.get('office'), ['whole', 'executive', 'assembly'], 'whole'),
     finding: asked.get('finding'),
@@ -45,11 +41,11 @@ export function viewFrom(asked: Asked, id: string): CountyView {
   };
 }
 
-/** The address of a tab, or of a list of findings. What is as it starts is left out. */
-export function viewQuery({ tab, year, level, office, finding, beside }: Partial<CountyView>): string {
+/** The address of a tab, or of a list of findings. What is as it starts is left out, so a year needs the newest beside it. */
+export function viewQuery({ tab, year, level, office, finding, beside }: Partial<CountyView>, newest?: string): string {
   const query = new URLSearchParams();
   if (tab && tab !== 'overview') query.set('tab', tab);
-  if (year && year !== AUDIT_YEAR) query.set('year', year.replace('/', '-'));
+  if (year && year !== newest) query.set('year', year.replace('/', '-'));
   if (level && level !== 'all') query.set('level', level);
   if (office && office !== 'whole') query.set('office', office);
   if (finding) query.set('finding', finding);

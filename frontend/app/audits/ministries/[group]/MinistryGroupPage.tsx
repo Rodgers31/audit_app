@@ -8,7 +8,7 @@ import {
 } from '@/components/kit';
 import { mendHeading, oldProblems, sameIssue } from '@/data/pages/issues';
 import { MINISTRY_GROUPS, ministryGroup, namesOffice, officeName, officeOf, officeWithin } from '@/data/pages/ministries';
-import { GROWING_DEBTS, PROJECT_FACTS } from '@/data/pages/ministryFacts';
+import { FACTS_YEAR, GROWING_DEBTS, PROJECT_FACTS } from '@/data/pages/ministryFacts';
 import type { AuditAccount, AuditFinding, MinistryGroup } from '@/lib/api/auditRecords';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { Lang } from '@/lib/i18n/messages';
@@ -87,7 +87,7 @@ function NotFixed({ group, account, findings, onFinding }: {
   const [all, setAll] = useState(false);
   const held = group.not_yet_fixed.find(item => item.account === account.id);
   if (!held) return null;
-  const lines = oldProblems(account.id, held.issues, lang);
+  const lines = oldProblems(account.id, held.issues, lang, group.year);
   const count = held.count ?? (lines.length || null);
   const shown = all || lines.length <= 12 ? lines : lines.slice(0, 10);
   const owner = group.offices.some(({ id }) => id === account.id) ? whose(officeName(account, lang), lang) : word('thisAccount');
@@ -124,7 +124,8 @@ function Accounts({ group, accounts, title, line, onPick, chosen, first = firstR
     <Box title={title} line={line}>
       <ul className={styles.accounts}>
         {shown.map(account => {
-          const fact = PROJECT_FACTS[account.id];
+          // What it says is about one year's audit. Its name is the same every year.
+          const fact = group.year === FACTS_YEAR ? PROJECT_FACTS[account.id] : undefined;
           const most = account.largest_finding;
           const page = fact?.page ?? most?.report.page ?? account.chapter_page;
           const total = account.counts?.total;

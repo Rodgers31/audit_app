@@ -17,14 +17,20 @@ const source = object({
   published_on: orNull(text), as_of: orNull(text), sha256: orNull(text),
 });
 
+/** Part of a year, by its name in the address and in the answer. */
+const PARTS = ['first-3-months', 'first-6-months', 'first-9-months'] as const;
+export type YearPart = typeof PARTS[number];
+
 const PERIOD = {
-  year: text, part: orNull(oneOf('first-3-months')), label: text, covers_from: text, covers_to: text, is_full_year: yesNo,
+  year: text, part: orNull(oneOf(...PARTS)), label: text, covers_from: text, covers_to: text, is_full_year: yesNo,
 };
 const period = object(PERIOD);
 const reportPeriod = object({ ...PERIOD, published_on: text, title: text, url: text });
 
 const periods = object({
   counties: listOf(reportPeriod), national: listOf(reportPeriod), default_county_year: text,
+  /** The years our pages show first. Read with `yearsFrom`: an older server doesn't send them. */
+  years: (value: unknown) => value,
   earlier_national_totals: listOf(object({ year: text, amount_kes: number, stage: orNull(text), stage_absent_reason: reason, source })),
 });
 
@@ -145,8 +151,8 @@ export type MinistryBudgetGroup = NationalBudget['groups'][number];
 export interface BudgetYear {
   /** `2025-26`, or `2025/26` */
   year: string;
-  /** Three months are never sent as a year: 2026/27 needs this. Print `period.label` beside the figures. */
-  part?: 'first-3-months';
+  /** Part of a year is never sent as a year, so a year that isn't over needs this. Print `period.label` beside the figures. */
+  part?: YearPart;
 }
 const asked = ({ year, part }: BudgetYear) => ({ year: yearInAddress(year), part });
 

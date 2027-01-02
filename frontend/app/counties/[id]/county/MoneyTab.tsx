@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { Box, Button, DashedNote, Gaps, Key, NotPublished, SmallNotes, SourceLine, TapedNote, TillSlip, TornNote, type NotePiece } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
 import { InAndOutGrid, MoneyParts, type MoneyPart } from '@/components/county/MoneyParts';
@@ -227,7 +228,7 @@ function Ages({ money, alone }: { money: CountyBudget; alone: boolean }) {
 
 export default function MoneyTab({ id, name }: TabProps) {
   const say = useCountySay();
-  const budget = useQuery(countyQueries.budget(id));
+  const budget = useQuery(countyQueries.budget(id, useYears()));
   const wait = waiting([budget], say('money'), say('loading', { county: name }));
   if (wait) return wait;
   const money = budget.data!;

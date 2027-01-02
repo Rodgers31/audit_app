@@ -7,7 +7,8 @@
  */
 import type { Metadata } from 'next';
 import { HydrationBoundary } from '@tanstack/react-query';
-import { countySnapshot } from '@/lib/counties/snapshot';
+import { YearsProvider } from '@/components/YearsProvider';
+import { countySnapshot, inNewestYears } from '@/lib/counties/snapshot';
 import CountiesPageClient from './CountiesPageClient';
 import { FIRST_PAIR, firstQueries, quoteQueries } from './countiesQueries';
 
@@ -22,8 +23,9 @@ export const metadata: Metadata = {
   twitter: { title, description },
 };
 
-const readSnapshot = countySnapshot(firstQueries, client => quoteQueries(client, FIRST_PAIR));
+const readSnapshot = countySnapshot(firstQueries, (client, years) => quoteQueries(client, years, FIRST_PAIR));
 
 export default async function CountiesPage() {
-  return <HydrationBoundary state={await readSnapshot()}><CountiesPageClient /></HydrationBoundary>;
+  const { years, figures } = await inNewestYears(readSnapshot);
+  return <HydrationBoundary state={figures}><YearsProvider years={years}><CountiesPageClient /></YearsProvider></HydrationBoundary>;
 }

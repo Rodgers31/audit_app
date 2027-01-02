@@ -6,7 +6,7 @@
  * so each answer is cut down here before it goes into the page.
  */
 import { getCountyVerdicts, getDailyWords, getFindingCounts, getFindings, type AuditFinding, type AuditVerdict } from '@/lib/api/auditRecords';
-import { getCountiesBudget } from '@/lib/api/budgetRecords';
+import { getBudgetPeriods, getCountiesBudget } from '@/lib/api/budgetRecords';
 import { getDebtHistory, getDebtLenders, getDebtOverview, getDebtPayments } from '@/lib/api/debtRecords';
 import { getFiscalYear } from '@/lib/api/fiscalYears';
 import { readRecord } from '@/lib/api/records';
@@ -14,11 +14,10 @@ import { listOf, maybe, object, oneOf, orNull, text } from '@/lib/api/shape';
 import { normalizeCountyName } from '@/lib/counties/regions';
 import { debtRecordQueries } from '@/lib/react-query/useDebtRecords';
 import { fiscalYearQueries } from '@/lib/react-query/useFiscalYears';
+import { budgetRecordQueries } from '@/lib/react-query/useBudgetRecords';
+import type { Years } from '@/lib/years';
 import { recordQuery } from '@/lib/react-query/recordsQuery';
 
-/** The plan for the year we are in, and the newest full year of county figures. */
-export const PLAN_YEAR = '2026-27';
-export const COUNTY_YEAR = '2025-26';
 /** The county the page opens on, as drawn. */
 export const FIRST_COUNTY = 'nairobi';
 
@@ -47,8 +46,8 @@ export interface HomeCounty {
   people: number; counted: number;
 }
 
-export async function readCountyBudgets(signal?: AbortSignal) {
-  const answer = await getCountiesBudget({ year: COUNTY_YEAR }, signal);
+export async function readCountyBudgets(year: string, signal?: AbortSignal) {
+  const answer = await getCountiesBudget({ year }, signal);
   const { spending, unpaid_bills: bills } = answer.all_counties;
   return {
     year: answer.period.label, until: answer.period.covers_to,
@@ -137,8 +136,11 @@ export const homeQueries = {
   lenders: () => recordQuery(debtRecordQueries.lenders().queryKey, signal => five(() => getDebtLenders(signal))),
   payments: () => recordQuery(debtRecordQueries.payments().queryKey, signal => five(() => getDebtPayments(signal))),
   history: () => recordQuery(debtRecordQueries.history().queryKey, signal => five(() => getDebtHistory(signal))),
-  plan: () => recordQuery(fiscalYearQueries.year(PLAN_YEAR).queryKey, signal => five(() => getFiscalYear(PLAN_YEAR, signal))),
-  budgets: () => recordQuery(['budget', 'home', 'counties', COUNTY_YEAR], signal => five(() => readCountyBudgets(signal))),
+  /** Which years to ask for. Only the server reads these. */
+  periods: () => recordQuery(budgetRecordQueries.periods().queryKey, signal => five(() => getBudgetPeriods(signal))),
+  /** The newest plan, and the newest full year of the counties' money. */
+  plan: ({ plan }: Years) => recordQuery(fiscalYearQueries.year(plan).queryKey, signal => five(() => getFiscalYear(plan, signal))),
+  budgets: ({ county_spending }: Years) => recordQuery(['budget', 'home', 'counties', county_spending], signal => five(() => readCountyBudgets(county_spending, signal))),
   verdicts: () => recordQuery(['audits', 'home', 'verdicts'], signal => five(() => readVerdicts(signal))),
   counts: () => recordQuery(['audits', 'home', 'counts'], signal => five(() => readCounts(signal))),
   moneyLetters: () => recordQuery(['counties', 'home', 'money-letters'], signal => five(() => readMoneyLetters(signal))),

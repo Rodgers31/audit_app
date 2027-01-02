@@ -3,6 +3,7 @@
  * against the 2024/25 national report. `quote` is the auditor's own words and
  * `page` is the PDF page. The rest of each page comes from the server.
  */
+export const FACTS_YEAR = '2024/25';
 
 /**
  * Old problems a finding this year raises again, matched by reading both: the

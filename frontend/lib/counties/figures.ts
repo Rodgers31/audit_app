@@ -12,12 +12,6 @@ import type { Lang } from '@/lib/i18n/messages';
 import { COUNTY_LINKS } from './lookup';
 import { getCountyRegion, normalizeCountyName, type CountyRegion } from './regions';
 
-/** The newest full year in the Controller of Budget's reports. */
-export const SPENDING_YEAR = '2025-26';
-/** The newest audits. The money year above has none yet. */
-export const AUDIT_YEAR = '2024/25';
-export const FIRST_AUDIT_YEAR = '2020/21';
-
 /** Over this share of a year's budget, unpaid bills get no points in our own score. */
 export const HEAVY_BILLS = 25;
 
@@ -33,7 +27,7 @@ export interface CountyFigures {
   /** Every year we hold */
   findings: LevelCounts | null;
   /** The newest audit */
-  newest: LevelCounts | null;
+  newest: ({ year: string } & LevelCounts) | null;
   years: readonly ({ year: string } & LevelCounts)[];
 }
 
@@ -56,19 +50,19 @@ export function countyHref(id: string, query = '') {
 
 export const compareHref = (ids: readonly string[]) => `/counties/compare?ids=${ids.join(',')}`;
 
-export function countyFigures(budget?: CountiesBudget, verdicts?: CountyVerdicts, counts?: FindingCounts): CountyFigures[] {
+export function countyFigures(budget: CountiesBudget | undefined, verdicts: CountyVerdicts | undefined, counts: FindingCounts | undefined, auditYear: string): CountyFigures[] {
   const money = new Map(budget?.counties.map(row => [row.id, row]));
   const said = new Map(verdicts?.places.map(place => [place.key, place]));
   const found = new Map(counts?.places.map(place => [place.key, place]));
   return COUNTY_SHAPES.map(({ id, name }) => {
-    const newest = said.get(id)?.verdicts.find(item => item.year === AUDIT_YEAR);
+    const newest = said.get(id)?.verdicts.find(item => item.year === auditYear);
     const place = found.get(id);
     return {
       id, name: money.get(id)?.name ?? name, href: countyHref(id), region: getCountyRegion(name),
       money: money.get(id) ?? null,
       verdict: newest?.verdict ? { is: newest.verdict, year: newest.year, report: newest.report } : null,
       findings: place?.counts ?? null,
-      newest: place?.years.find(year => year.year === AUDIT_YEAR) ?? null,
+      newest: place?.years.find(year => year.year === auditYear) ?? null,
       years: place ? [...place.years].sort((a, b) => a.year.localeCompare(b.year)) : [],
     };
   });
@@ -184,7 +178,7 @@ export function moreThanTheRest(rows: readonly CountyFigures[]): CountyFigures |
 export function quoteAsked(row: Pick<CountyFigures, 'id' | 'newest'>): FindingsAsked | null {
   if (!row.newest) return null;
   const level = (['serious', 'warning', 'note'] as const satisfies readonly FindingLevel[]).find(which => row.newest![which] > 0);
-  return level ? { scope: 'county', county: row.id, year: AUDIT_YEAR, level, sort: 'amount', limit: 5 } : null;
+  return level ? { scope: 'county', county: row.id, year: row.newest.year, level, sort: 'amount', limit: 5 } : null;
 }
 
 /** Long passages are hard to read in half a phone's width, so the biggest amount with a short quote comes first. */
