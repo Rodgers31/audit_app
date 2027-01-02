@@ -124,3 +124,22 @@ def site(engine, monkeypatch, files=ALL_FILES):
     return SimpleNamespace(app=app, client=client, engine=engine, ask=ask, add=add, look=look, press=press, rows=rows, change=change,
                            history=history, public=public, website=website, started=started, release=release,
                            monkeypatch=monkeypatch, new_reports=new_reports)
+
+
+def every_address():
+    """Every address of the public budget pages, for every year and part a file of ours has, and one nobody has."""
+    counties = sorted(budget_records.load("county_2025_26")["tables"]["budget"]["rows"])
+    asked = ["/periods"]
+    for year in ("2023-24", "2024-25", "2025-26", "2026-27"):
+        for part in ("", "&part=first-3-months"):
+            when = f"?year={year}{part}"
+            asked += [f"/counties{when}", f"/national{when}", *(f"/counties/{slug}{when}" for slug in (*counties, "atlantis"))]
+    return asked
+
+
+def every_answer(server):
+    return {path: server.public(path) for path in every_address()}
+
+
+def those_that_differ(one, other):
+    return [path for path in one if one[path] != other[path]]

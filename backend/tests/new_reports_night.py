@@ -15,6 +15,7 @@ SLUGS = {
     ("county", "2024/25", None): "county-governments-budget-implementation-review-report-for-the-fy-2024-25",
     ("county", "2026/27", "first-3-months"): "county-governments-budget-implementation-review-report-first-quarter-of-fy-2026-27",
     ("county", "2026/27", "first-6-months"): "county-governments-budget-implementation-review-report-first-half-of-fy-2026-27",
+    ("county", "2023/24", None): "county-governments-budget-implementation-review-report-for-the-fy-2023-24",
     ("county", "2025/26", "first-9-months"): "county-governments-budget-implementation-review-report-first-nine-months-of-fy-2025-26",
     ("national", "2025/26", None): "national-government-budget-implementation-review-report-fy-2025-2026",
     ("national", "2024/25", None): "national-government-budget-implementation-review-report-fy-2024-2025",
@@ -46,8 +47,8 @@ class Their:
         self.read = []
         self.store = {}
 
-    def has(self, months, number, body, reading, name=None):
-        url = address(months, number)
+    def has(self, months, number, body, reading, name=None, url=None):
+        url = url or address(months, number)
         self.links[months[0]].append(url)
         self.files[url], self.names[url] = body, name or f"report-{number}.pdf"
         self.readings[body] = reading

@@ -203,6 +203,24 @@ def test_a_table_in_shillings_is_read_as_shillings(name, monkeypatch):
     assert found.body["tables"][name]["printed_total"] == was["tables"][name]["printed_total"]
 
 
+def test_a_table_that_counts_its_rows_is_read_without_the_count(monkeypatch):
+    """The stopped projects of nine months of 2025/26 had a number before each county."""
+    was = record(COUNTY)
+    paper = printed.county(was)
+    for page in was["tables"]["stalled"]["pages"]:
+        paper.cells[page] = [(at, [["S/No.", *rows[0]], *([str(i), *row] for i, row in enumerate(rows[1:], 1))]) for at, rows in paper.cells[page]]
+    found = printed.read(paper, was, monkeypatch)
+    assert found.body["tables"]["stalled"]["printed_total"] == was["tables"]["stalled"]["printed_total"]
+
+
+@pytest.mark.parametrize("says,month", [("AUGUST, 2026", "2026-08"), ("November 2026", "2026-11"), ("", None)])
+def test_the_month_is_the_one_on_the_cover(says, month, monkeypatch):
+    was = record(COUNTY)
+    paper = printed.county(was)
+    paper.say(1, says)
+    assert printed.read(paper, was, monkeypatch).body["printed_month"] == month
+
+
 # ── Blanks ───────────────────────────────────────────────────────────────────
 
 def test_a_group_with_nothing_in_it_is_left_out_and_never_0(monkeypatch):
@@ -251,6 +269,16 @@ def test_income_lines_that_cant_be_read_are_left_out_and_said(monkeypatch):
     found = printed.read(printed.county(was), was, monkeypatch, streams=no_lines)
     assert found.body is not None and "income_streams" not in found.body
     assert found.checks[1]["detail"]["not_read"] == ["income_streams"]
+
+
+def test_an_annex_that_cant_be_read_is_left_out_and_said(monkeypatch):
+    was = record(COUNTY)
+    paper = printed.county(was)
+    paper.say(880, "Annex I: Revenue Performance")
+    paper.table(880, [["", "a", "b", "p= i"], ["Atlantis", *["1"] * 16]])
+    found = printed.read(paper, was, monkeypatch)
+    assert found.body is not None and "money_in" not in found.body["tables"]
+    assert found.checks[1]["detail"]["not_read"] == ["money_in"]
 
 
 def test_part_of_a_year_has_no_money_scores(monkeypatch):
@@ -378,8 +406,21 @@ def test_a_promise_under_another_group_isnt_the_same_promise(monkeypatch):
         other = next(s for s in new["sectors"] if s["id"] != sector["id"] and s["promises"]
                      and abs(s["promises"][0]["page"] - promise["page"]) > 30)
         other["promises"].append({**promise, "page": other["promises"][0]["page"]})
+    everywhere = []
+    told = reader._told
+    monkeypatch.setattr(reader, "_told", lambda promise, *more: everywhere.append(promise["label"]) or told(promise, *more))
     stays, shown = promises_after(monkeypatch, change)
-    assert stays is False and shown is None
+    assert stays is False and shown is None and len(everywhere) == len(set(everywhere)), "nor is it shown under the other group"
+
+
+@pytest.mark.parametrize("printed_as,at_one_moment,part,delivered", [
+    ("-", False, "", "gone"), ("-", False, "first-3-months", None), ("0", False, "", 0), ("0", True, "", "gone"), ("5", True, "", 5)])
+def test_a_dash_or_a_0_nobody_can_vouch_for_isnt_shown(printed_as, at_one_moment, part, delivered):
+    """For three months a dash says nothing was reported. For a whole year it can mean anything."""
+    promise = {"label": "Made up", "unit": "", "at_one_moment": at_one_moment}
+    row = reader._told(promise, "Made up", "10", printed_as, 7, part)
+    assert (row["delivered"] if row else "gone") == delivered
+    assert row is None or (row["delivered_absent_reason"] is None) == (delivered is not None)
 
 
 def test_a_promise_printed_twice_with_other_figures_isnt_shown(monkeypatch):
@@ -410,6 +451,14 @@ def test_a_file_that_is_no_report_says_so_and_nothing_of_the_error(tmp_path, cap
     found = reader.read_report(broken, kind="county", year="2025/26", part="")
     assert found.body is None and [(c["code"], c["detail"]) for c in found.checks] == [("can_be_read", {"problem": "not_a_report"})]
     assert "secret-name" not in caplog.text
+
+
+def test_an_error_of_ours_is_logged_without_its_words(monkeypatch, caplog):
+    def broken(_path):
+        raise RuntimeError("postgresql://someone:secret@host")
+    monkeypatch.setattr(reader, "Report", broken)
+    found = reader.read_report(printed.Path("made-up.pdf"), kind="county", year="2025/26", part="")
+    assert found.checks[-1]["detail"] == {"problem": "not_a_report"} and "RuntimeError" in caplog.text and "secret" not in caplog.text
 
 
 # ── The money a county really received ───────────────────────────────────────

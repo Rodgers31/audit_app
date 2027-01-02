@@ -41,7 +41,6 @@ REASONS = {
     "no_such_figure": "This report has no such figure.",
     "page_not_there": "The report has no such page.",
     "words_first": "Write the note, and give the page of the report it comes from.",
-    "already_on_site": "Readers see this report already.",
     "nothing_to_read": "We read all of this report already.",
     "file_not_here": "That file isn’t here. Add it first.",
 }
@@ -100,11 +99,11 @@ def _change(db: Session, report_id: str, **values: Any) -> None:
 def _locked(db: Session, kind: str) -> List[dict]:
     """Every row of this kind, held until the save ends. Another press waits here, and then sees what this one did.
 
-    An empty kind has no row to hold, so the lock is on the kind itself.
+    The lock is on the kind itself, because an empty one has no row to hold. Everything that changes a row comes through here.
     """
     if db.get_bind().dialect.name == "postgresql":
         db.execute(text("SELECT pg_advisory_xact_lock(hashtext('auditgava_new_reports'), hashtext(:kind))"), {"kind": kind})
-    found = db.execute(select(reports).where(reports.c.kind == kind).with_for_update().execution_options(populate_existing=True))
+    found = db.execute(select(reports).where(reports.c.kind == kind))
     return [row_of(row) for row in found]
 
 

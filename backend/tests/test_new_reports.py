@@ -103,6 +103,14 @@ def test_an_added_report_is_listed_until_it_is_read(server):
     assert found["added"] == [] and found["count"] == 1
 
 
+def test_a_file_a_fix_waits_for_is_never_offered_for_reading(server, monkeypatch):
+    from services import handed_in_reports
+
+    added_file(server)
+    monkeypatch.setattr(handed_in_reports, "wanted", lambda sha: object())
+    assert server.ask("GET").json()["added"] == []
+
+
 def test_the_one_count_is_the_lists_and_leaves_out_what_was_put_back(server):
     from sqlalchemy.orm import Session
 

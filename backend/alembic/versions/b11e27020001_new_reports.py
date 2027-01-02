@@ -26,7 +26,7 @@ def create_tables():
         sa.Column("sha256", sa.String(64)),
         sa.Column("bytes", sa.BigInteger()),
         sa.Column("reader", sa.String(16)),
-        sa.Column("body", postgresql.JSONB(none_as_null=True)),
+        sa.Column("body", sa.JSON(none_as_null=True)),
         sa.Column("checks", postgresql.JSONB(none_as_null=True)),
         sa.Column("notes", postgresql.JSONB(none_as_null=True)),
         sa.Column("confirmed", postgresql.JSONB(none_as_null=True)),

@@ -222,7 +222,6 @@ def whats_new(db: Session, kind: str, found: Iterable[Listed], served_as) -> Lis
         if row["state"] != "out":
             held.setdefault(_months(row), []).append(row)
     newest = max(budget_records.covers({"year": year, "part": part}) for year, part in held)
-    last_full_year = max(budget_records.covers(report) for report in see if report["part"] is None)
     best: Dict[tuple, Listed] = {}
     for one in found:
         if one.months not in best or one.number > best[one.months].number:
@@ -235,8 +234,8 @@ def whats_new(db: Session, kind: str, found: Iterable[Listed], served_as) -> Lis
             if one.covers > newest and not any(other.report.year == one.report.year for other in new):
                 new.append(one)
             continue
-        if one.covers < last_full_year:
-            continue
+        if any(report["year"] == one.report.year and budget_records.covers(report) > one.covers for report in see):
+            continue  # readers see a later part of that year, so this one would show on no page
         address, before = one.report.address, known.get(one.report.address)
         if before is None and any(row["added_by_owner"] and row["theirs_seen_at"] is None for row in mine):
             new.append(one)  # is theirs the same as the one the owner added? Only the file tells

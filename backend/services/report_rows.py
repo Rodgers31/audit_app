@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Column, DateTime, Index, Integer, String, Table, Text, select, text,
+    JSON, BigInteger, Boolean, CheckConstraint, Column, DateTime, Index, Integer, String, Table, Text, select, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
@@ -37,7 +37,7 @@ reports = Table(
     Column("sha256", String(64)),
     Column("bytes", BigInteger),
     Column("reader", String(16)),                     # a fingerprint of the code that read it
-    Column("body", JSONB(none_as_null=True)),
+    Column("body", JSON(none_as_null=True)),          # as written: JSONB would change the order readers get
     Column("checks", JSONB(none_as_null=True)),
     Column("notes", JSONB(none_as_null=True)),        # the owner's, beside one figure each
     Column("confirmed", JSONB(none_as_null=True)),    # the owner's word on what stands in one sentence only

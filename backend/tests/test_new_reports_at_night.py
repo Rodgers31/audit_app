@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from seeding import handed_in, new_reports as night
 from seeding.http_client import PdfDownloadError
+from services import budget_records as records
 from services.handed_in_reports import report_at
 from services.report_rows import looks
 from tests.new_reports_night import NOT_READ, address, as_read, their_site
@@ -38,8 +39,8 @@ def server(whole, monkeypatch):
 def their(whole, server, monkeypatch, tmp_path):
     """Their lists hold the two reports readers see."""
     made = their_site(whole, monkeypatch, tmp_path)
-    made.has(LAST, 16000, b"%PDF- last year %%EOF", as_read("county_2024_25"))
-    made.has(NATION_LAST, 16001, b"%PDF- last year, the nation %%EOF", as_read("national_2024_25"))
+    for months, key in ((LAST, "county_2024_25"), (NATION_LAST, "national_2024_25")):
+        made.has(months, 0, f"%PDF- {key} %%EOF".encode(), as_read(key), url=records.load(key)["url"])
     return made
 
 
@@ -79,13 +80,11 @@ def test_a_new_report_waits_for_the_owner_and_readers_see_nothing(server, their)
 
 
 def test_its_record_has_every_part_a_file_of_a_release_has(server, their):
-    from services import budget_records
-
     their.has(YEAR, 16482, PDF, as_read("county_2025_26"))
     their.has(NATION, 16483, b"%PDF- nation %%EOF", as_read("national_2025_26"))
     night.look_and_read()
     for row in server.rows().values():
-        file = budget_records.load(f"{row['kind']}_2025_26")
+        file = records.load(f"{row['kind']}_2025_26")
         assert set(file) <= set(row["body"])
         for name in ("schema", "key", "publisher", "money_unit", "level", "year", "part", "covers_from", "covers_to"):
             assert row["body"][name] == file[name], name
@@ -98,6 +97,12 @@ def test_the_same_report_is_downloaded_and_read_once(server, their):
     for _ in range(2):
         assert night.look_and_read()["read"] == []
     assert their.downloads() == [url] and len(their.read) == 1 and server.rows() == first
+
+
+def test_a_year_older_than_any_we_have_is_left_alone(server, their):
+    their.has(("county", "2023/24", None), 17100, b"%PDF- old %%EOF", as_read("county_2024_25"))
+    night.look_and_read()
+    assert their.downloads() == [] and server.rows() == {}
 
 
 def test_an_older_report_and_an_earlier_part_are_left_alone(server, their):
@@ -142,6 +147,33 @@ def test_a_corrected_file_at_the_same_address_is_new(server, their):
     night.look_and_read()
     [row] = server.rows().values()
     assert row["sha256"] == sha(b"%PDF- again %%EOF") and len(their.downloads()) == 2
+
+
+def test_a_corrected_file_of_a_report_a_release_carries_is_new_too(server, their):
+    """Also of an older year. The first night only learns what their site calls the file we have."""
+    their.has(YEAR, 16482, PDF, as_read("county_2025_26"))
+    for _ in range(2):
+        night.look_and_read()
+    assert states(server) == [("2025/26", "", "ready")]
+    held = records.load("county_2024_25")["url"]
+    their.files[held], their.names[held] = b"%PDF- last year again %%EOF", "final-2.pdf"
+    their.readings[their.files[held]] = as_read("county_2024_25")
+    night.look_and_read()
+    assert states(server) == [("2024/25", "", "ready"), ("2025/26", "", "ready")]
+
+
+def test_a_corrected_part_is_left_alone_once_readers_see_a_later_part(server, their):
+    nine = ("county", "2025/26", "first-9-months")
+    their.has(nine, 16378, b"%PDF- nine %%EOF", as_read("county_2025_26"))
+    night.look_and_read()
+    their.has(YEAR, 16482, PDF, as_read("county_2025_26"))
+    night.look_and_read()
+    [full] = [key for key, row in server.rows().items() if row["part"] == ""]
+    assert server.press("put-up", full).status_code == 200
+    their.has(nine, 16600, b"%PDF- nine again %%EOF", as_read("county_2025_26"))
+    before = len(their.downloads())
+    night.look_and_read()
+    assert len(their.downloads()) == before
 
 
 def test_a_correction_of_a_report_that_is_up_waits_beside_it(server, their):
@@ -256,6 +288,13 @@ def test_a_report_they_list_and_do_not_give_us_is_shown_as_out(server, their, er
     assert (after["id"], after["state"], after["seen_at"]) == (row["id"], "ready", row["seen_at"])
 
 
+def test_turned_away_at_one_report_we_ask_for_no_other(server, their):
+    their.files[their.has(YEAR, 16482, PDF, as_read("county_2025_26"))] = refused(403)
+    their.has(NATION, 16483, b"%PDF- nation %%EOF", as_read("national_2025_26"))
+    assert night.look_and_read()["came"] == {"county": "turned_away"}
+    assert not [url for _, url in their.asked if "national" in url]
+
+
 def test_one_report_that_breaks_our_reader_does_not_hold_up_the_other(server, their):
     their.has(YEAR, 16482, PDF, RuntimeError("our reader broke"))
     their.has(NATION, 16483, b"%PDF- nation %%EOF", as_read("national_2025_26"))
@@ -328,6 +367,16 @@ def test_when_theirs_differs_it_is_a_new_report_that_says_so(server, their, monk
     their.readings[their.files[url]] = other
     night.look_and_read()
     assert {row["sha256"] for row in server.rows().values()} == {sha(PDF), sha(b"%PDF- once more %%EOF")}
+
+
+def test_one_the_owner_added_and_we_could_not_read_waits_for_their_press(server, their, monkeypatch):
+    """Their site may never have had that file, so the night doesn't go looking for it."""
+    add_it(their, monkeypatch, PDF, NOT_READ)
+    monkeypatch.setattr(night, "reader", lambda: "another-reader")
+    night.look_and_read()
+    assert len(their.read) == 1 and their.downloads() == []
+    their.readings[PDF] = as_read("county_2025_26")
+    assert night.read_file(sha(PDF))["state"] == "ready"
 
 
 def test_the_owners_copy_takes_the_place_of_one_their_site_kept_from_us(server, their, monkeypatch):

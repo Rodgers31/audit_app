@@ -15,7 +15,7 @@ import database
 from seeding import admin_run, handed_in, source_plan
 from seeding.nightly_checks import Gap, check_new_reports_are_read as check
 from seeding.run_records import NEW_REPORTS, add_run, read_run, runs
-from services import admin_runs
+from services import admin_runs, budget_records as records
 from services.handed_in_reports import report_at
 from services.report_rows import looks, reports
 from tests.new_reports_night import NOT_READ, address, as_read, their_site
@@ -37,8 +37,8 @@ def server(whole, monkeypatch):  # noqa: F811
 @pytest.fixture
 def their(whole, server, monkeypatch, tmp_path):  # noqa: F811
     made = their_site(whole, monkeypatch, tmp_path)
-    made.has(LAST, 16000, b"%PDF- last year %%EOF", as_read("county_2024_25"))
-    made.has(NATION_LAST, 16001, b"%PDF- last year, the nation %%EOF", as_read("national_2024_25"))
+    for months, key in ((LAST, "county_2024_25"), (NATION_LAST, "national_2024_25")):
+        made.has(months, 0, f"%PDF- {key} %%EOF".encode(), as_read(key), url=records.load(key)["url"])
     return made
 
 
