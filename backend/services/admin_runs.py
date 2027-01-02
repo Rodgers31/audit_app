@@ -43,6 +43,7 @@ logger = logging.getLogger(__name__)
 KEY = "GITHUB_RUN_TOKEN"
 #: The part of the load that reads the source, by the name the workflow gives it.
 READING_JOB = "Seed Data Domains"
+NEW_REPORTS_JOB = "Read New Reports"
 #: GitHub shows a run by this name. A run whose answer got lost is found again by it. The workflow writes it.
 RUN_NAME = "Asked for on the admin page: "
 STARTS_WITHIN = timedelta(minutes=2)
@@ -311,7 +312,7 @@ def _jobs(github_run: int) -> list[dict]:
     return [job for job in jobs if isinstance(job, dict)]
 
 
-def _why_nothing_was_read(jobs: list[dict], conclusion: Any) -> str:
+def _why_nothing_was_read(jobs: list[dict], conclusion: Any, source: str) -> str:
     """GitHub ended it, and our load never said what it read."""
     for job in jobs:
         if job.get("conclusion") == "failure" and not job.get("steps") and type(job.get("id")) is int:
@@ -321,7 +322,7 @@ def _why_nothing_was_read(jobs: list[dict], conclusion: Any) -> str:
                 return "github_billing_lock"
     if conclusion == "cancelled":
         return "stopped_on_github"
-    reading = next((job for job in jobs if job.get("name") == READING_JOB), {})
+    reading = next((job for job in jobs if job.get("name") == (NEW_REPORTS_JOB if source == NEW_REPORTS else READING_JOB)), {})
     if reading.get("conclusion") in (None, "skipped") and any(job.get("conclusion") == "failure" for job in jobs):
         return "our_checks"
     return "github_no_start" if not any(job.get("steps") for job in jobs) else "not_read"
@@ -331,7 +332,7 @@ def _ended(db: Session, run: dict, found: dict, now: datetime) -> None:
     """GitHub is done with it. What the load wrote itself stands."""
     jobs = _jobs(found["id"])
     if run["state"] in ("asked", "started"):
-        code = _why_nothing_was_read(jobs, found.get("conclusion"))
+        code = _why_nothing_was_read(jobs, found.get("conclusion"), run["source"])
         if _give_up(db, run["id"], code, now):
             return
         change_run(db, run["id"], only_from=("started",), state="failed", finished_at=now, reason={"code": code})

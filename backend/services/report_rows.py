@@ -75,9 +75,10 @@ looks = Table(
     "admin_new_report_looks",
     metadata,
     Column("kind", String(8), primary_key=True),
-    Column("tried_at", DateTime(timezone=True), nullable=False),
+    Column("tried_at", DateTime(timezone=True), nullable=False),  # the last time it could be read, or the first try since
     Column("looked_at", DateTime(timezone=True)),     # the last time the list could be read
-    Column("came", String(16), nullable=False),       # "looked", "asked_human", "turned_away", "no_answer", "not_read"
+    Column("came", String(16), nullable=False),       # "looked", "asked_human", "turned_away", "no_answer", "not_read", "not_yet"
+    Column("known", JSONB, nullable=False),           # {address: {"as", "sha256"}}: which file their site gave us there
     CheckConstraint("kind IN ('county', 'national')", name="admin_new_report_looks_kind"),
 )
 TABLES = (reports, looks)

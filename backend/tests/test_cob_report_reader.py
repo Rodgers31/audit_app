@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from seeding import cob_report_reader as reader
+from seeding import cob_report_reader as reader, isolated_parser
 from services import budget_records as records
 from tests import printed_report as printed
 
@@ -449,3 +449,26 @@ def test_the_build_script_reads_with_this_reader():
         assert build.by_hand(key).repair is not None or key != "national_2026_27_first_3_months"
         if meta["level"] != "census":
             assert reader.dates_of(meta["year"], meta["part"] or "") == (meta["covers_from"], meta["covers_to"])
+
+
+# ── The sealed place PDFs are opened in ──────────────────────────────────────
+
+@pytest.mark.parametrize("key", ["county_2026_27_first_3_months", "national_2025_26"])
+def test_what_goes_in_and_comes_out_of_the_sealed_reader_is_the_same(monkeypatch, tmp_path, key):
+    """On GitHub a PDF is opened away from every login. Here the same messages go through, without the container."""
+    record = records.load(key)
+    paper = (printed.county if record["level"] == "county" else printed.national)(record)
+    straight = printed.read(paper, record, monkeypatch)
+    assert "seeding.cob_report_reader" in isolated_parser._ALLOWED_MODULES
+    root, file = tmp_path / "root", tmp_path / "report.pdf"
+    root.mkdir()
+    file.write_bytes(b"%PDF- made up %%EOF")
+    monkeypatch.setenv("SEED_PARSER_ROOT", str(root))
+    asked = []
+
+    def worker(_root, request, timeout):
+        asked.append(timeout)
+        return isolated_parser.worker_main(request)
+    monkeypatch.setattr(isolated_parser, "_worker", worker)
+    sealed = reader.read_report(file, kind=record["level"], year=record["year"], part=record["part"] or "", before=None)
+    assert sealed == straight and sealed.body is not None and asked == [reader.MOST_SECONDS]

@@ -25,7 +25,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-from seeding.cob_report_reader import _AGES, _BILLS, ByHand, dates_of, read_report  # noqa: E402
+from seeding.cob_report_reader import _AGES, _BILLS, ONLY_BEFORE_IT_GOES_UP, ByHand, dates_of, read_report  # noqa: E402
 from seeding.cob_report_tables import COUNTY_SLUGS, ReportTableError, county_slug  # noqa: E402
 
 OUTPUT = BACKEND / "data" / "reference" / "controller_of_budget"
@@ -442,13 +442,12 @@ def by_hand(key: str) -> ByHand:
 
 
 def read(path: Path, key: str) -> dict:
-    """What the reader makes of it, in the shape of the file. A file has no count of pages and no list of promises kept."""
+    """What the reader makes of it, in the shape of the file."""
     meta = REPORTS[key]
     reading = read_report(path, kind=meta["level"], year=meta["year"], part=meta["part"] or "", by_hand=by_hand(key))
     if reading.body is None:
         raise SystemExit(f"{path.name}: {reading.checks[-1]}")
-    body = {name: part for name, part in reading.body.items() if name not in ("page_count", "promises_kept")}
-    return body
+    return {name: part for name, part in reading.body.items() if name not in ONLY_BEFORE_IT_GOES_UP}
 
 
 def build(folder: Path, keys: Optional[List[str]] = None) -> None:

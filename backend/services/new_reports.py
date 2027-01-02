@@ -217,10 +217,6 @@ def _reading(db: Session, sha256: Optional[str]) -> Optional[dict]:
     return {"run": run["id"], "state": run["state"], "asked_at": _iso(run["asked_at"]), "why": admin_runs.describe(db, run)["reason"]}
 
 
-def _is_going(reading: Optional[dict]) -> bool:
-    return reading is not None and reading["state"] in ("asked", "started")
-
-
 def added(db: Session) -> List[dict]:
     """What the owner added and we haven't read yet: it is being read, or that didn't work, or nobody asked."""
     from services import handed_in_reports as handed_in
@@ -370,7 +366,7 @@ def overview(db: Session) -> dict:
     try:
         with db.begin_nested():
             rows = _all(db, reports.c.state.in_(("out", "ready", "unreadable")), whole=True)
-            looked = {row.kind: row for row in db.execute(select(looks))}
+            looked = {row.kind: row for row in db.execute(select(looks).where(looks.c.came != "not_yet"))}
     except Exception as error:
         logger.warning("The new reports could not be read: %s", type(error).__name__)
         see = {kind: budget_records.reports(kind) for kind in budget_records.LEVELS}

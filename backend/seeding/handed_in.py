@@ -213,18 +213,23 @@ class Taken:
         return run
 
 
-def take(source: str, sha256: str) -> Taken:
-    """The file for this source, if it is here, is still the one the owner saw, and this source can read it."""
+def get(sha256: str) -> tuple[Report, bytes]:
+    """The file, if it is here, was lent to this run and is still the one the owner saw."""
     from database import SessionLocal
 
     with SessionLocal() as db:
         file = here(db, sha256)
     if file is None or not file["read_link"]:
         raise CantTake("file_not_ready")
-    report = report_at(file["address"])
-    if not any(use.ready and use.source == source for use in uses_of(report)):
-        raise CantTake("file_not_ready")
     body = fetch(file["read_link"])
     if len(body) != file["bytes"] or hashlib.sha256(body).hexdigest() != sha256:
+        raise CantTake("file_not_ready")
+    return report_at(file["address"]), body
+
+
+def take(source: str, sha256: str) -> Taken:
+    """The file for this source, when this source can read it."""
+    report, body = get(sha256)
+    if not any(use.ready and use.source == source for use in uses_of(report)):
         raise CantTake("file_not_ready")
     return Taken(source, sha256, report, body)

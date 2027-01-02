@@ -86,6 +86,8 @@ def test_release_tag_reaches_provisioning_only_with_the_exact_approved_context(
     pytest.param({'SEED_PLAN_DOMAIN': 'all'}, id='a try of every source'),
     pytest.param({'SEED_PLAN_DOMAIN': 'all', 'SEED_PLAN_DRY_RUN': 'false', 'SEED_PLAN_AUDITS_REVIEW': 'oag-2542-20261026'},
                  id='the whole load with a repair'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'new_reports'}, id='a new report'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'new_reports', 'SEED_PLAN_DRY_RUN': 'false'}, id='a new report, as a load'),
     pytest.param({'SEED_PLAN_DOMAIN': 'county_borrowing'}, id='a source the page does not have'),
     pytest.param({'SEED_PLAN_BOOTSTRAP': 'true'}, id='the weekly base data'),
     pytest.param({'SEED_PLAN_AUDITS_REVIEW': 'oag-2542-20261026'}, id='the audit repair'),
@@ -113,7 +115,7 @@ def test_one_source_from_the_admin_page_reaches_provisioning_only_as_asked(write
     writer['GITHUB_WORKFLOW_REF'] = f"Rodgers31/audit_app/.github/workflows/seed.yml@{writer['GITHUB_REF']}"
     monkeypatch.setattr(hosted_parser, 'prepare', stop_at_provisioning)
     allowed = (not changes or changes.get('SEED_PLAN_DOMAIN') in ('cra', 'all') and changes.get('SEED_PLAN_DRY_RUN') == 'false'
-               and 'SEED_PLAN_AUDITS_REVIEW' not in changes)
+               and 'SEED_PLAN_AUDITS_REVIEW' not in changes or changes == {'SEED_PLAN_DOMAIN': 'new_reports'})
     with pytest.raises(ProvisioningReached if allowed else Refusal):
         hosted_parser.main()
     assert bool(list(tmp_path.iterdir())) is allowed

@@ -100,6 +100,7 @@ NIGHT = {'SEED_PLAN_ROUTED_CRON': DAILY, 'SEED_PLAN_DOMAIN': 'all', **LOAD}
     pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'DISPATCH_SHA': 'b' * 40}, id='every source, of another commit'),
     pytest.param({'SEED_PLAN_DOMAIN': ''}, id='no source'),
     pytest.param({'SEED_PLAN_DOMAIN': 'county_borrowing'}, id='a source the page does not have'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'new_reports', **LOAD}, id='a new report, as a load'),
     pytest.param({'SEED_PLAN_DOMAIN': 'audits counties_budget'}, id='two sources'),
     pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, **REPAIR}, id='every source with a repair'),
     pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, **REPORTS}, id='every source with the reviewed audit reports'),

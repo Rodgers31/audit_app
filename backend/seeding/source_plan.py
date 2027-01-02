@@ -25,6 +25,8 @@ LEGACY_DOMAINS = tuple(sorted(p.rsplit('.', 1)[1] for p in _BUILTIN_DOMAIN_PACKA
 ADMIN_OPT_INS = {'cra': 'SEED_CRA_INGESTION_ENABLED', 'opendata': 'SEED_OPENDATA_INGESTION_ENABLED'}
 #: What the admin page can read by itself. seed.yml and hosted_parser.py repeat this list; a test compares them.
 ADMIN_SOURCES = (*LEGACY_DOMAINS, *ADMIN_OPT_INS)
+#: Not a source: the admin page can have a new budget report read. Nothing is loaded, so it is only ever a try.
+NEW_REPORTS = 'new_reports'
 DAILY = '0 2 * * 1-6'
 WEEKLY = '0 3 * * 0'
 OAG_SOURCE_ACCEPTANCE = 'oag-combined-catalogue-20261101'
@@ -251,7 +253,7 @@ def build_plan(*, event, schedule, domain, dry_run, cra, opendata, discovery,
         raise ValueError('Unsupported source plan request')
     if admin_run:
         # Asked for on the admin page: one source, or what the night reads, and nothing else with it.
-        if (event != 'workflow_dispatch' or schedule or routed_schedule or domain not in ('', *ADMIN_SOURCES)
+        if (event != 'workflow_dispatch' or schedule or routed_schedule or domain not in ('', *ADMIN_SOURCES, NEW_REPORTS)
                 or boolean(bootstrap) or boolean(reacquire_pending_pdf) or audits_review or audits_source_acceptance):
             raise ValueError('Unsupported admin source run')
         if not domain:
@@ -259,6 +261,8 @@ def build_plan(*, event, schedule, domain, dry_run, cra, opendata, discovery,
                 raise ValueError('Unsupported admin source run')
             off = understood(switched_off)
             return SourcePlan(tuple(d for d in LEGACY_DOMAINS if d not in off), False, False)
+        if domain == NEW_REPORTS and not boolean(dry_run):
+            raise ValueError('Unsupported admin source run')
         return SourcePlan((domain,), False, boolean(dry_run))
     if routed_schedule:
         if event != 'workflow_dispatch' or schedule:
@@ -324,7 +328,8 @@ def validate_plan(plan):
     """Guard both direct invocation and Actions output publication."""
     if (type(plan) is not SourcePlan or type(plan.domains) is not tuple
             or not 1 <= len(plan.domains) <= len(LEGACY_DOMAINS) + 3
-            or any(type(d) is not str or d not in (*LEGACY_DOMAINS, 'cra', 'opendata', 'county_borrowing') for d in plan.domains)
+            or any(type(d) is not str or d not in (*LEGACY_DOMAINS, 'cra', 'opendata', 'county_borrowing', NEW_REPORTS) for d in plan.domains)
+            or (NEW_REPORTS in plan.domains and (plan.domains != (NEW_REPORTS,) or plan.bootstrap or plan.dry_run is not True))
             or len(set(plan.domains)) != len(plan.domains)
             or type(plan.bootstrap) is not bool or type(plan.dry_run) is not bool
             or type(plan.audits_review) is not str
@@ -485,6 +490,9 @@ def health_source_lines(plan, settings=None):
         mapping['imf_weo'].append(('WEO workbook catalogue', imf['WEO_CATALOGUE_URL'], False))
         workbooks = literals('weo_workbook_sources.py')['WEO_WORKBOOK_URLS']
         mapping['imf_weo'] += [(f'reviewed WEO workbook {edition}', url, False) for edition, url in workbooks.items()]
+    if NEW_REPORTS in plan.domains:
+        mapping[NEW_REPORTS] = [*county_catalogues, ('national listing', settings.cob_birr_page_url),
+                                ('national reports catalogue', national_reports, False)]
     if 'cra' in plan.domains:
         mapping['cra'] = [('reviewed edition',literals('domains/cra/source.py')['URL'])]
     if 'opendata' in plan.domains:

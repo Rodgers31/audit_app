@@ -25,6 +25,8 @@ from .cob_report_tables import (
     read_office_totals, read_receipts_annex, read_revenue_streams, read_sector_annex, sector_of, squash,
 )
 
+from .isolated_parser import isolated
+
 logger = logging.getLogger("seeding.cob_report_reader")
 
 #: The biggest gaps between a table's rows and its own printed total in the six reports we held on 2 January 2027.
@@ -32,6 +34,10 @@ logger = logging.getLogger("seeding.cob_report_reader")
 BIGGEST_GAP, BIGGEST_GAP_IN_PROJECTS = 3_277_460, 1
 #: And between a ministry group and the offices under it: public administration, spent, in 2024/25.
 BIGGEST_OFFICE_GAP = 2_785_706_740
+
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+#: The longest report took 82 seconds on a desk. GitHub's computer is slower, and has one core for it.
+MOST_SECONDS = 1200
 
 PARTS = {"": 12, "first-3-months": 3, "first-6-months": 6, "first-9-months": 9}
 
@@ -97,6 +103,8 @@ class ByHand:
 
 
 NOTHING_BY_HAND = ByHand()
+#: What the owner's page needs, and a file of a release never had.
+ONLY_BEFORE_IT_GOES_UP = ("page_count", "printed_month", "promises_kept")
 
 
 # ── The PDF ──────────────────────────────────────────────────────────────────
@@ -212,6 +220,13 @@ def cover(report: Report) -> Tuple[Optional[str], Optional[str], Optional[str]]:
         return None, None, None
     kind, year, part = said(words)
     return kind, year, NAMES[part] or "" if part is not None else None
+
+
+def printed_month(report: Report) -> Optional[str]:
+    """The month on the cover, like ``2026-08``. Their list gives no day."""
+    words = squash(report.text(1)) + " " + squash(report.text(min(2, report.page_count)))
+    found = re.search(rf"\b({'|'.join(_MONTH_NAMES)}),? (20\d\d)\b", words, re.I)
+    return f"{found[2]}-{_MONTH_NAMES.index(found[1].capitalize()) + 1:02d}" if found else None
 
 
 def _its_report(report: Report, kind: str, year: str, part: str) -> dict:
@@ -903,7 +918,6 @@ def _budget_stages(report: Report, year: str) -> Optional[dict]:
 
 
 _DATE = r"(\d{1,2})(?:st|nd|rd|th)? (January|February|March|April|May|June|July|August|September|October|November|December),? (20\d\d)"
-_MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 
 def _unpaid_bills(report: Report, as_of: str) -> Optional[dict]:
@@ -1007,6 +1021,7 @@ STEPS = {"county": ("its_report", "all_counties", "tables_add_up", "blanks_stay_
          "national": ("its_report", "groups_add_up", "offices_have_totals", "every_figure_has_its_page")}
 
 
+@isolated("path", types=(Reading,), timeout=MOST_SECONDS)
 def read_report(path: Path, *, kind: str, year: str, part: str, before: Optional[dict] = None,
                 by_hand: ByHand = NOTHING_BY_HAND) -> Reading:
     """The whole report, or the check that stopped it. ``before`` is the newest report of this kind readers can see."""
@@ -1023,7 +1038,7 @@ def read_report(path: Path, *, kind: str, year: str, part: str, before: Optional
         if bare:
             raise Stop("no_page", table=bare[0])
         done("every_figure_has_its_page")
-        body["page_count"] = report.page_count
+        body.update(page_count=report.page_count, printed_month=printed_month(report))
         reading.body = body
     except Stop as stop:
         code = STEPS[kind][len(reading.checks)]

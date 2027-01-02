@@ -44,6 +44,7 @@ on:
           - cra
           - opendata
           - county_borrowing
+          - new_reports
       dry_run:
         description: 'Native preview (operational jobs/receipts may write; no schema migration)'
         required: false
@@ -842,6 +843,7 @@ jobs:
                   imf_weo|learning_hub|national_budget|national_debt|national_gdp|pending_bills|population|\
                   revenue_by_source|stalled_projects|cra|opendata) ;;
                   all) test "$SEED_PLAN_DRY_RUN" = false ;;
+                  new_reports) test "$SEED_PLAN_DRY_RUN" = true ;;
                   *) exit 1 ;;
                 esac
                 case "$SEED_PLAN_DRY_RUN:$ROUTED_VALIDATION" in true:false|false:true) ;; *) exit 1 ;; esac
@@ -884,7 +886,7 @@ jobs:
         run: |
           python -I -B scripts/verification/github_database_qualify.py --seed
           cd backend
-          test "$(alembic heads)" = 'a70e27010001 (head)'
+          test "$(alembic heads)" = 'b11e27020001 (head)'
       - name: Check that the server asked for this run
         if: env.SEED_PLAN_ADMIN_RUN != ''
         env:
@@ -923,7 +925,7 @@ jobs:
               sys.exit(1)
           "
           echo "source_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          echo 'schema_head=a70e27010001' >> "$GITHUB_OUTPUT"
+          echo 'schema_head=b11e27020001' >> "$GITHUB_OUTPUT"
 
   # ══════════════════════════════════════════════════════════════════
   # Step 2: Bootstrap seeding (counties, national GDP, population, etc.)
@@ -994,6 +996,8 @@ jobs:
   seed:
     name: Seed Data Domains
     needs: [source_plan, migrate]
+    # Asked for on the admin page: a new budget report is read in its own job below.
+    if: inputs.domain != 'new_reports'
     outputs:
       report: ${{ steps.results.outputs.report }}
       source_diagnostics: ${{ steps.results.outputs.source_diagnostics }}
@@ -1453,6 +1457,82 @@ jobs:
           PY
 
   # ══════════════════════════════════════════════════════════════════
+  # Step 3b: New budget reports, kept for the owner
+  # ══════════════════════════════════════════════════════════════════
+  # Not a source: nothing it reads reaches a reader until the owner presses a
+  # button. So it has a job of its own after the sources, nothing waits for it,
+  # and a failure here leaves the night as it was. A nightly check says so when
+  # a new report has been out a week and nobody has read it.
+  new_reports:
+    name: Read New Reports
+    needs: [source_plan, migrate, seed]
+    if: >-
+      !cancelled() && needs.migrate.result == 'success' &&
+      (inputs.admin_run && inputs.domain == 'new_reports' ||
+       !inputs.admin_run && (!inputs.domain || inputs.domain == 'all') && !inputs.dry_run &&
+       !inputs.reacquire_pending_pdf && needs.seed.result != 'skipped')
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AUDIT_GITHUB_DATABASE_TLS: '1'
+      # Where each download is kept, so a report is asked for once.
+      SEED_RECEIPT_STORAGE_BACKEND: ${{ vars.SEED_RECEIPT_STORAGE_BACKEND || 'local' }}
+      SEED_RECEIPT_R2_ACCOUNT_ID: ${{ vars.SEED_RECEIPT_R2_ACCOUNT_ID }}
+      SEED_RECEIPT_R2_BUCKET: ${{ vars.SEED_RECEIPT_R2_BUCKET }}
+      SEED_RECEIPT_R2_JURISDICTION: ${{ vars.SEED_RECEIPT_R2_JURISDICTION || 'default' }}
+      SEED_RECEIPT_MAX_BYTES: ${{ vars.SEED_RECEIPT_MAX_BYTES }}
+      SEED_RECEIPT_PART_MAX_BYTES: ${{ vars.SEED_RECEIPT_PART_MAX_BYTES }}
+      SEED_RECEIPT_STORAGE_TIMEOUT_SECONDS: ${{ vars.SEED_RECEIPT_STORAGE_TIMEOUT_SECONDS || '30' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Record independent runner native diagnostics
+        run: >-
+          /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin LC_ALL=C.UTF-8
+          GITHUB_JOB="$GITHUB_JOB" /usr/bin/python3 -B
+          tools/nightly_acceptance_20261105/native_jobs.py runner-diagnostics
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12.16'
+          architecture: x64
+          check-latest: false
+      - name: Require hosted native writer admission
+        env:
+          APPROVED_SHA: ${{ vars.INGESTION_WRITE_APPROVED_SHA }}
+          NIGHTLY_ENABLED: ${{ vars.INGESTION_NIGHTLY_ENABLED }}
+        run: python -I -B tools/nightly_acceptance_20261105/hosted_parser.py
+      - name: Prepare verified writer TLS without copying credentials
+        run: python -I -B scripts/verification/github_database_qualify.py --prepare-writer-tls
+      - name: Qualify this job's actual database connection
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -I -B scripts/verification/github_database_qualify.py --seed
+      # The sources may have downloaded the same report an hour ago. Only read here, never saved.
+      - name: Restore downloaded source PDFs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: backend/data/seeding/cache/pdfs
+          key: seed-pdf-cache-read-only-${{ github.run_id }}
+          restore-keys: |
+            seed-pdf-cache-
+      - name: Look at the lists and read what is new
+        timeout-minutes: 50
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RECEIPT_R2_ACCESS_KEY_ID: ${{ secrets.RECEIPT_R2_ACCESS_KEY_ID }}
+          RECEIPT_R2_SECRET_ACCESS_KEY: ${{ secrets.RECEIPT_R2_SECRET_ACCESS_KEY }}
+          RECEIPT_R2_CONTROL_TOKEN: ${{ secrets.RECEIPT_R2_CONTROL_TOKEN }}
+        run: |
+          cd backend
+          if [ -n "$SEED_PLAN_ADMIN_RUN" ]; then
+            python -m seeding.source_plan --execute
+          else
+            python -m seeding.new_reports
+          fi
+
+  # ══════════════════════════════════════════════════════════════════
   # Step 4: Data validation — verify tables have data and key metrics are sane
   # ══════════════════════════════════════════════════════════════════
   validate:
@@ -1763,7 +1843,7 @@ jobs:
           needs.source_plan.outputs.dry_run == 'false' &&
           needs.source_plan.outputs.source_sha == github.sha &&
           needs.migrate.outputs.source_sha == github.sha &&
-          needs.migrate.outputs.schema_head == 'a70e27010001' &&
+          needs.migrate.outputs.schema_head == 'b11e27020001' &&
           needs.seed.outputs.source_sha == github.sha &&
           needs.seed.outputs.schema_head == needs.migrate.outputs.schema_head &&
           needs.seed.outputs.plan_sha256 != '' &&
@@ -1817,14 +1897,14 @@ jobs:
           sha, identity = os.environ['GITHUB_SHA'], plan.get('plan_sha256')
           require(re.fullmatch('[0-9a-f]{40}',sha) is not None and type(identity) is str and re.fullmatch('[0-9a-f]{64}',identity) is not None)
           require(all(o.get('source_sha') == sha for o in (plan,admitted,seed)))
-          require(seed.get('plan_sha256') == identity and admitted.get('schema_head') == seed.get('schema_head') == 'a70e27010001')
+          require(seed.get('plan_sha256') == identity and admitted.get('schema_head') == seed.get('schema_head') == 'b11e27020001')
           classification = seed.get('classification')
           require((needs['seed']['result'],classification) in (
               ('success','complete'),('success','complete_with_gaps'),('failure','required_source_incomplete')))
           require((plan.get('bootstrap'),needs['bootstrap']['result']) in (('true','success'),('false','skipped')))
           report = json.loads(seed['report'])
           require(type(report) is dict and type(report.get('version')) is int and report['version'] == 1)
-          require(report.get('source_sha') == sha and report.get('plan_sha256') == identity and report.get('schema_head') == 'a70e27010001')
+          require(report.get('source_sha') == sha and report.get('plan_sha256') == identity and report.get('schema_head') == 'b11e27020001')
           require(report.get('run_id') == os.environ['GITHUB_RUN_ID'] and report.get('run_attempt') == os.environ['GITHUB_RUN_ATTEMPT'])
           require(report.get('cache_eligible') is True and report.get('dry_run') is False and report.get('cli_executed') is True)
           require(type(report.get('cli_exit')) is int and report['cli_exit'] == 0 and report.get('cli_exit_zero') is True)

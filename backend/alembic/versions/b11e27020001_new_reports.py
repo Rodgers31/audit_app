@@ -63,6 +63,7 @@ def create_tables():
         sa.Column("tried_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("looked_at", sa.DateTime(timezone=True)),
         sa.Column("came", sa.String(16), nullable=False),
+        sa.Column("known", postgresql.JSONB(), nullable=False),
         sa.CheckConstraint("kind IN ('county', 'national')", name="admin_new_report_looks_kind"),
         schema=SCHEMA,
     )
@@ -75,6 +76,10 @@ def upgrade():
     op.execute("SET LOCAL lock_timeout = '2s'")
     op.execute("SET LOCAL statement_timeout = '30s'")
     create_tables()
+    # So "nobody has looked for a week" counts from today, and not only from a first look.
+    for kind in ("county", "national"):
+        db.execute(sa.text(f"INSERT INTO {SCHEMA}.{LOOKS} (kind, tried_at, came, known) VALUES (:kind, now(), 'not_yet', '{{}}')"),
+                   {"kind": kind})
 
     # Only the server's own login may use them. Hosted roles can inherit default grants.
     everything = "SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER"

@@ -143,12 +143,12 @@ ADMIN_SOURCES = frozenset('audits counties_budget county_officials cra debt_time
 
 
 def admin_run_allowed(env):
-    """Asked for on the admin page by the owner, with the id the server made: one source, or the whole load."""
+    """Asked for on the admin page by the owner, with the id the server made: one source, the whole load, or a new report."""
     return (re.fullmatch('[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
                          env['SEED_PLAN_ADMIN_RUN']) is not None
             and env.get('GITHUB_ACTOR') == REPOSITORY.split('/')[0] and env.get('GITHUB_RUN_ATTEMPT') == '1'
             and (env.get('SEED_PLAN_DOMAIN') in ADMIN_SOURCES and env.get('SEED_PLAN_DRY_RUN') in ('true', 'false')
-                 or (env.get('SEED_PLAN_DOMAIN'), env.get('SEED_PLAN_DRY_RUN')) == ('all', 'false'))
+                 or (env.get('SEED_PLAN_DOMAIN'), env.get('SEED_PLAN_DRY_RUN')) in (('all', 'false'), ('new_reports', 'true')))
             and env.get('SEED_PLAN_BOOTSTRAP') == env.get('SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF') == 'false'
             and not any(env.get(name) for name in ('SEED_PLAN_ROUTED_CRON', 'SEED_PLAN_AUDITS_REVIEW',
                                                    'SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE')))
@@ -158,7 +158,7 @@ def main():
     env = os.environ
     ref = env.get('GITHUB_REF')
     workflow = '.github/workflows/seed.yml'
-    jobs = {'migrate', 'bootstrap', 'seed', 'validate'}
+    jobs = {'migrate', 'bootstrap', 'seed', 'validate', 'new_reports'}
     job = env.get('GITHUB_JOB')
     event = env.get('GITHUB_EVENT_NAME')
     routed_schedule = env.get('SEED_PLAN_ROUTED_CRON', '')

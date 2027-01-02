@@ -422,7 +422,7 @@ def execute(command: list[str]) -> int:
 
     from . import cli
     from .registries import REGISTRY, load_builtin_domains
-    from .run_records import WHOLE_LOAD, change_run, read_run
+    from .run_records import NEW_REPORTS, WHOLE_LOAD, change_run, read_run
 
     run_id, source, dry_run, sha, github_run = _asked()
     with SessionLocal() as db:
@@ -433,6 +433,8 @@ def execute(command: list[str]) -> int:
         follows = read_run(db, row["of_run"]) if row["of_run"] else None
     if source == WHOLE_LOAD:
         return _whole_load(command, run_id)
+    if source == NEW_REPORTS:
+        return _new_reports(run_id, row["file_sha256"])
     back = row["kind"] == "put_back"
     if back and not (follows and follows["source"] == source and follows["kind"] == "load" and follows["kept"]):
         raise ValueError("There is no such load to put back")
@@ -479,6 +481,41 @@ def _whole_load(command: list[str], run_id: str) -> int:
             read = db.scalar(select(IngestionJob.id).where(IngestionJob.id > before, IngestionJob.dry_run.is_(False)).limit(1))
             change_run(db, run_id, only_from=("started",), finished_at=datetime.now(timezone.utc),
                        **({"state": "finished"} if read else {"state": "failed", "reason": {"code": "not_read"}}))
+
+
+#: Why there is no new report to look at, in the words a source's run has for the same.
+WHY_NOT_GIVEN = {"asked_human": "publisher_asked_human", "turned_away": "publisher_turned_away",
+                 "no_answer": "publisher_down", "not_read": "no_report_listed"}
+
+
+def _new_reports(run_id: str, sha256: Optional[str]) -> int:
+    """One report the owner asked us to read, or another look at the publisher's lists. Readers see none of it."""
+    from database import SessionLocal
+
+    from . import new_reports
+    from .run_records import change_run
+
+    read, code = [], "not_read"
+    try:
+        if sha256:
+            read = [new_reports.read_file(sha256)]
+        else:
+            done = new_reports.look_and_read()
+            read = done["read"]
+            code = next((WHY_NOT_GIVEN[came] for came in done["came"].values() if came != "looked"), None)
+    except new_reports.NotGiven as no:
+        code = WHY_NOT_GIVEN[no.came]
+    except CantTake as no:
+        code = no.code
+    except Exception as error:
+        # The class only: this record is public, and a database error can carry its address.
+        logger.error("The report could not be read (%s)", type(error).__name__)
+    went = bool(read) or code is None
+    with SessionLocal() as db:
+        change_run(db, run_id, only_from=("started",), finished_at=datetime.now(timezone.utc),
+                   **({"state": "finished", "result": {"reports": [{"id": row["id"], "state": row["state"]} for row in read]}}
+                      if went else {"state": "failed", "reason": {"code": code}}))
+    return 0 if went else 1
 
 
 def main(argv: Optional[list[str]] = None) -> int:

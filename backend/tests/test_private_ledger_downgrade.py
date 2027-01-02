@@ -86,6 +86,18 @@ from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa:
             "Reports have been handed in",
             id="handed-in-report",
         ),
+        pytest.param(
+            "a70e27010001",
+            "b11e27020001",
+            "auditgava_private.admin_new_reports",
+            """INSERT INTO auditgava_private.admin_new_reports
+                (id, kind, year, part, state, url, title, added_by_owner, from_release, seen_at, changes)
+                VALUES ('7d8f2a10-3b5c-4e6f-8a9b-0c1d2e3f4a5b', 'county', '2026/27', 'first-6-months', 'out',
+                        'https://example.invalid/', 'Made up', false, false, now(), 1)
+                RETURNING *""",
+            "Reports have been read",
+            id="new-report",
+        ),
     ],
 )
 def test_downgrade_preserves_receipts_committed_after_its_snapshot(
