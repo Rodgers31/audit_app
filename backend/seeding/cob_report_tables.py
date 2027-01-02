@@ -34,7 +34,14 @@ COUNTY_SLUGS: Tuple[str, ...] = tuple(
 
 
 class ReportTableError(ValueError):
-    """The page does not hold the table this module was told to read."""
+    """The page does not hold the table this module was told to read.
+
+    ``problem`` and ``where`` say the same for a program: what is wrong, and in which table, row and page.
+    """
+
+    def __init__(self, words: str, problem: Optional[str] = None, **where):
+        super().__init__(words)
+        self.problem, self.where = problem, where
 
 
 def squash(text: Optional[str]) -> str:
@@ -157,7 +164,7 @@ def read_county_table(tables: PageTables, spec: TableSpec) -> CountyTable:
                 cells = list(raw)
                 label = cells[0]
                 numbers = (cells[1:] + [None] * width)[:width]
-                if re.fullmatch(r"(grand\s+)?totals?", squash(label), re.I):
+                if re.fullmatch(r"(grand\s+)?totals?(\s*\(.*\))?", squash(label), re.I):
                     if to_skip:
                         to_skip -= 1
                         continue
@@ -175,9 +182,10 @@ def read_county_table(tables: PageTables, spec: TableSpec) -> CountyTable:
                 result.rows[slug] = _row(spec, page, numbers)
     missing = sorted(set(COUNTY_SLUGS) - set(result.rows))
     if missing:
-        raise ReportTableError(f"{spec.name}: no row for {', '.join(missing)}")
+        raise ReportTableError(f"{spec.name}: no row for {', '.join(missing)}", "county_missing",
+                               table=spec.number, county=missing[0], page=spec.pages[0])
     if result.total is None:
-        raise ReportTableError(f"{spec.name}: no total row")
+        raise ReportTableError(f"{spec.name}: no total row", "no_total_row", table=spec.number, page=spec.pages[-1])
     return result
 
 
@@ -437,7 +445,8 @@ def read_office_totals(
             # table of money (Table 4.232); that office's money came just before.
             if any(name == earlier.name for earlier in found):
                 continue
-            raise ReportTableError(f"{number} ({name}), page {page}: no total row")
+            raise ReportTableError(f"{number} ({name}), page {page}: no total row", "no_total_row",
+                                   table=number, office=name, page=page)
         groups.remove(match)
         found.append(OfficeTotal(
             name, number, match["page"], match["given"], match["spent"], tuple(match["lines"]),
@@ -495,6 +504,12 @@ _SECTOR_KEYS = (
 SECTOR_IDS = tuple(dict.fromkeys(key for key, _ in _SECTOR_KEYS))
 
 
+def sector_of(words: str) -> Optional[str]:
+    """The ministry group a heading or a row names."""
+    label = re.sub(r"[^a-z]", "", words.lower())
+    return next((key for key, part in _SECTOR_KEYS if part in label), None)
+
+
 def read_sector_annex(tables: PageTables, page: int, given: int = 0, spent: int = 3) -> dict:
     """One "by sector" annex: ten sectors and the printed total, in shillings.
 
@@ -514,7 +529,7 @@ def read_sector_annex(tables: PageTables, page: int, given: int = 0, spent: int 
             if label.endswith("total"):
                 total = row
                 continue
-            key = next((k for k, part in _SECTOR_KEYS if part in label), None)
+            key = sector_of(label)
             if key is None or key in rows:
                 raise ReportTableError(f"page {page}: unexpected sector row {label!r}")
             rows[key] = row
@@ -530,5 +545,5 @@ __all__ = [
     "COUNTY_SLUGS", "CountyTable", "OWN_SECTIONS", "OfficeTotal", "ReportTableError",
     "SECTOR_IDS", "TableSpec", "column_differences", "county_slug", "printed_number",
     "read_county_table", "read_office_totals", "read_receipts_annex", "read_revenue_streams",
-    "read_sector_annex", "squash",
+    "read_sector_annex", "sector_of", "squash",
 ]

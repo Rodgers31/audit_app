@@ -158,7 +158,8 @@ def test_a_reader_is_told_when_the_ages_add_up_to_more_than_the_bills():
 
 
 def test_the_counties_a_sentence_names_are_read_from_the_sentence():
-    from scripts.build_cob_reference import NOT_REPORTED, named_in
+    from scripts.build_cob_reference import NOT_REPORTED
+    from seeding.cob_report_reader import named_in
 
     named = {(key, rule["table"], rule["page"]): len(named_in(rule["quote"]))
              for key, rules in NOT_REPORTED.items() for rule in rules}
@@ -211,7 +212,7 @@ def test_an_aim_is_read_when_the_heading_breaks_the_word_targeted():
     ("aia", "", "Not named in the report"),
 ])
 def test_an_income_line_has_a_clean_name(section, printed, label):
-    from scripts.build_cob_reference import income_label
+    from seeding.cob_report_reader import income_label
 
     assert income_label(section, printed) == label
 

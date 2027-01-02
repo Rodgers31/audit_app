@@ -3,9 +3,10 @@
     python backend/scripts/build_cob_reference.py <folder of PDFs> [report key ...]
 
 Reads each report from disk, refuses it unless its SHA-256 is the one written
-below, takes the tables out with ``seeding.cob_report_tables``, checks every
-column against the report's own total row, and writes one JSON file per report.
-It never opens the network or a database. Run it again after adding a report.
+below, and has ``seeding.cob_report_reader`` read it: the same reader, and the
+same checks, as a new report goes through at night. What a person wrote for a
+report stands here, and is added to what was read. It never opens the network or
+a database. Run it again after adding a report.
 
 A figure that stands in a sentence and not in a table is listed under
 ``QUOTED``, with the words that print it; the build fails if those words are
@@ -16,7 +17,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -25,20 +25,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-from seeding.cob_report_tables import (  # noqa: E402
-    COUNTY_SLUGS,
-    ReportTableError,
-    TableSpec,
-    column_differences,
-    county_slug,
-    printed_number,
-    read_county_table,
-    read_office_totals,
-    read_receipts_annex,
-    read_revenue_streams,
-    read_sector_annex,
-    squash,
-)
+from seeding.cob_report_reader import _AGES, _BILLS, ByHand, dates_of, read_report  # noqa: E402
+from seeding.cob_report_tables import COUNTY_SLUGS, ReportTableError, county_slug  # noqa: E402
 
 OUTPUT = BACKEND / "data" / "reference" / "controller_of_budget"
 DOWNLOAD = "https://cob.go.ke/download/"
@@ -96,51 +84,7 @@ REPORTS: Dict[str, dict] = {
     },
 }
 
-# ── County tables ───────────────────────────────────────────────────────────
-
-_INCOME = ("target_ordinary", "target_hospital", "target", "raised_ordinary", "raised_hospital", "raised")
-_CLASS = ("salaries", "running_costs", "recurrent_spent", "development_spent", "spent")
-_BUDGET = ("recurrent_budget", "development_budget", "budget", "recurrent_spent",
-           "development_spent", "spent", "recurrent_rate", "development_rate", "rate")
-_BILLS = ("executive_recurrent", "executive_development", "executive", "assembly_recurrent",
-          "assembly_development", "assembly", "total", "budget")
-_AGES = ("under_1_year", "from_1_to_2_years", "from_2_to_3_years", "over_3_years", "total")
-_RATES = _BUDGET[6:]
-
-
-def _spec(name, number, pages, header, columns, additive=None, **extra):
-    return TableSpec(name, number, tuple(pages), header, tuple(columns),
-                     tuple(additive or columns), **extra)
-
-
-COUNTY_TABLES: Dict[str, List[TableSpec]] = {
-    "county_2025_26": [
-        _spec("own_income", "Table 2.1", (36, 37), "OSR Target", _INCOME),
-        _spec("owed_to_county", "Table 2.2", (38, 39), "Revenue Arrears",
-              (None, None, None, "opening", None, None, None, "closing"), ("opening", "closing")),
-        _spec("spending", "Table 2.4", (41, 42), "Recurrent Expenditure", _CLASS),
-        _spec("budget", "Table 2.5", (43, 44), "Budget Estimates", _BUDGET, _BUDGET[:6], percent=_RATES),
-        _spec("stalled", "Table 2.6", (44, 45), "Stalled", ("projects", "value", "paid"), counts=("projects",)),
-        _spec("unpaid_bills", "Table 2.10", (51, 52, 53), r"County Executive \(", _BILLS),
-        _spec("bill_ages_executive", "Table 2.11", (53, 54), "Executives Ageing", _AGES),
-        _spec("bill_ages_assembly", "Table 2.12", (54, 55), r"County Ass \)", _AGES),
-    ],
-    "county_2024_25": [
-        _spec("own_income", "Table 2.1", (46, 47), "OSR Target", _INCOME),
-        _spec("spending", "Table 2.4", (51, 52), "Recurrent Expenditure", _CLASS),
-        _spec("budget", "Table 2.5", (52, 53), "Budget Estimates", _BUDGET, _BUDGET[:6], percent=_RATES),
-        _spec("unpaid_bills", "Table 2.9", (58, 59), r"County Executive \(", _BILLS),
-        _spec("bill_ages_both", "Table 2.10", (60, 61), "Ageing analysis", _AGES),
-    ],
-    "county_2026_27_first_3_months": [
-        _spec("own_income", "Table 2.1", (47, 48), r"Target \(", _INCOME),
-        _spec("spending", "Table 2.5", (53, 54, 55), "Recurrent Expenditure", _CLASS),
-        _spec("budget", "Table 2.6", (55, 56), "Budget Estimates", _BUDGET, _BUDGET[:6], percent=_RATES),
-        _spec("unpaid_bills", "Table 2.9", (59, 60), r"County Executive \(", _BILLS),
-        _spec("bill_ages_executive", "Table 2.10", (61, 62), "Ageing analysis", _AGES),
-        _spec("bill_ages_assembly", "Table 2.11", (62, 63), "Ageing analysis", _AGES, after_totals=1),
-    ],
-}
+# ── What the counties left out ──────────────────────────────────────────────
 
 #: Cells the report leaves out on purpose, and the sentence that says so. The
 #: report prints dashes or zeros for them, which would otherwise read as nil.
@@ -179,6 +123,23 @@ NOT_REPORTED = {
          "quote": "Tana River County Assembly did not submit the trade payables report as of 30 September 2026",
          "reason": "Tana River’s assembly did not report its unpaid bills."},
     ],
+}
+
+#: Groups of cells that are empty or 0 in the table, and that this release shows as the report prints them.
+#: The reader by itself leaves these out, because nobody can tell it a nil from a blank.
+NIL = {
+    "county_2024_25": {
+        "unpaid_bills": ("baringo", "elgeyo-marakwet", "kirinyaga", "kitui", "lamu", "narok", "siaya", "tana-river",
+                         "trans-nzoia", "vihiga")},
+    "county_2026_27_first_3_months": {
+        "spending": ("siaya", "tana-river"), "budget": ("siaya", "tana-river"),
+        "unpaid_bills": ("elgeyo-marakwet", "kirinyaga", "lamu", "nyamira", "trans-nzoia"),
+        "bill_ages_assembly": ("elgeyo-marakwet", "kirinyaga", "lamu", "nyamira", "trans-nzoia")},
+}
+#: Parts of the record that the files of a release never had, for reports that were read before we could.
+WITHOUT = {
+    "county_2024_25": ("owed_to_county", "money_in", "income_streams"),
+    "county_2026_27_first_3_months": ("owed_to_county", "money_in", "income_streams"),
 }
 
 #: Notes a reader needs beside one county's figure, each with its sentence.
@@ -331,57 +292,7 @@ QUOTED = {
     },
 }
 
-# ── National tables ─────────────────────────────────────────────────────────
-
-NATIONAL_PAGES = {
-    "national_2025_26": {"offices": (94, 345), "annex": (423, 424, 425)},
-    "national_2024_25": {"offices": (89, 330), "annex": (404, 405, 406),
-                         "columns": (3, 7)},
-    "national_2026_27_first_3_months": {"offices": (86, 346), "annex": (408, 409, 410)},
-}
-#: The first office printed in each sector's section, in report order.
-SECTOR_STARTS = (
-    ("agriculture", r"Lands and Physical"), ("education", r"Vocational"),
-    ("energy-roads-ict", r"for Roads"), ("environment-water", r"Water and Sanitation"),
-    ("trade-economy", r"Department for Trade$"), ("justice-law-order", r"Correctional"),
-    ("health", r"Medical Services"), ("national-security", r"Defence"),
-    ("public-administration", r"Executive Office of the President"),
-    ("social-protection", r"Youth Affairs"),
-)
-SECTOR_NAMES = {
-    "education": "Education", "energy-roads-ict": "Energy, roads and ICT",
-    "public-administration": "Public administration", "justice-law-order": "Justice, law and order",
-    "national-security": "National security", "health": "Health", "agriculture": "Agriculture",
-    "environment-water": "Environment and water", "social-protection": "Social protection",
-    "trade-economy": "Trade and economy",
-}
-#: How the approved drawing splits each group: a plain name, the offices it
-#: covers and, where it is one part of an office, the sub-programme lines.
-PIECES = {
-    "education": (("Teachers", r"Teachers Service"), ("Universities", r"Higher Education"),
-                  ("Schools", r"Basic Education"), ("Colleges and research", r"Vocational|Science")),
-    "energy-roads-ict": (("Roads", r"for Roads"), ("Housing", r"Housing"), ("Transport", r"for Transport"),
-                         ("Energy", r"for Energy")),
-    "public-administration": (("Treasury", r"National Treasury"), ("Economic planning", r"Economic Planning"),
-                              ("Parliament", r"Parliamentary Service|National Assembly|Joint Services|^Senate"),
-                              ("Foreign affairs", r"Foreign Affairs")),
-    "justice-law-order": (("Police", r"National Police Service$"), ("Internal security", r"Internal Security"),
-                          ("Prisons", r"Correctional"), ("Courts", r"^Judiciary")),
-    "national-security": (("Defence", r"Defence"), ("Intelligence", r"Intelligence")),
-    "health": (("National hospitals", r"Medical Services", r"^National Referral"),
-               ("Public health", r"Public Health"),
-               ("Health cover", r"Medical Services", r"^Social Protection"),
-               ("Vaccines", r"Medical Services", r"^Immuni[sz]ation")),
-    "agriculture": (("Crops and fertilizer", r"for Agriculture"), ("Land", r"Lands and Physical|National Land"),
-                    ("Livestock", r"Livestock"), ("Fisheries", r"Blue Economy")),
-    "environment-water": (("Water", r"Water and Sanitation"), ("Forests", r"Forestry"), ("Wildlife", r"Wildlife"),
-                          ("Irrigation", r"Irrigation")),
-    "social-protection": (("Cash for vulnerable people", r"Social Protection", r"^National Safety Net|^Social Assistance"),
-                          ("Sports", r"for Sports"), ("Children", r"Children")),
-    "trade-economy": (("Tourism", r"Tourism"), ("Small business", r"Micro"), ("Industry", r"for Industry"),
-                      ("Cooperatives", r"Cooperatives")),
-}
-
+# ── What ministries promised ────────────────────────────────────────────────
 
 def _aim(sector, page, indicator, label, promised, delivered, *, unit="", at_one_moment=False, absent=None):
     return {"sector": sector, "page": page, "indicator": indicator, "label": label, "promised": promised,
@@ -479,344 +390,9 @@ AIMS = {
 
 # ── Reading ─────────────────────────────────────────────────────────────────
 
-_NUMBER_CELL = re.compile(r"\s*([\divx]{1,3}|[A-Za-z])?[.)]?\s*")
-
-
-def named_in(quote: str) -> List[str]:
-    """The counties a sentence of the report names."""
-    words = f" {re.sub(r'[^a-z]+', ' ', quote.lower())} "
-    found = [slug for slug in COUNTY_SLUGS if f" {slug.replace('-', ' ')} " in words]
-    if not found:
-        raise ReportTableError(f"names no county: {quote}")
-    return found
-
-
-def flat(text: str) -> str:
-    """Text as one line, with end-of-line hyphens closed, for matching quotes."""
-    text = re.sub(r"(?<=\w)-\s*\n\s*", "", text or "")
-    text = text.replace("“", '"').replace("”", '"').replace("’", "'")
-    return re.sub(r"\s+", " ", text).strip().lower()
-
-
-class Report:
-    """One PDF, opened once, with the page numbers a reader's viewer shows."""
-
-    def __init__(self, path: Path):
-        import pdfplumber
-
-        self.pdf = pdfplumber.open(path)
-        self._texts: Dict[int, str] = {}
-
-    def text(self, page: int) -> str:
-        if page not in self._texts:
-            self._texts[page] = self.pdf.pages[page - 1].extract_text() or ""
-        return self._texts[page]
-
-    def tables(self, page: int) -> list:
-        """The page's tables; a label split across two cells is read again whole."""
-        source = self.pdf.pages[page - 1]
-        found = []
-        for table in source.find_tables():
-            rows = table.extract()
-            for row, shape in zip(rows, table.rows):
-                boxes = shape.cells
-                if (len(row) > 2 and row[0] and row[1] and boxes[0] and boxes[1]
-                        and not _NUMBER_CELL.fullmatch(row[0])
-                        and not printed_number(row[1]) and row[1].strip()[:1].islower()):
-                    box = (boxes[0][0], min(boxes[0][1], boxes[1][1]),
-                           boxes[1][2], max(boxes[0][3], boxes[1][3]))
-                    row[0], row[1] = "", source.crop(box).extract_text()
-            found.append(rows)
-        source.flush_cache()
-        return found
-
-    def require(self, page: int, quote: str) -> None:
-        if flat(quote) not in flat(self.text(page)):
-            raise ReportTableError(f"p. {page} does not say: {quote}")
-
-
-def _county_table(report: Report, spec: TableSpec, key: str) -> dict:
-    table = read_county_table({p: report.tables(p) for p in spec.pages}, spec)
-    rows = {slug: {k: v for k, v in row.items() if k != "all_dashes"} for slug, row in table.rows.items()}
-    total = {k: v for k, v in table.total.items() if k != "all_dashes"}
-    for fix in MISPRINTS.get(key, ()):
-        if fix["table"] == spec.name:
-            report.require(fix["page"], fix["printed"])
-            table.rows[fix["county"]][fix["column"]] = rows[fix["county"]][fix["column"]] = fix["value"]
-    differences = column_differences(table)
-    entry = {
-        "table": spec.number, "pages": table.pages, "rows": rows, "printed_total": total,
-        "rows_differ_from_printed_total": differences,
-    }
-    for rule in NOT_REPORTED.get(key, ()):
-        if rule["table"] != spec.name:
-            continue
-        report.require(rule["page"], rule["quote"])
-        for county in named_in(rule["quote"]):
-            printed = [rows[county][c] for c in rule["columns"]]
-            if any(printed):
-                raise ReportTableError(f"{spec.number}: {county} prints a figure the report says is missing")
-            rows[county].update(dict.fromkeys(rule["columns"]))
-            rows[county].setdefault("absent", {}).update(dict.fromkeys(rule["columns"], rule["reason"]))
-    fixes = [f for f in MISPRINTS.get(key, ()) if f["table"] == spec.name]
-    if fixes:
-        entry["misprints"] = [{k: f[k] for k in ("county", "column", "page", "printed", "note")} for f in fixes]
-    return entry
-
-
-_REVENUE_CAPTION = re.compile(r"Table 3\.\d+:\s*(.+?)\s*(?:City County|County)\b[^\n]*Revenue Perf", re.S)
-
-
-def _streams(report: Report, first: int, last: int) -> Dict[str, dict]:
-    starts: Dict[str, int] = {}
-    for page in range(first, last + 1):
-        for line in report.text(page).split("\n"):
-            match = _REVENUE_CAPTION.search(line)
-            slug = county_slug(match[1]) if match else None
-            if slug and slug not in starts:
-                starts[slug] = page
-    missing = sorted(set(COUNTY_SLUGS) - set(starts))
-    if missing:
-        raise ReportTableError(f"no Revenue Performance table for {', '.join(missing)}")
-    return {
-        slug: _income_record(
-            starts[slug],
-            read_revenue_streams(
-                (p, t) for p in range(starts[slug], starts[slug] + 5) for t in report.tables(p)
-            ),
-        )
-        for slug in COUNTY_SLUGS
-    }
-
-
-#: Plain names for the streams most counties have. The printed name is kept.
-PLAIN_NAMES = (
-    (r"land\s*rates|property\s*rate", "Land rates"),
-    (r"parking", "Parking"),
-    (r"business\s*permit", "Business permits"),
-    (r"building\s*(plan|permit)|plans?\s*and\s*inspection", "Building permits"),
-    (r"billboard|advert", "Billboards"),
-    (r"house\s*rent|housing", "House rents"),
-    (r"market", "Markets"),
-    (r"^other\s*incomes?$", "Other income"),
-    (r"^misc\S*(\s*incomes?)?$", "Miscellaneous income"),
-    (r"^administration control fees and charges \(nursery", "Nursery fees, school registration, weights"),
-    (r"^a\.?i\.? services$", "Livestock breeding (AI) services"),
-    (r"^libray fees$", "Library fees"),
-    (r"^maise/rice cess$", "Maize/rice cess"),
-    (r"^land boundary\\disputes$", "Land boundary disputes"),
-)
-#: Names the PDF's text layer scrambles, written as the page shows them.
-SCRAMBLED_NAMES = (
-    (r"^ADMI.*NISTRATION CONTROL.*Nursery",
-     "Administration control fees and charges (nursery school fees, private school registration, "
-     "weights and measures)"),
-    (r"^ADMI.*NISTRATION CONTROL", "ADMINISTRATION CONTROL FEES AND CHARGES"),
-    (r"^\W*Other OSR streams", "Other streams (29 of them)"),
-    (r"Kamweti", "(A-i-A) Revenue raised from the Kamweti Agricultural Training Centre"),
-    (r"FinancImprovement", "Facility Improvement Financing (FIF)"),
-    (r"^SHI\W.*Medical Servic", "SHIF (Medical Services)"),
-    (r"^PARKFEES$", "PARK FEES"),
-    (r"^PHYSICAL PLANNING AND DEVEL-", "PHYSICAL PLANNING AND DEVELOPMENT"),
-    (r"^MedicalServices$", "Medical Services"),
-)
-#: Short forms that stay in capitals, and names that keep their first one.
-_SHORT_FORMS = {"SHA", "SHIF", "NHIF", "FIF", "NEMA", "ICT", "ATC", "KNLS", "HMIS", "MEDIBOSS",
-                "AMS", "ATCS", "CILOR", "TOL", "MTRH"}
-_PLACES = {word.capitalize() for slug in COUNTY_SLUGS for word in slug.split("-")} | {"Kamweti", "Mabanga", "Maruba", "Sere", "July"}
-_AID = r"appropriations?\s*-?\s*in\s*-?\s*aid|\(?\ba\.?-?i\.?-?a\b\.?\)?"
-
-
-def income_label(section: str, printed: str) -> str:
-    """A line's name as a reader sees it: a plain one, or the printed one in ordinary capitals."""
-    if section == "own":
-        plain = next((name for pattern, name in PLAIN_NAMES if re.search(pattern, printed, re.I)), None)
-        if plain:
-            return plain
-    text = re.sub(r"(?<=\w)- (?=\w)", ": ", printed)
-    if section != "own":
-        text = squash(re.sub(r"\(\s*\)", "", re.sub(_AID, " ", text, flags=re.I))).strip(" -–:,")
-    if not text:
-        return "Not named in the report"
-    shouting = text.upper() == text
-    words, in_a_name = [], False
-    for word in re.split(r"([\s/(),.&:-]+)", text):
-        letters = re.sub(r"[^A-Za-z]", "", word)
-        if not letters:
-            in_a_name = in_a_name and bool(word) and word.strip() == ""
-        elif letters.upper() in _SHORT_FORMS or (
-                letters.isupper() and not shouting and len(letters) > 1 and letters != "CESS"):
-            word = word.upper()
-        elif letters.capitalize() in _PLACES:
-            word, in_a_name = word.capitalize(), not shouting
-        elif not in_a_name or word.islower():
-            word, in_a_name = word.lower(), False
-        words.append(word)
-    text = "".join(words)
-    return text[:1].upper() + text[1:]
-
-
-SECTION_NAMES = {"own": "Taxes, fees and charges", "hospital": "Hospital fees",
-                 "aia": "Money ministries keep and spend"}
-
-
-def _income_record(first_page: int, sections: Dict[str, dict]) -> dict:
-    """One county's income streams, or the reason there is no list."""
-    record = {}
-    for key, title in SECTION_NAMES.items():
-        section = sections.get(key)
-        if section is None:
-            if key == "own":
-                record[key] = {"page": first_page, "streams": [], "absent_reason":
-                               "The report gives this county’s own income as one figure, with no list."}
-            continue
-        entry = {"name": title, "page": section["page"], "target": section["target"] or None,
-                 "received": section["received"], "streams": [], "absent_reason": None}
-        if not section["adds_up"]:
-            entry.update(target=None, received=None)
-            entry["absent_reason"] = (f"The lines printed on p. {section['page']} of the report do not add up "
-                                      "to the total under them, so they are not shown.")
-        elif key == "own" and len(section["streams"]) == 1:
-            entry["absent_reason"] = "The report gives this county’s own income as one figure, with no list."
-        else:
-            for line in section["streams"]:
-                line = {**line, "name": next((n for p, n in SCRAMBLED_NAMES if re.search(p, line["name"])),
-                                             line["name"])}
-                entry["streams"].append({**line, "label": income_label(key, line["name"])})
-        record[key] = entry
-    return record
-
-
-def build_county(report: Report, key: str) -> dict:
-    data = {"tables": {spec.name: _county_table(report, spec, key) for spec in COUNTY_TABLES[key]}}
-    if key == "county_2025_26":
-        data["tables"]["money_in"] = read_receipts_annex({p: report.tables(p) for p in (933, 934)})
-        data["income_streams"] = _streams(report, 58, 905)
-    notes = []
-    for note in COUNTY_NOTES.get(key, ()):
-        report.require(note["page"], note["quote"])
-        notes.append(note)
-    data["notes"] = notes
-    quoted = QUOTED.get(key, {})
-    for block in [quoted.get("money_in", {})] + list(quoted.get("nairobi", {}).values()):
-        for quote in block.get("quotes", ()):
-            report.require(block["page"], quote)
-        for trip in block.get("largest_trips", ()):
-            report.require(trip["page"], trip["printed_amount"])
-        for line in block.get("lines", ()):
-            report.require(block["page"], f"{line['amount']:,}")
-    if quoted:
-        data["quoted"] = quoted
-    return data
-
-
-def _promise(report: Report, aim: dict) -> dict:
-    wanted = flat(aim["indicator"]).replace("-", "")
-    for table in report.tables(aim["page"]):
-        for raw in table:
-            cells = [flat(c or "") for c in raw]
-            at = next((i for i, c in enumerate(cells) if wanted in c.replace("-", "")), None)
-            if at is None or at + 2 >= len(cells):
-                continue
-            printed = [squash(raw[at + 1]), squash(raw[at + 2])]
-            if printed != [aim["promised"], aim["delivered"]]:
-                raise ReportTableError(f"p. {aim['page']} {aim['label']}: prints {printed}")
-            values = [float(printed_number(c)) for c in printed]
-            values = [int(v) if v.is_integer() else v for v in values]
-            row = {
-                "label": aim["label"], "indicator": squash(raw[at]), "promised": values[0],
-                "delivered": None if aim["absent"] else values[1], "delivered_printed": printed[1],
-                "delivered_absent_reason": aim["absent"], "unit": aim["unit"] or "count",
-                "at_one_moment": aim["at_one_moment"], "page": aim["page"],
-            }
-            return row
-    raise ReportTableError(f"p. {aim['page']}: no indicator like {aim['indicator']!r}")
-
-
-def _pieces(sector: str, offices: List[dict], given: int, spent: int) -> List[dict]:
-    pieces, left, used = [], [given, spent], set()
-    for label, pattern, *line in PIECES[sector]:
-        chosen = [o for o in offices if re.search(pattern, o["name"])]
-        if not chosen:
-            continue
-        used.update(o["name"] for o in chosen if not line)
-        if line:
-            rows = [r for o in chosen for r in o["lines"] if re.search(line[0], r["name"], re.I)]
-            if len(rows) != 1:
-                raise ReportTableError(f"{sector}: {label} matches {len(rows)} lines")
-            piece = {"label": label, "given": rows[0]["given"], "spent": rows[0]["spent"],
-                     "part_of": chosen[0]["name"], "line": rows[0]["name"], "pages": [rows[0]["page"]]}
-        else:
-            piece = {"label": label, "given": sum(o["given"] for o in chosen),
-                     "spent": sum(o["spent"] for o in chosen),
-                     "offices": [o["name"] for o in chosen], "pages": sorted({o["page"] for o in chosen})}
-        left[0] -= piece["given"]
-        left[1] -= piece["spent"]
-        pieces.append(piece)
-    # Only when an office is left over: a gap with no office behind it is the
-    # report disagreeing with itself, which ``offices_differ_by`` records.
-    if any(o["name"] not in used for o in offices):
-        pieces.append({"label": "Others", "given": left[0], "spent": left[1],
-                       "worked_out": "The group’s total, less the parts above.",
-                       "pages": sorted({o["page"] for o in offices})})
-    return pieces
-
-
-def build_national(report: Report, key: str) -> dict:
-    where = NATIONAL_PAGES[key]
-    first, last = where["offices"]
-    texts = [""] * (first - 1) + [report.text(p) for p in range(first, last + 1)]
-    tables = {p: report.tables(p) for p in range(first, last + 1)
-              if re.search(r"Sub-?\s*Pro", texts[p - 1])}
-    offices = read_office_totals(tables, texts, first, last)
-    development, recurrent, both = (read_sector_annex({p: report.tables(p)}, p, *where.get("columns", (0, 3))) for p in where["annex"])
-    order = [name for name, _ in SECTOR_STARTS]
-    grouped: Dict[str, List[dict]] = {name: [] for name in order}
-    current = -1
-    for office in offices:
-        if current + 1 < len(order) and re.search(SECTOR_STARTS[current + 1][1], office.name):
-            current += 1
-        grouped[order[current]].append({
-            "name": office.name, "table": office.table, "page": office.page,
-            "given": office.given, "spent": office.spent,
-            "lines": [{"name": n, "given": g, "spent": s, "page": p} for n, g, s, p in office.lines],
-            "lines_add_up": abs(office.lines_given - office.given) <= 1_000_000
-            and abs(office.lines_spent - office.spent) <= 1_000_000,
-        })
-    if current != len(order) - 1:
-        raise ReportTableError(f"offices stop at {order[current]}")
-    if key == "national_2026_27_first_3_months":
-        _repair_repeated_sector_total(grouped["health"], both["rows"]["health"])
-    sectors = []
-    for sector, rows in both["rows"].items():
-        mine = grouped[sector]
-        sectors.append({
-            "id": sector, "name": SECTOR_NAMES[sector], "given": rows["given"], "spent": rows["spent"],
-            "page": rows["page"],
-            "development": {k: development["rows"][sector][k] for k in ("given", "spent", "page")},
-            "recurrent": {k: recurrent["rows"][sector][k] for k in ("given", "spent", "page")},
-            "offices": [{k: v for k, v in o.items() if k != "lines"} for o in mine],
-            "offices_differ_by": {"given": sum(o["given"] for o in mine) - rows["given"],
-                                  "spent": sum(o["spent"] for o in mine) - rows["spent"]},
-            "parts": _pieces(sector, mine, rows["given"], rows["spent"]),
-            "promises": [_promise(report, a) for a in AIMS.get(key, ()) if a["sector"] == sector],
-        })
-    sectors.sort(key=lambda s: -s["given"])
-    stages = QUOTED[key]["stages"]
-    for quote in stages["quotes"]:
-        report.require(stages["page"], quote)
-    if "year_before" in stages:
-        report.require(stages["page"], stages["year_before"]["quote"])
-    bills = QUOTED[key].get("unpaid_bills")
-    for quote in bills["quotes"] if bills else ():
-        report.require(bills["page"], quote)
-    if bills and abs(bills["ministries"] + bills["state_companies"] - bills["total"]) > 10:
-        raise ReportTableError("national unpaid bills do not add up")
-    return {"sectors": sectors, "total": both["total"], "budget_stages": stages, "unpaid_bills": bills}
-
-
-def _repair_repeated_sector_total(offices: List[dict], sector: dict) -> None:
-    """Table 4.154 ends with the whole sector's total, not its own office's."""
+def _repair_repeated_sector_total(grouped: Dict[str, List[dict]], groups: Dict[str, dict]) -> None:
+    """Table 4.154 of 2026/27's first quarter ends with the whole health group's total, not its own office's."""
+    offices, sector = grouped["health"], groups["health"]
     office = next(o for o in offices if o["name"].startswith("Public Health"
                   ) or "Public Health" in o["name"])
     others = [o for o in offices if o is not office]
@@ -857,6 +433,24 @@ def build_census(path: Path) -> dict:
             "printed_total": census.national_total}
 
 
+def by_hand(key: str) -> ByHand:
+    """Everything a person wrote for this report."""
+    return ByHand(
+        misprints=MISPRINTS.get(key, ()), not_reported=NOT_REPORTED.get(key, ()), nil=NIL.get(key, {}),
+        notes=COUNTY_NOTES.get(key, ()), quoted=QUOTED.get(key, {}), aims=AIMS.get(key, ()), without=WITHOUT.get(key, ()),
+        repair=_repair_repeated_sector_total if key == "national_2026_27_first_3_months" else None)
+
+
+def read(path: Path, key: str) -> dict:
+    """What the reader makes of it, in the shape of the file. A file has no count of pages and no list of promises kept."""
+    meta = REPORTS[key]
+    reading = read_report(path, kind=meta["level"], year=meta["year"], part=meta["part"] or "", by_hand=by_hand(key))
+    if reading.body is None:
+        raise SystemExit(f"{path.name}: {reading.checks[-1]}")
+    body = {name: part for name, part in reading.body.items() if name not in ("page_count", "promises_kept")}
+    return body
+
+
 def build(folder: Path, keys: Optional[List[str]] = None) -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for key in keys or [*REPORTS, "census_2019"]:
@@ -871,10 +465,9 @@ def build(folder: Path, keys: Optional[List[str]] = None) -> None:
             document["publisher"] = "Kenya National Bureau of Statistics"
             del document["money_unit"]
             document.update(build_census(path))
-        elif meta["level"] == "county":
-            document.update(build_county(Report(path), key))
         else:
-            document.update(build_national(Report(path), key))
+            assert (meta["covers_from"], meta["covers_to"]) == dates_of(meta["year"], meta["part"] or "")
+            document.update(read(path, key))
         target = OUTPUT / f"{key}.json"
         target.write_text(json.dumps(document, ensure_ascii=False, indent=1, sort_keys=False) + "\n")
         print(f"{key}: {target.stat().st_size:,} bytes")
