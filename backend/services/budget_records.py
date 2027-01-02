@@ -568,6 +568,26 @@ def money_score_inputs(report: dict, slug: str) -> Optional[dict]:
     }
 
 
+def county_score(name: str, asked: Optional[str], **stored) -> dict:
+    """The figures behind a county's money score, out of the report readers see.
+
+    ``stored`` is what our own table holds. The night fills that table before the
+    owner has looked, so the newest year never comes from there. An older year
+    somebody asks for does, as before, and a newer one than readers see has none.
+    """
+    report = newest_full_year("county")
+    year = year_key(asked) if asked else report["year"]
+    if year and year < report["year"]:
+        return {"figures": stored, "sources": {}, "basis": None}
+    inputs = money_score_inputs(report, county_slug(name)) if year == report["year"] else None
+    if inputs is None:
+        return {"figures": dict.fromkeys(stored), "sources": {}, "basis": None}
+    label = f"FY{inputs['year']}"
+    return {"figures": inputs["figures"], "basis": inputs["basis"], "sources": {
+        "budget_absorption": (label, inputs["url"], None), "own_source_revenue": (label, inputs["url"], None),
+        "pending_bills": (label, inputs["url"], inputs["as_at"])}}
+
+
 # ── Ministries ──────────────────────────────────────────────────────────────
 
 def _money(row: dict) -> dict:

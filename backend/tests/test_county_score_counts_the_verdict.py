@@ -9,6 +9,8 @@ from models import (
 from services.audit_accounts import county_years
 from services.county_financial_health import scored_audit
 
+pytestmark = pytest.mark.usefixtures("score_from_our_table")
+
 STATUS = {"clean": "clean", "parts": "qualified", "wrong": "adverse", "unjudged": "disclaimer"}
 FINDINGS_SAY = {
     "status": "qualified", "measurement_basis": "finding_severity",

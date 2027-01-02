@@ -8,6 +8,8 @@ from models import (
     Severity, SourceDocument, DocumentType,
 )
 
+pytestmark = pytest.mark.usefixtures("score_from_our_table")
+
 
 @pytest.fixture
 def health_county(db_session, seed_country, seed_source_doc):

@@ -45,3 +45,15 @@ def pipeline_health_database(tmp_path, monkeypatch):
     finally:
         engine.dispose()
         db_path.unlink(missing_ok=True)
+
+
+@pytest.fixture
+def score_from_our_table(monkeypatch):
+    """A money score out of the rows a test wrote, as for an older year somebody asks for.
+
+    The newest year's comes out of the report readers see: ``test_money_scores_follow_the_report.py``.
+    """
+    from services import budget_records
+
+    monkeypatch.setattr(budget_records, "county_score",
+                        lambda _name, _asked, **stored: {"figures": stored, "sources": {}, "basis": None})

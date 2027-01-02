@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 import httpx
 import uvicorn
 from config.settings import settings
+from services import budget_records
 from services.audit_derived import derive_unaccounted_cases
 from services.imf_dsa import kenya_dsa_rating
 from services.publication_gate import (
@@ -3531,7 +3532,8 @@ async def get_counties(fiscal_year: Optional[str] = None, include_gcp: bool = Fa
                 _published_budget = financial_summary(
                     budget_lines, budget_lines[0].period if budget_lines else None
                 )
-                _health = county_financial_health(
+                _score = budget_records.county_score(
+                    e.canonical_name, fiscal_year,
                     total_allocated=_published_budget["total_allocation"],
                     total_spent=_published_budget["total_spent"],
                     pending_bills=pending_bills
@@ -3541,9 +3543,11 @@ async def get_counties(fiscal_year: Optional[str] = None, include_gcp: bool = Fa
                         budget_currency=_published_budget["currency"],
                     )
                     else None,
-                    audit_status=scored_audit(_audit_signal, e.canonical_name)["status"],
                     own_source_target=county_own_source_target(budget_lines),
                     own_source_actual=county_own_source_revenue(budget_lines),
+                )
+                _health = county_financial_health(
+                    audit_status=scored_audit(_audit_signal, e.canonical_name)["status"], **_score["figures"]
                 )
                 health_score = _health["score"] if _health else None
 
@@ -3953,7 +3957,8 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                 _published_budget = financial_summary(
                     budget_lines, budget_lines[0].period if budget_lines else None
                 )
-                _health = county_financial_health(
+                _score = budget_records.county_score(
+                    e.canonical_name, fiscal_year,
                     total_allocated=_published_budget["total_allocation"],
                     total_spent=_published_budget["total_spent"],
                     pending_bills=pending_bills
@@ -3963,9 +3968,11 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                         budget_currency=_published_budget["currency"],
                     )
                     else None,
-                    audit_status=scored_audit(_audit_signal, e.canonical_name)["status"],
                     own_source_target=county_own_source_target(budget_lines),
                     own_source_actual=county_own_source_revenue(budget_lines),
+                )
+                _health = county_financial_health(
+                    audit_status=scored_audit(_audit_signal, e.canonical_name)["status"], **_score["figures"]
                 )
                 health_score = _health["score"] if _health else None
 
@@ -4478,7 +4485,8 @@ async def get_county_comprehensive(
                 budget_lines, budget_lines[0].period if budget_lines else None
             )
             _health_revenue = _county_revenue_for_lines(budget_lines)
-            _health = county_financial_health(
+            _score = budget_records.county_score(
+                entity.canonical_name, fiscal_year,
                 total_allocated=_published_budget["total_allocation"],
                 total_spent=_published_budget["total_spent"],
                 pending_bills=pending_bills
@@ -4488,33 +4496,29 @@ async def get_county_comprehensive(
                     budget_currency=_published_budget["currency"],
                 )
                 else None,
-                audit_status=_scored_audit["status"],
                 own_source_target=_health_revenue["own_source_target"],
                 own_source_actual=_health_revenue["local_revenue"],
             )
+            _scored = _score["figures"]
+            _health = county_financial_health(audit_status=_scored_audit["status"], **_scored)
             health_score = _health["score"] if _health else None
             grade = _health["grade"] if _health else None
 
             # Disclose the actual numerator and denominator of this site's
             # index. Absent components have no effective weight; a reported
             # zero remains an included component.
-            _own_source_target = _health_revenue["own_source_target"]
-            _own_source_actual = _health_revenue["local_revenue"]
+            _own_source_target = _scored["own_source_target"]
+            _own_source_actual = _scored["own_source_actual"]
             _available = {
-                "budget_absorption": _published_budget["total_allocation"] is not None
-                and _published_budget["total_allocation"] > 0
-                and _published_budget["total_spent"] is not None,
+                "budget_absorption": _scored["total_allocated"] is not None
+                and _scored["total_allocated"] > 0
+                and _scored["total_spent"] is not None,
                 "own_source_revenue": _own_source_target is not None
                 and _own_source_target > 0
                 and _own_source_actual is not None,
-                "pending_bills": _published_budget["total_allocation"] is not None
-                and _published_budget["total_allocation"] > 0
-                and pending_bills is not None
-                and pending_budget_compatible(
-                    loans,
-                    _published_budget["fiscal_period"],
-                    budget_currency=_published_budget["currency"],
-                ),
+                "pending_bills": _scored["total_allocated"] is not None
+                and _scored["total_allocated"] > 0
+                and _scored["pending_bills"] is not None,
                 "audit_opinion": _scored_audit["status"] in _AUDIT_OPINION_SCORES,
             }
             _unavailable_reasons = {
@@ -4532,10 +4536,10 @@ async def get_county_comprehensive(
                 ),
                 "pending_bills": (
                     "budget_unavailable"
-                    if _published_budget["total_allocation"] is None
-                    or _published_budget["total_allocation"] <= 0
+                    if _scored["total_allocated"] is None
+                    or _scored["total_allocated"] <= 0
                     else "pending_budget_period_mismatch"
-                    if pending_bills is not None
+                    if pending_bills is not None and not _score["sources"]
                     else (
                         county_pending_bills_details(loans).get("absent_reason")
                         if loans
@@ -4581,6 +4585,8 @@ async def get_county_comprehensive(
                 if len(_pending_periods) > 1 or len(_pending_dates) > 1
                 else "mixed_pending_sources" if len(_pending_urls) > 1 else None
             )
+            if _score["sources"]:
+                _pending_warning = None  # one report, one date
             _component_source = {
                 "budget_absorption": (
                     budget_fy_label,
@@ -4606,6 +4612,7 @@ async def get_county_comprehensive(
                     _scored_audit["source_url"],
                     None,
                 ),
+                **_score["sources"],
             }
             _health_components = [
                 {
@@ -4614,7 +4621,7 @@ async def get_county_comprehensive(
                     "source_url": _component_source[component["name"]][1],
                     "as_at": _component_source[component["name"]][2],
                     "measurement_basis": (
-                        _health_revenue["local_revenue_basis"]
+                        _score["basis"] or _health_revenue["local_revenue_basis"]
                         if component["name"] == "own_source_revenue"
                         else _scored_audit["measurement_basis"]
                         if component["name"] == "audit_opinion"
