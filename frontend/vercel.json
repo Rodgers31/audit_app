@@ -11,6 +11,7 @@
       "codex/consolidated-execution-20261104": false
     }
   },
+  "crons": [{ "path": "/api/cron/server-watch", "schedule": "*/5 * * * *" }],
   "redirects": [
     {
       "source": "/(.*)",

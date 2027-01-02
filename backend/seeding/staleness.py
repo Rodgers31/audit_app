@@ -979,6 +979,8 @@ def check_ingestion_freshness(
     """
     from models import IngestionJob
 
+    from .old_figures import was_put_back
+
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(days=MAX_DAYS_SINCE_LIVE)
     findings: List[Finding] = []
@@ -995,7 +997,8 @@ def check_ingestion_freshness(
         # letting it through would post a permanent "provenance unknown" WARN
         # about the gate's own bookkeeping. A gate that generates its own
         # noise gets muted along with everything beside it.
-        if job.domain == ROW_CENSUS_DOMAIN:
+        # Putting old figures back reads no publisher, so it says nothing about one.
+        if job.domain == ROW_CENSUS_DOMAIN or was_put_back(job):
             continue
         seen.setdefault(job.domain, []).append(job)
 
@@ -1414,10 +1417,12 @@ def hollow_run_findings(jobs: Iterable) -> List[Finding]:
     An unrecorded mode is therefore a FAIL, not a pass — the whole freshness
     module exists because an absent signal was being read as a good one.
     """
+    from .old_figures import was_put_back
+
     findings: List[Finding] = []
     for job in latest_job_per_domain(jobs):
         domain = getattr(job, "domain", None)
-        if domain in NON_PUBLISHER_DOMAINS:
+        if domain in NON_PUBLISHER_DOMAINS or was_put_back(job):
             continue
         if kept_through_outage(job):
             findings.append(Finding(
@@ -1876,6 +1881,9 @@ def run_all(
     that check is — the nightly passes the counts it already computed for
     its own floors.
     """
+    from .night_switches import switched_off
+
+    off = switched_off(session)
     findings = (
         check_table_freshness(session, now)
         + check_series_freshness(session, now)
@@ -1890,7 +1898,36 @@ def run_all(
     from .edition_gates import check_publisher_editions
 
     findings += check_publisher_editions(session)
-    return findings
+    return excuse_switched_off(findings, off)
+
+
+#: Which sources bring the figures a check is about, where its name doesn't say.
+_BROUGHT_BY = {
+    "Audit findings": ("audits",),
+    COUNTY_AUDIT_LABEL: ("audits",),
+    "Budget lines": ("counties_budget", "national_budget"),
+    "Economic indicators": ("economic_indicators",),
+    "Monthly inflation (CBK 12-month CPI)": ("economic_indicators",),
+    "stalled_projects edition": ("stalled_projects",),
+    FISCAL_SPLIT_LABEL: ("fiscal_summary",),
+}
+
+
+def excuse_switched_off(findings: List[Finding], off) -> List[Finding]:
+    """The owner told the night to leave these out, so their old figures hold nothing back.
+
+    A FAIL here keeps every page from being refreshed, also for the sources
+    that were read. It stays in the record as a warning.
+    """
+    from .edition_gates import EDITION_RULES
+
+    by_label = {**_BROUGHT_BY, **{rule.label: (rule.domain,) for rule in EDITION_RULES}}
+    return [
+        Finding(WARN, finding.label, f"switched off by the owner, figures kept. {finding.message}")
+        if finding.level == FAIL and set(by_label.get(finding.label, (finding.label.removesuffix(" ingestion"),))) & set(off)
+        else finding
+        for finding in findings
+    ]
 
 
 __all__ = [
@@ -1918,6 +1955,7 @@ __all__ = [
     "check_series_freshness",
     "check_stalled_projects_edition",
     "check_table_freshness",
+    "excuse_switched_off",
     "hollow_run_findings",
     "in_publication_lull",
     "latest_job_per_domain",

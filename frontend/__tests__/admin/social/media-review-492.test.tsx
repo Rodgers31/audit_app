@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SocialMedia from '@/components/admin/social/SocialMedia';
-import MediaUpload from '@/components/admin/social/media/MediaUpload';
+import AddPicture from '@/components/admin/pictures/AddPicture';
+import { addPicture, drawFiles } from '../../../tests/addPicture';
 import api from '@/lib/api/axios';
-import { decodeMediaAsset, decodeMediaCapabilities, MediaCapabilities, MediaMime } from '@/lib/api/socialMedia';
+import { decodeMediaAsset, decodeMediaCapabilities, decodeMediaUsage, MediaCapabilities, MediaMime } from '@/lib/api/socialMedia';
 
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: true }) }));
@@ -15,52 +16,39 @@ function capabilities(allowed: MediaMime[], reason: string | null = null): Media
 function mount(tree: React.ReactNode) {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{tree}</QueryClientProvider>);
 }
-function upload(data: MediaCapabilities) {
-  return <MediaUpload capabilities={data} contextKey='Master' onSelect={jest.fn()} onClose={jest.fn()} onBusy={jest.fn()} />;
-}
 beforeEach(() => jest.clearAllMocks());
 
 test.each([
-  { allowed: ['image/jpeg', 'image/png', 'video/mp4'], image: 'JPEG/PNG', video: true },
-  { allowed: ['image/jpeg', 'image/png'], image: 'JPEG/PNG', video: false },
-  { allowed: ['image/jpeg'], image: 'JPEG', video: false },
-  { allowed: ['image/png'], image: 'PNG', video: false },
-  { allowed: ['video/mp4'], image: null, video: true },
-] as { allowed: MediaMime[]; image: string | null; video: boolean }[])('upload instructions follow advertised formats: $allowed', ({ allowed, image, video }) => {
-  mount(upload(capabilities(allowed)));
-  const instructions = screen.getByText(/Files are checked before they can be selected/);
-  if (image) expect(instructions).toHaveTextContent(`${image} up to 10 MiB.`);
-  else expect(instructions).toHaveTextContent('Image inspection is unavailable.');
-  if (!allowed.includes('image/jpeg')) expect(instructions).not.toHaveTextContent('JPEG');
-  if (!allowed.includes('image/png')) expect(instructions).not.toHaveTextContent('PNG');
-  if (video) expect(instructions).toHaveTextContent('H.264 MP4 with optional AAC up to 50 MiB and 120 seconds.');
-  else {
-    expect(instructions).toHaveTextContent('Video inspection is unavailable.');
-    expect(instructions).not.toHaveTextContent('H.264 MP4');
-  }
-  expect(screen.getByLabelText('Media file')).toHaveAttribute('accept', allowed.join(','));
+  { allowed: ['image/jpeg', 'image/png', 'video/mp4'], words: 'Use a JPEG or PNG picture, or an MP4 video.' },
+  { allowed: ['image/jpeg', 'image/png'], words: 'Use a JPEG or PNG picture.' },
+] as { allowed: MediaMime[]; words: string }[])('what can be added follows what the store takes: $allowed', async ({ allowed, words }) => {
+  get.mockResolvedValue({ data: capabilities(allowed) });
+  mount(<AddPicture onAdded={jest.fn()} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Choose a file' })).toBeEnabled());
+  const input = screen.getByLabelText('Choose a file', { selector: 'input' });
+  expect(input).toHaveAttribute('accept', allowed.join(','));
+  fireEvent.change(input, { target: { files: [new File(['x'], 'plan.gif', { type: 'image/gif' })] } });
+  expect(screen.getByRole('alert')).toHaveTextContent(words);
 });
 
-test('an open panel stops advertising and accepting uploads when capability disappears', () => {
-  const qc = new QueryClient(), wrap = (data: MediaCapabilities) => <QueryClientProvider client={qc}>{upload(data)}</QueryClientProvider>;
-  const view = render(wrap(capabilities(['image/png'])));
-  fireEvent.change(screen.getByLabelText('Media file'), { target: { files: [new File(['png'], 'proof.png', { type: 'image/png' })] } });
-  expect(screen.getByRole('button', { name: 'Upload and inspect' })).toBeEnabled();
-  view.rerender(wrap(capabilities([], 'Required media inspectors are unavailable.')));
-  expect(screen.getByText('Required media inspectors are unavailable.')).toBeInTheDocument();
-  expect(screen.queryByText(/JPEG|PNG|H\.264 MP4/)).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Media file')).toBeDisabled();
-  expect(screen.getByLabelText('Default media alt text')).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Upload and inspect' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Upload and inspect' }));
+test('an open panel stops taking uploads when the store goes off', async () => {
+  drawFiles(); get.mockResolvedValue({ data: capabilities(['image/png']) });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><SocialMedia label='Post' media={[]} onChange={jest.fn()} /></QueryClientProvider>);
+  await addPicture({ save: false });
+  get.mockResolvedValue({ data: capabilities([], 'Required media inspectors are unavailable.') });
+  await act(async () => { await qc.invalidateQueries(); });
+  expect(await screen.findByText('Pictures can’t be saved yet. The picture store is off.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save it' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Save it' }));
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Close upload' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
 });
 
-test('unavailable uploads have a fallback explanation', () => {
-  mount(upload(capabilities([])));
-  expect(screen.getByText('Private media uploads are unavailable.')).toBeInTheDocument();
-  expect(screen.getByLabelText('Media file')).toBeDisabled();
+const usage = { asset: { id: '00000000-0000-4000-8000-000000000101', version: 3, filename: 'proof.png', state: 'ready', mime_type: 'image/png', byte_size: 4, sha256: 'a'.repeat(64), width: 2, height: 2, duration_ms: null, default_alt_text: null, safe_error: null, created_at: '2026-10-18T00:00:00Z' }, references: [], total: 0, page: 1, page_size: 20, has_more: false, archive_eligible: true, archive_reason: 'x' };
+test.each([{ ...usage, total: 1 }, { ...usage, has_more: true }, { ...usage, page_size: true }, { ...usage, extra: 'not allowed' }])('which posts use a picture is refused in another shape: %#', input => {
+  expect(() => decodeMediaUsage(usage)).not.toThrow();
+  expect(() => decodeMediaUsage(input)).toThrow();
 });
 
 test.each([...Array.from({ length: 32 }, (_, i) => i), 127])('client rejects filename control U+%i already rejected at the request boundary', codepoint => {
@@ -81,12 +69,12 @@ test.each(contradictory)('contradictory capabilities fail closed in decoder and 
   expect(() => decodeMediaCapabilities(data)).toThrow('The media service returned an invalid response.');
   get.mockResolvedValue({ data });
   mount(<SocialMedia label='Master' media={[]} onChange={jest.fn()} />);
-  await waitFor(() => expect(screen.getByText('The private media service is unavailable. Existing references are retained.')).toBeInTheDocument());
-  const button = screen.getByRole('button', { name: 'Upload media' });
+  await waitFor(() => expect(screen.getByText('We can’t tell right now if pictures can be added. The ones here are kept.')).toBeInTheDocument());
+  const button = screen.getByRole('button', { name: 'Add a picture or video' });
   expect(button).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Choose from library' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Pick one you added before' })).toBeDisabled();
   fireEvent.click(button);
-  expect(screen.queryByRole('heading', { name: 'Upload original media' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Drop a picture or video here')).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
 import '../../../tests/socialRecoveryCrypto';

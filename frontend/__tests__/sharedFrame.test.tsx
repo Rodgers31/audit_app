@@ -14,7 +14,6 @@ import AuthModal from '@/components/AuthModal';
 import KitPreviewPage from '@/app/kit-preview/page';
 import CorrectionsPage from '@/components/corrections/CorrectionsPage';
 import { CHANGED_FIGURES } from '@/data/corrections';
-import { correctionPrefill } from '@/lib/corrections/contracts';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 // This test browser has no dialogs of its own.
@@ -52,10 +51,8 @@ it('ties each name in the sign-in panel to its field, and says why it opened', (
 });
 
 describe('Corrections', () => {
-  const target = correctionPrefill(undefined, undefined);
-
   it('says there are none yet, with a way to report a wrong figure, while nothing is live', () => {
-    render(<CorrectionsPage target={target} transport={null} />);
+    render(<CorrectionsPage page='' form={null} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Corrections' })).toBeInTheDocument();
     expect(screen.getByText('No corrections yet. Tell us if a figure is wrong.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Report a wrong figure' })).toHaveAttribute('href', 'mailto:auditgava@gmail.com');
@@ -63,7 +60,7 @@ describe('Corrections', () => {
 
   it('shows an entry only once it has the day the right figure went live', () => {
     const [first, second] = CHANGED_FIGURES;
-    render(<CorrectionsPage target={target} transport={null} changed={[{ ...first, live: '2026-12-22' }, second]} />);
+    render(<CorrectionsPage page='' form={null} changed={[{ ...first, live: '2026-12-22' }, second]} />);
     expect(within(screen.getByRole('listitem')).getByText(first.what.en)).toBeInTheDocument();
     expect(screen.queryByText(second.what.en)).not.toBeInTheDocument();
     expect(screen.queryByText(/No corrections yet/)).not.toBeInTheDocument();

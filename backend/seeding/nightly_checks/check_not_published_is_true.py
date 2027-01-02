@@ -74,8 +74,7 @@ def _names(slugs) -> str:
 
 
 def dropped_figures(session) -> list[str]:
-    report = max((r for r in map(budget_records.load, budget_records.COUNTY_REPORTS) if r["part"] is None),
-                 key=lambda r: r["covers_to"])
+    report = budget_records.newest_full_year("county")
     shown = _shown(session, report)
     if not shown["counties"]:
         return ["The database holds no counties, so nothing could be compared with the report."]
@@ -107,8 +106,7 @@ def covers(slug: str):
 
 
 def _in_use(level: str):
-    keys = budget_records.COUNTY_REPORTS if level == "county" else budget_records.NATIONAL_REPORTS
-    return max((int(r["year"][:4]), 12 if r["part"] is None else 3) for r in map(budget_records.load, keys))
+    return max(map(budget_records.covers, budget_records.reports(level)))
 
 
 def _read(url: str) -> str:

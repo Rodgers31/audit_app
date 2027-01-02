@@ -33,7 +33,10 @@ def test_every_table_adds_up_to_the_total_the_report_prints():
     assert reviewed_tables() == []
 
 
-@pytest.mark.parametrize("key,table", [(k, t) for k in records.COUNTY_REPORTS for t in records.load(k)["tables"]])
+COUNTY_FILES = [path.stem for path in sorted(records.FOLDER.glob("county_*.json"))]
+
+
+@pytest.mark.parametrize("key,table", [(k, t) for k in COUNTY_FILES for t in records.load(k)["tables"]])
 def test_every_table_names_all_47_counties_and_the_page_of_each(key, table):
     entry = records.load(key)["tables"][table]
     assert len(entry["rows"]) == 47
@@ -104,12 +107,12 @@ def test_a_wrong_cell_shows_up_as_a_gap_with_the_total():
     good = records.load("county_2025_26")
     bad = copy.deepcopy(good)
     bad["tables"]["budget"]["rows"]["baringo"]["budget"] += 300_000
-    original = records.load
+    original = records.reports
     try:
-        records.load = lambda key: bad if key == "county_2025_26" else original(key)
+        records.reports = lambda level: [bad if r is good else r for r in original(level)]
         found = check.reviewed_tables()
     finally:
-        records.load = original
+        records.reports = original
     assert len(found) == 1 and "Table 2.5" in found[0] and "budget" in found[0]
 
 

@@ -35,10 +35,10 @@ test('typed system DTO accepts a missing worker heartbeat without manufacturing 
 });
 test('future schedule uses its selected zone and rejects DST gaps or invalid dates', () => {
   expect(resolveCivilTime('2027-01-05T10:00', 'Africa/Nairobi').candidates).toEqual([{ utc: '2027-01-05T07:00:00.000Z', offset: '+03:00' }]);
-  expect(resolveCivilTime('2027-03-14T02:30', 'America/Chicago').error).toMatch(/does not exist/);
+  expect(resolveCivilTime('2027-03-14T02:30', 'America/Chicago').error).toMatch(/doesn’t exist/);
   expect(resolveCivilTime('2027-11-07T01:30', 'America/Chicago').candidates).toEqual([{ utc: '2027-11-07T07:30:00.000Z', offset: '-06:00' }, { utc: '2027-11-07T06:30:00.000Z', offset: '-05:00' }]);
   expect(resolveCivilTime('2027-02-30T10:00', 'Africa/Nairobi').error).toBeDefined();
-  expect(resolveCivilTime('2027-01-05T10:00', 'Not/AZone').error).toMatch(/IANA/);
+  expect(resolveCivilTime('2027-01-05T10:00', 'Not/AZone').error).toMatch(/time zone/);
 });
 
 

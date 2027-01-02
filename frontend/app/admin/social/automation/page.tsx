@@ -1,5 +1,10 @@
-'use client';
-import { Suspense } from 'react';
-import PageShell from '@/components/admin/AdminPageShell';
-import SocialAutomation from '@/components/admin/social/SocialAutomation';
-export default function AutomationPage() { return <PageShell title='Source checks & draft controls' subtitle='Find out why a source did or did not produce a draft.' back={{ href: '/admin/social', label: 'Social publishing' }}><Suspense fallback={<p role='status'>Loading source selection…</p>}><SocialAutomation /></Suspense></PageShell>; }
+import { redirect } from 'next/navigation';
+
+/** Moved. A link to one load's check still opens that load. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ domain?: string | string[]; job?: string | string[] }> }) {
+  const { domain, job } = await searchParams;
+  const kept = new URLSearchParams();
+  if (typeof domain === 'string' && /^[a-z_]{1,100}$/.test(domain)) kept.set('domain', domain);
+  if (typeof job === 'string' && /^[1-9]\d{0,9}$/.test(job)) kept.set('job', job);
+  redirect(`/admin/settings/drafts${kept.size ? `?${kept}` : ''}`);
+}

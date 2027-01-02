@@ -22,7 +22,7 @@ function shell() {
   return { heading: heading!.parentElement!, content: content! };
 }
 
-test.each(['/admin', '/admin/', '/admin/etl', '/admin/social/new', '/status'])(
+test.each(['/admin', '/admin/', '/admin/data/run/counties_budget', '/admin/social/new', '/status'])(
   'access-guarded route %s shows heading and content without an extra entrance fade',
   pathname => {
     mockPathname = pathname;

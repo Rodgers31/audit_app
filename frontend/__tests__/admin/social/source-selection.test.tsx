@@ -29,12 +29,12 @@ beforeEach(()=>{jest.clearAllMocks();mockActor='00000000-0000-4000-8000-00000000
 });
 function mount(){const qc=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0},mutations:{retry:false}}});const wrap=()=> <QueryClientProvider client={qc}><GenerationPreview/></QueryClientProvider>;return {...render(wrap()),qc,wrap};}
 async function choose(id='7'){
-  await screen.findByRole('option',{name:/job #7/});
-  fireEvent.change(screen.getByLabelText('Completed live job'),{target:{value:id}});
-  await waitFor(()=>expect(screen.getByRole('button',{name:'2. Preview without saving'})).toBeEnabled());
+  await screen.findByRole('option',{name:/load 7/});
+  fireEvent.change(screen.getByLabelText('Load'),{target:{value:id}});
+  await waitFor(()=>expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeEnabled());
 }
-async function preview(){fireEvent.click(screen.getByRole('button',{name:'2. Preview without saving'}));await screen.findByRole('heading',{name:'Preview outcome'});}
-async function detect(){fireEvent.click(screen.getByText('3. Run explicit detection for this preview'));fireEvent.change(screen.getByLabelText('Reason for this manual action'),{target:{value:'Independent explicit source check'}});fireEvent.click(screen.getByRole('button',{name:'Confirm manual detection'}));}
+async function preview(){fireEvent.click(screen.getByRole('button',{name:'2. Look, and save nothing'}));await screen.findByRole('heading',{name:'What it found'});}
+async function detect(){fireEvent.click(screen.getByText('3. Write the drafts'));fireEvent.change(screen.getByLabelText('Why are you doing this?'),{target:{value:'Independent explicit source check'}});fireEvent.click(screen.getByRole('button',{name:'Write the drafts'}));}
 
 test('normal named selection previews without writes, then reasoned detection retains exact batch and backfill choice',async()=>{
   mount();await choose();
@@ -47,9 +47,9 @@ test('normal named selection previews without writes, then reasoned detection re
 
 test('report/financial switch invalidates preview and resolves extraction IDs rather than reusing financial IDs',async()=>{
   mount();await choose();await preview();
-  fireEvent.change(screen.getByLabelText('Content to check'),{target:{value:'report'}});
-  await waitFor(()=>expect(screen.queryByRole('heading',{name:'Preview outcome'})).not.toBeInTheDocument());
-  await waitFor(()=>expect(screen.getByRole('button',{name:'2. Preview without saving'})).toBeEnabled());
+  fireEvent.change(screen.getByLabelText('What to look for'),{target:{value:'report'}});
+  await waitFor(()=>expect(screen.queryByRole('heading',{name:'What it found'})).not.toBeInTheDocument());
+  await waitFor(()=>expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeEnabled());
   await preview();expect(post.mock.calls[1][1]).toEqual(expect.objectContaining({reports:true,record_ids:[900]}));
   await detect();await waitFor(()=>expect(post).toHaveBeenCalledTimes(3));
   expect(post.mock.calls[2][0]).toBe('/admin/social/generation/detect-reports');
@@ -58,41 +58,41 @@ test('report/financial switch invalidates preview and resolves extraction IDs ra
 
 test('historic backfill stays explicit and requires a new preview',async()=>{
   mount();await choose();await preview();
-  fireEvent.click(screen.getByText('Historic draft or evidence refresh'));
-  fireEvent.click(screen.getByLabelText('Explicitly preview a backfill or refresh'));
-  expect(screen.queryByRole('heading',{name:'Preview outcome'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Write about an older figure'));
+  fireEvent.click(screen.getByLabelText('Look at it as if it were new'));
+  expect(screen.queryByRole('heading',{name:'What it found'})).not.toBeInTheDocument();
   await preview();expect(post.mock.calls[1][1].backfill).toBe(true);
-  expect(screen.getByText(/manual action.*historic draft/)).toBeInTheDocument();
+  expect(screen.getByText(/a draft about an older figure/)).toBeInTheDocument();
   await detect();await waitFor(()=>expect(post).toHaveBeenCalledTimes(3));expect(post.mock.calls[2][1].backfill).toBe(true);
 });
 
 test('runtime-off preview cannot become an enabled detection control',async()=>{
   post.mockImplementation(async(_path,body)=>({data:{drafts_enabled:false,results:body.record_ids.map((record_id:number)=>({record_id,status:'baseline',reason:'first_observation',source_document_id:3}))}}));
   mount();await choose();await preview();
-  fireEvent.click(screen.getByText('3. Run explicit detection for this preview'));
-  fireEvent.change(screen.getByLabelText('Reason for this manual action'),{target:{value:'A valid independent reason'}});
-  expect(screen.getByRole('button',{name:'Confirm manual detection'})).toBeDisabled();
+  fireEvent.click(screen.getByText('3. Write the drafts'));
+  fireEvent.change(screen.getByLabelText('Why are you doing this?'),{target:{value:'A valid independent reason'}});
+  expect(screen.getByRole('button',{name:'Write the drafts'})).toBeDisabled();
   expect(post).toHaveBeenCalledTimes(1);
 });
 
 test('late old record list cannot supply the newly selected job',async()=>{
   const old=deferred<any>(),original=get.getMockImplementation()!;
   get.mockImplementation((path,config)=>path.endsWith('/source-records')&&config.params.ingestion_id===7?old.promise:original(path,config));
-  mount();await screen.findByRole('option',{name:/job #7/});fireEvent.change(screen.getByLabelText('Completed live job'),{target:{value:'7'}});
+  mount();await screen.findByRole('option',{name:/load 7/});fireEvent.change(screen.getByLabelText('Load'),{target:{value:'7'}});
   await waitFor(()=>expect(get.mock.calls.some(([p,c])=>p.endsWith('/source-records')&&c.params.ingestion_id===7)).toBe(true));
-  fireEvent.change(screen.getByLabelText('Completed live job'),{target:{value:'8'}});
-  await waitFor(()=>expect(screen.getByRole('button',{name:'2. Preview without saving'})).toBeEnabled());
+  fireEvent.change(screen.getByLabelText('Load'),{target:{value:'8'}});
+  await waitFor(()=>expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeEnabled());
   await act(async()=>old.resolve({data:source({domain:'pending_bills',ingestion_id:7,reports:false,page:1})}));
   await preview();expect(post.mock.calls[0][1]).toEqual(expect.objectContaining({ingestion_id:8,record_ids:[80]}));
 });
 
 test('late old preview cannot reappear for a new administrator',async()=>{
   const pending=deferred<any>();post.mockImplementation(()=>pending.promise);
-  const view=mount();await choose();fireEvent.click(screen.getByRole('button',{name:'2. Preview without saving'}));
+  const view=mount();await choose();fireEvent.click(screen.getByRole('button',{name:'2. Look, and save nothing'}));
   await waitFor(()=>expect(post).toHaveBeenCalledTimes(1));mockActor='00000000-0000-4000-8000-000000000002';view.rerender(view.wrap());
   await act(async()=>pending.resolve({data:{drafts_enabled:true,results:[{record_id:70,status:'eligible_change',reason:'semantic_evidence_changed',source_document_id:3}]}}));
   await waitFor(()=>expect(screen.queryByRole('status',{name:/checking/i})).not.toBeInTheDocument());
-  if(screen.queryByRole('heading',{name:'Preview outcome'}))throw Error('LATE_PREVIEW_CROSSED_ACTOR');
+  if(screen.queryByRole('heading',{name:'What it found'}))throw Error('LATE_PREVIEW_CROSSED_ACTOR');
 });
 
 test('late detection acknowledgement is not presented under a new administrator',async()=>{
@@ -101,7 +101,7 @@ test('late detection acknowledgement is not presented under a new administrator'
   const view=mount();await choose();await preview();await detect();await waitFor(()=>expect(post).toHaveBeenCalledTimes(2));
   mockActor='00000000-0000-4000-8000-000000000002';view.rerender(view.wrap());
   await act(async()=>pending.resolve({data:{results:[{status:'draft_created',post_id:'00000000-0000-4000-8000-000000000777',sequence:1}]}}));
-  await waitFor(()=>expect(screen.queryByRole('heading',{name:'Preview outcome'})).not.toBeInTheDocument());
+  await waitFor(()=>expect(screen.queryByRole('heading',{name:'What it found'})).not.toBeInTheDocument());
   if(screen.queryByRole('link',{name:'Review generated draft'}))throw Error('LATE_DETECTION_CROSSED_ACTOR');
 });
 

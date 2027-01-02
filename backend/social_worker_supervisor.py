@@ -18,7 +18,8 @@ def web_command(environ):
             '--workers', '1', '--forwarded-allow-ips', '',
             '--bind', '0.0.0.0:' + (environ.get('PORT') or '8000'),
             '--access-logfile', '-', '--error-logfile', '-', '--log-level', 'info',
-            '--timeout', '120', '--keep-alive', '5', '--max-requests', '1000', '--max-requests-jitter', '100']
+            # One copy answers everybody, so a restart is a gap. This one is rare, and keeps memory from ever creeping up.
+            '--timeout', '120', '--keep-alive', '5', '--max-requests', '10000', '--max-requests-jitter', '1000']
 
 
 def emit(event, **fields):

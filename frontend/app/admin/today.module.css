@@ -1,0 +1,57 @@
+/* Today. Sizes are the drawing's: 754 and 438 wide at 1280. */
+.grid { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 24px; }
+.side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.side > :last-child { flex: 1; }
+
+.night { display: flex; align-items: flex-start; gap: 36px; }
+.says { flex: 1; min-width: 0; padding-top: 10px; }
+.says dl { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.says dt { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.says dd { max-width: 56ch; margin: 2px 0 0; text-wrap: pretty; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+
+.strip { margin-top: 6px; padding-top: 16px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.strip > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.strip h3 { margin: 0; font: inherit; font-weight: 600; }
+.strip > div > span { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+
+.site { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+.site > div { min-width: 0; }
+.site > div:nth-child(even) { padding-left: 16px; border-left: 1px solid rgb(var(--c-neutral-border)); }
+.site > div:nth-child(n + 3) { padding-top: 12px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.site dt { display: flex; align-items: center; gap: 7px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.site dd { margin: 4px 0 0; }
+.site dd b { display: block; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 24px; font-weight: 600; line-height: 1.15; }
+.site dd b[data-tone='good'] { color: var(--kit-green-text); }
+.site dd b[data-tone='bad'] { color: var(--kit-red-text); }
+.site dd b[data-tone='unsure'] { color: rgb(var(--c-neutral-muted)); }
+.site dd span { display: block; margin-top: 2px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.steps li { padding: 10px 14px; border-radius: 3px; background: var(--kit-empty); font-size: 13px; }
+.steps li[data-waits] { background: var(--kit-age-0); color: var(--kit-on-light); }
+.steps b { display: block; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.1; }
+.quiet { margin-top: -4px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.quiet + .buttons { margin-top: -4px; }
+
+/* The link to the list stands at the foot of its box, however tall the box beside it is. */
+.grid > :last-child { display: flex; flex-direction: column; }
+.grid > :last-child > :last-child:not(:first-child) { margin-top: auto; }
+
+/* As tall as what comes, so nothing moves when it does. */
+.nightShape { min-height: 506px; }
+.waitingShape { min-height: 245px; }
+.siteShape { min-height: 166px; }
+.postsShape { min-height: 162px; }
+.readersShape { min-height: 102px; }
+
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .grid, .side { gap: 16px; }
+  .night { flex-direction: column; gap: 18px; }
+  .says { width: 100%; padding-top: 0; }
+  .strip { margin-top: 2px; }
+  .steps li { padding: 10px; }
+  .nightShape { min-height: 742px; }
+  .waitingShape { min-height: 290px; }
+}

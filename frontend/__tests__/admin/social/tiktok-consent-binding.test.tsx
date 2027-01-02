@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import SocialComposer from '@/components/admin/social/SocialComposer';
 import type { DocumentTarget, SocialAccount, SocialDraftInput, TikTokPostOptions } from '@/lib/api/social';
@@ -5,8 +6,10 @@ import { clearChangedTikTokConfirmations } from '@/components/admin/social/tikto
 import { accounts, facebookId, post, system } from '../../../tests/socialFixtures';
 
 jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: null }) }));
+jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: false }) }));
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('@/lib/hooks/useSocial', () => ({ useSocialMutation: () => ({ run: jest.fn() }), useSocialPost: () => ({}), useSocialDeliveryStatus: () => ({}) }));
+jest.mock('@/components/admin/posts/posts', () => ({ ...jest.requireActual('@/components/admin/posts/posts'), useFigureOfPost: () => ({ isPending: false }) }));
 jest.mock('@/components/admin/social/SocialMedia', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/admin/social/SocialPreview', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/admin/social/SocialDeliveryHistory', () => ({ __esModule: true, default: () => null }));
@@ -17,13 +20,13 @@ const creator: SocialAccount = { ...accounts[0], platform: 'tiktok', capabilitie
 function mount(overrides: DocumentTarget['overrides'] = {}, options = confirmed) {
   const source = post();
   const initial = post({ document: { ...source.document, targets: [{ account_id: facebookId, format: 'video', overrides, tiktok_options: options }] } });
-  render(<SocialComposer initialPost={initial} accounts={[creator]} system={system} />);
+  render(<QueryClientProvider client={new QueryClient()}><SocialComposer initialPost={initial} accounts={[creator]} system={system} /></QueryClientProvider>);
 }
 function options(): TikTokPostOptions { return JSON.parse(screen.getByTestId('consent-options').textContent!); }
 
 test('editing the effective master content clears all exact-content confirmations', () => {
   mount();
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Changed content requiring new review' } });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Changed content requiring new review' } });
   expect(options()).toMatchObject({ upload_consent: false, music_usage_confirmed: false, branded_content_policy_confirmed: false });
 });
 test('editing a provider disclosure clears all confirmations', () => {
@@ -33,15 +36,15 @@ test('editing a provider disclosure clears all confirmations', () => {
 });
 test('internal metadata and checking another confirmation preserve reviewed consent', () => {
   mount({}, { ...confirmed, music_usage_confirmed: false });
-  fireEvent.change(screen.getByLabelText('Draft title'), { target: { value: 'Internal title only' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add source reference' }));
-  fireEvent.change(screen.getByLabelText('Source URL 1'), { target: { value: 'https://example.test/evidence' } });
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Internal title only' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add a report' }));
+  fireEvent.change(screen.getByLabelText('Report 1, address'), { target: { value: 'https://example.test/evidence' } });
   fireEvent.click(screen.getByRole('button', { name: 'Fixture music confirmation' }));
   expect(options()).toMatchObject({ upload_consent: true, music_usage_confirmed: true, branded_content_policy_confirmed: true });
 });
 test('an account override preserving effective content keeps consent when master text changes', () => {
   mount({ text: { mode: 'replace', value: 'Exact account-specific reviewed content' } });
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Changed master has no effect for this account' } });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Changed master has no effect for this account' } });
   expect(options()).toMatchObject({ upload_consent: true, music_usage_confirmed: true, branded_content_policy_confirmed: true });
 });
 

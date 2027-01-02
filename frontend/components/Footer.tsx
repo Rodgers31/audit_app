@@ -2,9 +2,11 @@
 
 import { useLang } from '@/lib/i18n/LangProvider';
 import styles from './Footer.module.css';
+import FooterReportLink from './corrections/FooterReportLink';
 import FooterSocialLinks from './FooterSocialLinks';
 import MenuLink from './MenuLink';
 
+const LINK = 'inline-flex min-h-11 items-center border-b border-gov-cream/20 text-sm font-medium underline-offset-4 hover:underline';
 const FOOTER_LINKS = [
   ['shell.footer_sources', '/sources'],
   ['shell.audits', '/audits'],
@@ -13,7 +15,6 @@ const FOOTER_LINKS = [
   ['shell.footer_terms', '/terms'],
   ['shell.footer_content_licence', '/terms#intellectual-property'],
   ['shell.accessibility', '/accessibility'],
-  ['shell.newsletter', '/#newsletter'],
 ] as const;
 
 export default function Footer() {
@@ -30,7 +31,8 @@ export default function Footer() {
             <p className='text-sm'>{t('shell.footer_line')}</p>
           </div>
           <nav aria-label={t('shell.footer')} className={`${styles.links} grid gap-x-3 [overflow-wrap:anywhere]`}>
-            {FOOTER_LINKS.map(([label, href]) => <MenuLink key={href} href={href} className='inline-flex min-h-11 items-center border-b border-gov-cream/20 text-sm font-medium underline-offset-4 hover:underline'>{t(label)}</MenuLink>)}
+            {FOOTER_LINKS.map(([label, href]) => <MenuLink key={href} href={href} className={LINK}>{t(label)}</MenuLink>)}
+            <FooterReportLink className={LINK} />
           </nav>
           <div>
             <p className='flex min-h-11 max-w-full flex-wrap items-center text-sm [overflow-wrap:anywhere]'>
