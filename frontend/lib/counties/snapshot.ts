@@ -6,6 +6,8 @@ import { gunzip, gzip } from 'node:zlib';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { COUNTY_PAGES_SECONDS } from '@/lib/react-query/isr';
 import { prefetchRecords, type RecordQueries } from '@/lib/react-query/recordsQuery';
+import { budgetRecordQueries } from '@/lib/react-query/useBudgetRecords';
+import { TYPED_YEARS, yearsFrom, type Years } from '@/lib/years';
 
 const compress = promisify(gzip);
 const expand = promisify(gunzip);
@@ -35,17 +37,50 @@ function fromKeptCopies(queries: RecordQueries, keptFor: number, readAt: Map<str
   });
 }
 
+/** A page doesn't wait longer than this to hear which years to show. */
+const YEARS_LIMIT_MS = 2000;
+
+/** The years this server last heard. */
+let lastYears = TYPED_YEARS;
+
+/** Which years the county pages ask for. One copy serves all of them, so few visits wait for it. */
+async function readYears(): Promise<Years> {
+  await connection();
+  const client = getQueryClient();
+  const periods = budgetRecordQueries.periods();
+  await prefetchRecords(client, fromKeptCopies([periods], COUNTY_PAGES_SECONDS, new Map()), YEARS_LIMIT_MS);
+  const said = client.getQueryData(periods.queryKey);
+  client.clear();
+  return said ? yearsFrom(said) : lastYears;
+}
+
+/**
+ * Reads a page's figures for the years to show. Asking for the years first would
+ * add a wait to the first visit of the day, so the figures are asked for at the
+ * same time, for the years we last heard, and again only if those have changed.
+ */
+export async function inNewestYears<Figures>(read: (years: Years) => Promise<Figures>): Promise<{ years: Years; figures: Figures }> {
+  const guessed = lastYears;
+  const early = read(guessed);
+  // If the guess is wrong nobody waits for it, and its failure is nobody's.
+  early.catch(() => undefined);
+  const years = await readYears();
+  lastYears = years;
+  const same = (Object.keys(years) as (keyof Years)[]).every(kind => years[kind] === guessed[kind]);
+  return { years, figures: await (same ? early : read(years)) };
+}
+
 /**
  * A page's figures, read on the server. What is missing is left out, and the
  * page's own hook then asks for it. `then` is for what can only be asked once
  * the first answers are in.
  */
-export function countySnapshot(
-  first: (...asked: string[]) => RecordQueries,
-  then?: (client: QueryClient, ...asked: string[]) => RecordQueries,
+export function countySnapshot<Asked extends unknown[] = string[]>(
+  first: (...asked: Asked) => RecordQueries,
+  then?: (client: QueryClient, ...asked: Asked) => RecordQueries,
   keptFor: number = COUNTY_PAGES_SECONDS,
 ) {
-  return async (...asked: string[]): Promise<DehydratedState> => {
+  return async (...asked: Asked): Promise<DehydratedState> => {
     await connection();
     const client = getQueryClient();
     const readAt = new Map<string, number>();

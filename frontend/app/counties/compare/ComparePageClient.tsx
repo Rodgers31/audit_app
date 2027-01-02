@@ -3,6 +3,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { Box, Building, Button, DidNotLoad, Loading, Page, PageHeader, Picker, reportHref, SourceLine, VerdictTag } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
 import { BillsPile, Figure, LevelLines, SpentStrip, usePeople } from '@/components/county/CountyFacts';
@@ -10,11 +11,12 @@ import ShareLink from '@/components/county/ShareLink';
 import SideBySide from '@/components/county/SideBySide';
 import { UNACCOUNTED } from '@/data/pages/countyNairobi';
 import type { BudgetSource } from '@/lib/api/budgetRecords';
-import { amount, AUDIT_YEAR, compareHref, COUNTY_NAMES, countyFigures, countyHref, countyIdOf, FIRST_AUDIT_YEAR, largest, longDate, share, type CountyFigures } from '@/lib/counties/figures';
+import { amount, compareHref, COUNTY_NAMES, countyFigures, countyHref, countyIdOf, largest, longDate, share, type CountyFigures } from '@/lib/counties/figures';
 import { sharedSubjects } from '@/lib/counties/subjects';
 import { useSay } from '@/lib/counties/words';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { COUNTY_COMPARE_WORDS } from '@/lib/i18n/messages/countyCompare';
+import { FIRST_AUDIT_YEAR } from '@/lib/years';
 import { End } from '../[id]/county/shared';
 import { countyQueries } from '../[id]/countyQueries';
 import { countiesQueries } from '../countiesQueries';
@@ -35,11 +37,13 @@ export default function ComparePageClient() {
   const ids = useMemo(() => idsFrom(asked, last && countyIdOf(last.name)), [asked, last]);
   const [adding, setAdding] = useState(false);
 
-  const budget = useQuery(countiesQueries.budget());
+  const years = useYears();
+  const auditYear = years.county_audit;
+  const budget = useQuery(countiesQueries.budget(years));
   const verdicts = useQuery(countiesQueries.verdicts());
   const counts = useQuery(countiesQueries.counts());
-  const lists = useQueries({ queries: ids.map(id => countyQueries.findings(id, AUDIT_YEAR)) });
-  const byId = useMemo(() => new Map(countyFigures(budget.data, verdicts.data, counts.data).map(row => [row.id, row])), [budget.data, verdicts.data, counts.data]);
+  const lists = useQueries({ queries: ids.map(id => countyQueries.findings(id, auditYear)) });
+  const byId = useMemo(() => new Map(countyFigures(budget.data, verdicts.data, counts.data, auditYear).map(row => [row.id, row])), [budget.data, verdicts.data, counts.data, auditYear]);
   const rows = ids.map(id => byId.get(id)!);
 
   const show = (next: readonly string[]) => window.history.replaceState(null, '', compareHref(next));
@@ -81,8 +85,9 @@ export default function ComparePageClient() {
       <Building percent={percent} tone={wrong ? 'red' : 'green'} maxWidth={230} label={say('blocks', { percent: percent.toFixed(0) })} /></>;
   };
 
-  // The report for the public names two counties. No other pair has these amounts.
-  const named = ids.length === 2 && UNACCOUNTED.counties.every(county => ids.includes(county.id));
+  // The report for the public names two counties. No other pair has these amounts, and no other audit:
+  // everything else in the box is from the newest one, so they leave it when that moves on.
+  const named = UNACCOUNTED.year === auditYear && ids.length === 2 && UNACCOUNTED.counties.every(county => ids.includes(county.id));
   const mostNamed = Math.max(...UNACCOUNTED.counties.map(county => county.kes));
   const subjects = lists.every(list => list.data) ? sharedSubjects(lists.map(list => list.data!.findings)) : [];
   const mostFindings = largest(rows.flatMap(row => [row.findings?.serious, row.findings?.warning, row.findings?.note]));
@@ -107,7 +112,7 @@ export default function ComparePageClient() {
             { id: 'bills', title: say('bills'), line: <>{shares} {cob(rows.map(row => row.money?.unpaid_bills.source), longDate(rows[0].money?.unpaid_bills.source.as_of, lang))}</>,
               cells: each(row => <BillsPile county={row} most={largest(rows.map(item => item.money?.unpaid_bills.total_kes)) / 1e9} />) },
           ]} />
-          <Box title={say(named ? 'unaccounted' : 'auditor')} meta={AUDIT_YEAR} foot={<>
+          <Box title={say(named ? 'unaccounted' : 'auditor')} meta={auditYear} foot={<>
             <span>{say(subjects.length > 1 ? 'changes' : 'question')}</span>
             <End>{named ? <SourceLine publisher={say('popular')} page={UNACCOUNTED.source.page} href={reportHref(UNACCOUNTED.source.url, UNACCOUNTED.source.page)} />
               : rows.map(row => row.verdict && <SourceLine key={row.id} publisher={kit('auditor')} page={row.verdict.report.page} detail={row.name} href={reportHref(row.verdict.report.url, row.verdict.report.page)} />)}</End>

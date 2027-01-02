@@ -6,12 +6,13 @@ import { useSocialAccounts } from '@/lib/hooks/useSocial';
 import { useMetaAccountHealth, useMetaConnectionStatus } from '@/lib/hooks/useSocialConnections';
 import { useAdmin } from '@/lib/auth/admin';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { receiveMetaCallback, receiveDirectMetaCallback, launchDirectMeta } from './callbackSecurity';
 import { forgetConnectionRecovery, readConnectionRecovery, saveConnectionRecovery } from './connectionRecovery';
-import AccountPublishingControl from './AccountPublishingControl';
-import styles from '../social.module.css';
+import { AdminTag, DangerButton, Dialog, Facts } from '@/components/admin/kit';
+import { Box, Button, LinkButton } from '@/components/kit';
+import { dayMonthYear } from '@/lib/admin/kenyaTime';
+import styles from '@/components/admin/posting/posting.module.css';
 
 function useActorEpoch(actor: string | undefined) {
   const epoch = useRef({ actor, revision: 0, mounted: true });
@@ -30,38 +31,55 @@ function useActorEpoch(actor: string | undefined) {
 
 function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null;
-  return <div className={`${styles.notice} ${styles.error}`} role='alert'>{error instanceof ConnectionError ? <><p>{error.message}</p><p className={styles.muted}>{error.code}{error.requestId ? ` · Request ${error.requestId}` : ''}</p></> : <p>Account status is unavailable. Refresh before continuing.</p>}</div>;
+  return <p role='alert' className={styles.wrong}>{error instanceof ConnectionError ? <>{error.message}{error.requestId ? ` If you ask for help, give this number: ${error.requestId}.` : ''}</> : 'We can’t tell right now how the accounts stand. Look again before you go on.'}</p>;
 }
+const ends = (moment: string | null) => moment ? dayMonthYear(moment) : 'No date given';
 function AccountCard({ account, actor, onReconnect, refresh, connectAvailable }: { account: SocialAccount; actor: string | undefined; connectAvailable: boolean; onReconnect: (id: string) => void; refresh: () => void }) {
-  const [expanded, setExpanded] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>();
+  const [expanded, setExpanded] = useState(false), [asking, setAsking] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>();
   const health = useMetaAccountHealth(account.id, expanded);
   const { isAdmin } = useAdmin();
   const captureEpoch = useActorEpoch(isAdmin ? actor : undefined);
   async function disconnect() {
     if (!isAdmin || !health.data || busy) return;
     const current = captureEpoch();
-    setBusy(true); setError(undefined);
+    setAsking(false); setBusy(true); setError(undefined);
     const version = health.data.credential_version, credential = health.data.credential_id;
     try { await recoveredSocialCommand(actor, 'post', `/accounts/${account.id}/disconnect`, { expected_credential_id: credential, expected_credential_version: version, reason: 'Administrator disabled the local connection' }, key => connectionApi.disconnect(account.id, credential, version, key), current); if (!current()) return; await health.refetch(); if (current()) refresh(); }
     catch (e) { if (current()) setError(e); }
     finally { if (current()) setBusy(false); }
   }
-  return <article className={styles.accountCard}>
-    <h3>{account.platform === 'facebook' ? 'Facebook Page' : 'Instagram'} · {account.display_name}</h3>
-    <p>{account.handle ? `@${account.handle}` : 'Page identity'} · {health.data?.connection_state ?? account.connection_state}</p>
-    <p className={styles.muted}>Publishing {account.publishing_enabled ? 'enabled by account controls' : 'disabled'}. {account.capabilities.adapter_available ? 'Publishing adapter registered; delivery gates still apply.' : 'Publishing adapter unavailable.'}</p>
-    <div className={styles.actions}><button className={styles.button} type='button' aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Connection details</button><button className={styles.button} type='button' disabled={busy || !connectAvailable} onClick={() => onReconnect(account.id)}>Reconnect identity</button></div>
-    <AccountPublishingControl accountId={account.id} name={account.display_name} refresh={refresh} canVerifyMeta />
-    {expanded && <div className={styles.fields}>
-      {health.isPending && <p role='status'>Loading connection health…</p>}
+  const name = account.platform === 'facebook' ? 'Facebook' : 'Instagram', connected = (health.data?.connection_state ?? account.connection_state) === 'connected';
+  return <article className={styles.connection}>
+    <div className={styles.connectionTop}>
+      <h3>{name}: {account.display_name}{account.handle ? ` (@${account.handle})` : ''}</h3>
+      <AdminTag tone={connected ? 'green' : 'grey'}>{connected ? 'Connected' : 'Not connected'}</AdminTag>
+      <LinkButton aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Details</LinkButton>
+      {connectAvailable && <Button disabled={busy} onClick={() => onReconnect(account.id)}>Connect again</Button>}
+    </div>
+    {expanded && <>
+      {health.isPending && <p role='status'>Loading…</p>}
       <ErrorNotice error={health.error ?? error} />
-      {health.data && <><p>Account ID: {health.data.external_account_id}</p><p>Method: Facebook Login · {health.data.api_product}</p><p>Granted permissions: {health.data.granted_scopes.join(', ') || 'none'}</p><p>Missing permissions: {health.data.missing_scopes.join(', ') || 'none reported'}</p><p>Grant expiry: {health.data.access_expires_at ? new Date(health.data.access_expires_at).toLocaleString() : 'No timed expiry reported; authorization remains revocable'}</p><p>Data access expiry: {health.data.data_access_expires_at ? new Date(health.data.data_access_expires_at).toLocaleString() : 'Not reported'}</p><p>Parent user grant expiry: {health.data.parent_access_expires_at ? new Date(health.data.parent_access_expires_at).toLocaleString() : 'Not reported'}. {health.data.parent_grant_reconnect_required ? 'Reconnect the parent grant for future discovery.' : 'Parent grant does not determine a timed Page-token expiry.'}</p><p className={styles.muted}>Last successful API read: {health.data.last_api_success_at ? new Date(health.data.last_api_success_at).toLocaleString() : 'Unavailable'}. Renewal requires Facebook Login reconnection.</p><p>Disconnect disables both destinations sharing this Page grant. Provider permission removal must be confirmed separately.</p><button className={styles.button} type='button' disabled={busy || health.data.connection_state === 'disconnected'} onClick={disconnect}>{busy ? 'Disabling connection…' : 'Disable local connection'}</button></>}
-      <button className={styles.button} type='button' disabled={health.isFetching} onClick={() => health.refetch()}>Refresh connection health</button>
-    </div>}
+      {health.data && <>
+        <Facts items={[
+          { label: `Its number at ${name}`, value: health.data.external_account_id },
+          { label: 'Permission to post ends', value: ends(health.data.access_expires_at) },
+          { label: 'Permission to read results ends', value: ends(health.data.data_access_expires_at) },
+          { label: 'The sign-in behind it ends', value: ends(health.data.parent_access_expires_at) },
+          { label: 'Last time it answered us', value: health.data.last_api_success_at ? dayMonthYear(health.data.last_api_success_at) : 'We can’t tell' },
+          { label: 'Allowed', value: health.data.granted_scopes.join(', ') || 'Nothing' },
+          ...(health.data.missing_scopes.length ? [{ label: 'Not allowed yet', value: health.data.missing_scopes.join(', '), wrong: true }] : []),
+        ]} />
+        {health.data.connection_state !== 'disconnected' && <DangerButton disabled={busy} onClick={() => setAsking(true)}>{busy ? 'Disconnecting…' : 'Disconnect'}</DangerButton>}
+      </>}
+    </>}
+    <Dialog open={asking} title={`Disconnect ${account.display_name}?`} onClose={() => setAsking(false)} actions={<><DangerButton onClick={disconnect}>Yes, disconnect</DangerButton><Button onClick={() => setAsking(false)}>Keep it</Button></>}>
+      <p>Facebook and Instagram share one permission, so both are disconnected. Nothing can be posted to them until they are connected again.</p>
+      {!connectAvailable && <p>New connections are off for now, so you can’t connect them again yet.</p>}
+    </Dialog>
   </article>;
 }
 
-export default function MetaAccounts({ children }: { children?: ReactNode }) {
+export default function MetaAccounts() {
   const accounts = useSocialAccounts(), status = useMetaConnectionStatus(), { user } = useAuth(), { isAdmin } = useAdmin();
   const [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(), [discovery, setDiscovery] = useState<MetaDiscoveredFlow>();
   const [page, setPage] = useState(''), [includeInstagram, setIncludeInstagram] = useState(false);
@@ -177,19 +195,22 @@ export default function MetaAccounts({ children }: { children?: ReactNode }) {
   if (accounts.isPending || status.isPending) {
     return <p role='status'>Loading connected accounts…</p>;
   }
-  return <div className={styles.workspace}>
-    <div className={styles.toolbar}><Link href='/admin/social'>Back to social publishing</Link><button className={styles.button} type='button' disabled={busy} onClick={() => { void accounts.refetch(); void status.refetch(); }}>Refresh accounts</button></div>
-    <div className={styles.status}><strong>Manual account connection</strong><span>New connections keep publishing disabled.</span></div>
+  const mine = accounts.data?.filter(a => ['facebook','instagram'].includes(a.platform));
+  return <Box title='Facebook and Instagram' meta={<LinkButton disabled={busy} onClick={() => { void accounts.refetch(); void status.refetch(); }}>Look again</LinkButton>}><div className={styles.connections}>
     <ErrorNotice error={error ?? accounts.error ?? status.error} />
-    {recoveryUnavailable && <p role='status'>This browser cannot retain the connection recovery reference. If account selection is lost, start a new connection.</p>}
-    {recoverFlow && <div className={styles.notice}><p>A connection may have finished in the Meta window. Recover its account choices before starting again.</p><button className={styles.button} type='button' disabled={busy} onClick={recover}>Recover account choices</button></div>}
+    {recoveryUnavailable && <p role='status'>This browser can’t remember where you were. If this page closes while you connect, start again.</p>}
+    {recoverFlow && <div className={styles.left}><span>You may have finished signing in to Facebook. Carry on from there before you start again.</span><Button disabled={busy} onClick={recover}>Carry on connecting</Button></div>}
 
-    {discovery && <section className={styles.accountCard} aria-label='Choose exact Meta identities'><h2>Confirm account identities</h2><p>Granted permissions: {discovery.granted_scopes.join(', ')}</p>{discovery.choices.length === 0 && <p>No connectable Pages were returned. Review the Meta grant and Page content access, then reconnect.</p>}<label>Facebook Page<select value={page} disabled={busy || expired} onChange={e => { setPage(e.target.value); setIncludeInstagram(false); }}><option value=''>Choose an exact Page</option>{discovery.choices.map(c => <option key={c.page_id} value={c.page_id} disabled={!c.page_eligible}>{c.display_name} · {c.page_id}{!c.page_eligible ? ' · insufficient permissions or content tasks' : ''}</option>)}</select></label>{selected && <><p>Page tasks: {selected.tasks.join(', ') || 'none reported'}</p>{selected.instagram_id ? <label className={styles.reviewCheck}><input type='checkbox' checked={includeInstagram} disabled={busy || expired || !selected.instagram_eligible} onChange={e => setIncludeInstagram(e.target.checked)} /><span>Also connect {selected.instagram_name} · @{selected.instagram_handle} · {selected.instagram_id}{!selected.instagram_eligible && <small> · professional eligibility, content tasks or permissions missing: {selected.missing_instagram_scopes.join(', ') || 'eligibility unverified'}</small>}</span></label> : <p>No accessible professional Instagram identity is linked to this Page.</p>}</>}{expired && <p role='alert'>This selection flow expired. Start a new connection.</p>}<button className={`${styles.button} ${styles.primary}`} type='button' disabled={busy || expired || !selected?.page_eligible} onClick={confirm}>Confirm selected identities</button></section>}
-    {confirmed && <p className={styles.success} role='status'>Selected accounts connected. Publishing remains disabled.</p>}
-    <section className={styles.accountList} aria-label='Connected Meta accounts'><h2>Connected identities</h2>{accounts.data?.filter(a => ['facebook','instagram'].includes(a.platform)).length === 0 && <p className={styles.empty}>No Meta accounts are connected. Manual drafts can be saved without a destination.</p>}{accounts.data?.filter(a => ['facebook','instagram'].includes(a.platform)).map(account => <AccountCard key={`${user?.id}:${account.id}`} actor={user?.id} account={account} connectAvailable={connectAvailable && !busy} onReconnect={id => start(id)} refresh={() => accounts.refetch()} />)}</section>
-    <details className={styles.details}><summary>Connect another Facebook or Instagram identity</summary><div>
-    {status.data && <div className={styles.accountCard}><h2>Facebook and Instagram</h2><p>Connect the AuditGava Facebook Page and explicitly choose its linked professional Instagram account.</p>{!status.data.available && <div className={styles.notice}><p>{status.data.blockers.includes('CALLBACK_INGRESS_UNVERIFIED') ? 'New connections are paused until callback privacy is verified. Existing account maintenance remains available.' : 'Meta connections are unavailable until registered app configuration and server credentials are validated.'}</p><p className={styles.muted}>{status.data.blockers.join(' · ')}</p></div>}<p className={styles.muted}>Access: {status.data.access_mode.replaceAll('_', ' ')}. Requested permissions: {status.data.scopes.join(', ')}. Threads uses the separate connection panel below.</p><button className={`${styles.button} ${styles.primary}`} type='button' disabled={busy || !connectAvailable} onClick={() => start()}>{busy ? 'Connecting…' : 'Connect owned Meta accounts'}</button>{pending.current && <p role='status'>Complete authorization in the Meta popup. The same administrator session must confirm the accounts.</p>}</div>}
-    </div></details>
-    {children}
-  </div>;
+    {discovery && <section className={styles.connection} aria-label='Which page is yours?'><h3>Which page is yours?</h3>
+      {discovery.choices.length === 0 && <p>Facebook gave us no page. Sign in again with an account that runs the page, and allow it to post.</p>}
+      <label>Facebook page<select value={page} disabled={busy || expired} onChange={e => { setPage(e.target.value); setIncludeInstagram(false); }}><option value=''>Choose a page</option>{discovery.choices.map(c => <option key={c.page_id} value={c.page_id} disabled={!c.page_eligible}>{c.display_name} ({c.page_id}){!c.page_eligible ? ', isn’t allowed to post' : ''}</option>)}</select></label>
+      {selected && (selected.instagram_id ? <label className={styles.also}><input type='checkbox' checked={includeInstagram} disabled={busy || expired || !selected.instagram_eligible} onChange={e => setIncludeInstagram(e.target.checked)} /><span>Connect Instagram too: {selected.instagram_name} (@{selected.instagram_handle}, {selected.instagram_id}){!selected.instagram_eligible && '. It can’t be used yet: it isn’t a business account, or it isn’t allowed to post.'}</span></label> : <p>No Instagram business account belongs to this page.</p>)}
+      {expired && <p role='alert' className={styles.wrong}>That took too long. Start connecting again.</p>}
+      <div><Button kind='main' disabled={busy || expired || !selected?.page_eligible} onClick={confirm}>Connect this page</Button></div></section>}
+    {confirmed && <p role='status'>Connected. Posting to it is off until you turn it on.</p>}
+    {mine?.length === 0 && <p>Neither is connected.</p>}
+    {mine?.map(account => <AccountCard key={`${user?.id}:${account.id}`} actor={user?.id} account={account} connectAvailable={connectAvailable && !busy} onReconnect={id => start(id)} refresh={() => accounts.refetch()} />)}
+    {connectAvailable && <div><Button disabled={busy} onClick={() => start()}>{busy ? 'Connecting…' : 'Connect Facebook and Instagram'}</Button></div>}
+    {pending.current && <p role='status'>Sign in to Facebook in the small window, then choose your page here.</p>}
+  </div></Box>;
 }

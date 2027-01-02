@@ -5,9 +5,16 @@ from unittest.mock import Mock
 
 import pytest
 from models import NewsletterSubscriber
+from routers import user_features
 from services import email_service
 
 send_welcome = email_service.send_welcome_email
+
+
+@pytest.fixture(autouse=True)
+def sign_ups_open(monkeypatch):
+    """These protect the sign-up code kept for a later newsletter. Closed is test_newsletter_sign_ups_closed.py."""
+    monkeypatch.setattr(user_features, "SIGN_UPS_OPEN", True)
 
 
 @pytest.fixture(autouse=True)

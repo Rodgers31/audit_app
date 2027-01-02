@@ -174,6 +174,8 @@ class CreatePost(StrictModel):
     content_type: Annotated[str, StringConstraints(strict=True, pattern=r"^[a-z][a-z0-9_]{0,63}$")] = "announcement"
     document: PostDocument
     references: Annotated[tuple[Reference, ...], Field(max_length=30)] = ()
+    #: Saves it and sends it straight to "To check", in one step
+    for_check: StrictBool = False
 
 
 class PatchPost(StrictModel):
@@ -182,6 +184,7 @@ class PatchPost(StrictModel):
     content_type: Union[Annotated[str, StringConstraints(strict=True, pattern='^[a-z][a-z0-9_]{0,63}$')], None] = None
     document: Union[PostDocument, None] = None
     references: Union[Annotated[tuple[Reference, ...], Field(max_length=30)], None] = None
+    for_check: StrictBool = False
 
     @field_validator("title", "content_type", "document", "references", mode="before")
     @classmethod
@@ -227,6 +230,20 @@ class ScheduleCommand(PublishCommand):
     schedule: ScheduleTime
 
 
+class PlanNow(StrictModel):
+    when: Literal["now"]
+
+
+class PlanAt(StrictModel):
+    when: Literal["at"]
+    schedule: ScheduleTime
+
+
+class ApprovePlanCommand(PublishCommand):
+    """Approval, and when it goes out. While posting is off the plan is only kept."""
+    plan: Union[Annotated[Union[PlanNow, PlanAt], Field(discriminator="when")], None] = None
+
+
 class ScheduleEditCommand(VersionCommand):
     publication_id: UUID
     expected_publication_version: Annotated[int, Field(strict=True, ge=1)]
@@ -236,6 +253,12 @@ class ScheduleEditCommand(VersionCommand):
 
 class RescheduleCommand(ScheduleEditCommand):
     schedule: ScheduleTime
+
+
+class QueueWaitingCommand(ScheduleEditCommand):
+    """Queue a post that was approved while posting was off."""
+    #: Its planned time has passed, or it had none, and the admin saw that it goes out right away.
+    right_away: StrictBool = False
 
 
 class ResumeCommand(PublishCommand):

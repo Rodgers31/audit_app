@@ -1,21 +1,22 @@
 'use client';
 
-import { Box, SmallNotes } from '@/components/kit';
+import { Box, NotPublished, SmallNotes } from '@/components/kit';
 import type { NationalBudget } from '@/lib/api/budgetRecords';
 import { amountInWords, inWords, monthYear, roundAmount } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { BUDGET_PAGE, type BudgetWord } from '@/lib/i18n/messages/budgetPage';
+import { BUDGET_PAGE, serverName, type BudgetWord } from '@/lib/i18n/messages/budgetPage';
 import { usePageWords } from '@/lib/i18n/pageWords';
 import { SourcePages } from './SourcePages';
 import styles from './money.module.css';
 
 const EACH = 200e9;
 
-/** How often Parliament changed the budget after approving it. Nothing to show when it was never changed. */
+/** How often Parliament changed the budget after approving it. Nothing to show when it was never changed, and the reason when we don't know. */
 export function BudgetChanges({ budget, year }: { budget: NationalBudget; year: string }) {
   const { lang } = useLang();
   const word = usePageWords(BUDGET_PAGE);
-  const { stages, change_kes, counts_old_loans_repaid, source } = budget.budget_stages;
+  const { stages, change_kes, counts_old_loans_repaid, source, absent_reason } = budget.budget_stages;
+  if (!stages.length || change_kes === null) return absent_reason ? <NotPublished title={word('changedUnknown')} reason={serverName(absent_reason, lang)} /> : null;
   const times = stages.length - 1;
   if (times < 1) return null;
   const name = (i: number) => i === 0 ? word('approved', { when: monthYear(budget.period.covers_from, lang) })

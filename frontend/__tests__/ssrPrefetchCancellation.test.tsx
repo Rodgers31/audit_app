@@ -22,8 +22,8 @@ describe('SSR prefetch timeout', () => {
     await jest.advanceTimersByTimeAsync(11_000);
     await expect(page).resolves.toBeTruthy();
 
-    // The three answers the page opens with. The auditor's words can't be asked for without the counts.
-    expect(get).toHaveBeenCalledTimes(3);
-    expect(stopped).toBe(3);
+    // Which years to show, then the three answers the page opens with. The auditor's words can't be asked for without the counts.
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(stopped).toBe(4);
   });
 });

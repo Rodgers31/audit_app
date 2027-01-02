@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import ShareLink from '@/components/county/ShareLink';
 import {
   Button, ButtonLink, Choices, DidNotLoad, Gaps, Loading, Page, PageHeader, Picker, reportHref, SearchField, SourceLine, type SourceProps,
@@ -9,8 +10,8 @@ import {
 import CountyMap from '@/components/kit/CountyMap';
 import { useKitWords } from '@/components/kit/useKitWords';
 import {
-  amount, AUDIT_YEAR, countyFigures, countyHref, countyIdOf, FIRST_AUDIT_YEAR, hasFigure, inOrder, longDate, MAP_STEPS, mapTone, moreThanTheRest,
-  QUESTIONS, share, SPENDING_YEAR, whole, type CountyFigures, type Question,
+  amount, countyFigures, countyHref, countyIdOf, hasFigure, inOrder, longDate, MAP_STEPS, mapTone, moreThanTheRest,
+  QUESTIONS, share, whole, type CountyFigures, type Question,
 } from '@/lib/counties/figures';
 import { findCountyLinks } from '@/lib/counties/lookup';
 import { pagesOf } from '@/lib/counties/pages';
@@ -21,6 +22,7 @@ import { COUNTIES_WORDS, NUMBER_WORDS } from '@/lib/i18n/messages/countyExplorer
 import { useCountiesBudget } from '@/lib/react-query/useBudgetRecords';
 import { useCountyVerdicts, useFindingCounts } from '@/lib/react-query/useAuditRecords';
 import type { BudgetSource } from '@/lib/api/budgetRecords';
+import { FIRST_AUDIT_YEAR } from '@/lib/years';
 import CountiesList from './CountiesList';
 import CountyCard from './CountyCard';
 import { FIRST_PAIR } from './countiesQueries';
@@ -53,10 +55,11 @@ export default function CountiesPageClient() {
   const view = useMemo(() => viewFrom(searchParams), [searchParams]);
   const { question, region, county: chosenId } = view;
 
-  const budget = useCountiesBudget({ year: SPENDING_YEAR });
+  const { county_spending: spendingYear, county_audit: auditYear } = useYears();
+  const budget = useCountiesBudget({ year: spendingYear });
   const verdicts = useCountyVerdicts();
   const counts = useFindingCounts({ scope: 'county' });
-  const rows = useMemo(() => countyFigures(budget.data, verdicts.data, counts.data), [budget.data, verdicts.data, counts.data]);
+  const rows = useMemo(() => countyFigures(budget.data, verdicts.data, counts.data, auditYear), [budget.data, verdicts.data, counts.data, auditYear]);
   const byId = useMemo(() => new Map(rows.map(row => [row.id, row])), [rows]);
 
   const [reversed, setReversed] = useState(false);
@@ -112,16 +115,16 @@ export default function CountiesPageClient() {
 
   const asked = ASKED[question];
   const { headline, line } = useHeadline(question, rows, order, mark, budget.data?.all_counties.unpaid_bills.source.as_of, budget.data?.period);
-  const source = sourceOf(question, budget.data, say, kit('auditor'), verdicts.data);
+  const source = sourceOf(question, budget.data, say, kit('auditor'), auditYear, verdicts.data);
   const legend = MAP_STEPS[question].map((tone, i) => ({
     tone, label: say(asked.steps[i]), value: String(rows.filter(row => mapTone(question, row, mark) === tone).length),
   })).filter(step => step.tone !== 'none' || step.value !== '0');
 
   function download() {
-    const file = new Blob(['\uFEFF', countiesCsv(rows, budget.data)], { type: 'text/csv;charset=utf-8' });
+    const file = new Blob(['\uFEFF', countiesCsv(rows, budget.data, auditYear)], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = `auditgava-counties-${SPENDING_YEAR}.csv`;
+    link.download = `auditgava-counties-${spendingYear}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
   }
@@ -153,7 +156,7 @@ export default function CountiesPageClient() {
               <div ref={map} className={styles.map}>
                 <div><h2 id='counties-headline'>{headline}</h2><p className={styles.muted}>{line}</p></div>
                 <div className={styles.land}>
-                  <CountyMap label={say(asked.map, { year: AUDIT_YEAR })} region={region} maxWidth={405} chosen={chosenId} onChoose={choose} legend={legend}
+                  <CountyMap label={say(asked.map, { year: auditYear })} region={region} maxWidth={405} chosen={chosenId} onChoose={choose} legend={legend}
                     counties={rows.map(row => ({ id: row.id, tone: mapTone(question, row, mark), says: says(question, row, say, kit) }))} />
                   {picking && <div className={styles.picking} role='status'>
                     <span>{say('pickToCompare', { county: byId.get(picking)!.name })}</span>
@@ -185,7 +188,7 @@ export default function CountiesPageClient() {
 
       <div ref={beside}><SideBySideBox pair={pair} onPair={setPair} byId={byId} rows={rows} mark={mark} billsDate={budget.data?.all_counties.unpaid_bills.source.as_of}
         spendingYear={budget.data?.period.label ?? ''} ready={!!budget.data && !!verdicts.data && !!counts.data} sources={[
-          sourceOf('verdict', budget.data, say, kit('auditor'), verdicts.data), sourceOf('sides', budget.data, say, kit('auditor'), verdicts.data)]} /></div>
+          sourceOf('verdict', budget.data, say, kit('auditor'), auditYear, verdicts.data), sourceOf('sides', budget.data, say, kit('auditor'), auditYear, verdicts.data)]} /></div>
 
       {/* On a phone the map comes first, so these are at the end. */}
       <div className={styles.phoneActions}>{actions}</div>
@@ -199,12 +202,13 @@ function useHeadline(question: Question, rows: readonly CountyFigures[], order: 
   period?: { label: string; covers_to: string }) {
   const say = useSay(COUNTIES_WORDS);
   const { lang } = useLang();
+  const { county_audit: auditYear } = useYears();
   const inWords = (count: number) => NUMBER_WORDS[lang][count] ?? String(count);
   if (question === 'verdict') {
     const clean = rows.filter(row => row.verdict?.is === 'clean').length;
     return {
       headline: say(clean === 1 ? 'cleanOne' : clean ? 'cleanMany' : 'cleanNone', { count: clean }),
-      line: say('verdictLine', { year: AUDIT_YEAR, first: FIRST_AUDIT_YEAR }),
+      line: say('verdictLine', { year: auditYear, first: FIRST_AUDIT_YEAR }),
     };
   }
   if (question === 'spent') {
@@ -251,11 +255,11 @@ export function says(question: Question, row: CountyFigures, say: Say, kit: Retu
   return say('personSays', { amount: whole(people.budget_per_person_kes!) });
 }
 
-function sourceOf(question: Question | 'sides', budget: ReturnType<typeof useCountiesBudget>['data'], say: Say, auditor: string,
+function sourceOf(question: Question | 'sides', budget: ReturnType<typeof useCountiesBudget>['data'], say: Say, auditor: string, auditYear: string,
   verdicts: ReturnType<typeof useCountyVerdicts>['data']): SourceProps {
   if (question === 'verdict') {
     // The report lists every county's verdict together, on these pages.
-    const reports = verdicts?.places.flatMap(place => place.verdicts.filter(item => item.year === AUDIT_YEAR).map(item => item.report)) ?? [];
+    const reports = verdicts?.places.flatMap(place => place.verdicts.filter(item => item.year === auditYear).map(item => item.report)) ?? [];
     const pages = reports.flatMap(report => report.page ?? []);
     const [first, last] = [Math.min(...pages), Math.max(...pages)];
     return pages.length ? { publisher: auditor, page: first === last ? first : say('pages', { first, last }), href: reportHref(reports[0].url, first) } : { publisher: auditor };

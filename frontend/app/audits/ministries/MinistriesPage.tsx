@@ -5,6 +5,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import {
   Box, Button, DidNotLoad, Loading, Page, PageHeader, Picker, SearchField, SourceLine, VerdictTag, kesAmount, reportHref,
 } from '@/components/kit';
+import { NATIONAL_VERDICT_PAGES } from '@/data/pages/audits';
 import { FAILED_ACCOUNTS, FAILED_YEAR } from '@/data/pages/failedAccounts';
 import { mendHeading } from '@/data/pages/issues';
 import { MINISTRY_GROUPS, OFFICE_NAMES, officeName } from '@/data/pages/ministries';
@@ -101,6 +102,7 @@ export default function MinistriesPage() {
   const failed = !old && year === FAILED_YEAR ? FAILED_ACCOUNTS.map(account => ({ ...account, href: reportHref(report?.url, account.page) }))
     : accountRows(accounts.data ?? { accounts: [], year } as unknown as NationalVerdicts, account => officeName(account, lang, true)).filter(({ verdict }) => verdict === 'wrong' || verdict === 'unjudged')
       .map(row => ({ id: row.id, verdict: row.verdict!, name: row.name, who: null, says: null, kes: null, label: null, page: row.page, href: reportHref(row.url, row.page) }));
+  const pages = year === FAILED_YEAR && !old ? NATIONAL_VERDICT_PAGES : null;
   const wide = FIRST.wide + more, phone = FIRST.phone + more;
   const left = (first: number) => Math.min(STEP, rows.length - first);
 
@@ -130,7 +132,7 @@ export default function MinistriesPage() {
         <Box title={failed.length === 1 ? word('failedOne') : word('failed', { count: own === 'sw' ? count(failed.length).toLowerCase() : count(failed.length) })} meta={year}
           line={[verdicts.wrong && word('failedWrong', { count: count(verdicts.wrong) }), verdicts.unjudged && word('failedUnjudged', { count: count(verdicts.unjudged) })].filter(Boolean).join(' ')}
           foot={<div className={styles.foot}><span>{word('restOfVerdicts', { clean: verdicts.clean, total: verdicts.total, parts: verdicts.parts })}</span>
-            <SourceLine publisher={word('auditor')} page={old ? undefined : word('verdictPages')} detail={old ? year : undefined} href={reportHref(old ? accounts.data?.accounts[0]?.report.url : report?.url, old ? null : 909)} /></div>}>
+            <SourceLine publisher={word('auditor')} page={pages && word('verdictPages')} detail={pages ? undefined : year} href={reportHref(old ? accounts.data?.accounts[0]?.report.url : report?.url, pages?.from)} /></div>}>
           <ul className={styles.failed}>
             {failed.map(account => (
               <li key={account.id}>

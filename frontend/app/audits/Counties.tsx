@@ -76,7 +76,7 @@ export function GettingBetter({ verdicts, reports, lang }: { verdicts: CountyVer
     <Box title={word(better ? 'betterTitle' : 'betterAsk')} line={word('betterLine', { total: newest.counts.total })}
       foot={<div className={styles.foot}><span>{better && <b className={styles.strong}>{word('betterFoot')}</b>}</span>
         <span className={styles.sources}>
-          <SourceLine publisher={word('auditor')} detail={word('popularPage', { page: word('to', { from: 22, to: 25 }) })} href={`${POPULAR_REPORT}#page=22`} />
+          {newest.year === YEAR && <SourceLine publisher={word('auditor')} detail={word('popularPage', { page: word('to', { from: 22, to: 25 }) })} href={`${POPULAR_REPORT}#page=22`} />}
           {report && <SourceLine publisher={word('auditor')} detail={word('yearReport', { year: report.year })} href={reportHref(report.url)} />}
         </span></div>}>
       <div className={styles.better}>

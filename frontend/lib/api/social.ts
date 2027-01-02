@@ -30,7 +30,7 @@ export interface SocialHistoricalTarget extends SocialTarget {
   scheduled_for: string | null; cancel_requested_at: string | null; revoked_at: string | null; updated_at: string;
 }
 export interface SocialHistory { post_id: string; targets: SocialHistoricalTarget[]; total: number; page: number; page_size: number; has_more: boolean }
-export type DeliveryFilter = 'all' | 'scheduled' | 'history' | 'needs_attention';
+export type DeliveryFilter = 'all' | 'scheduled' | 'history' | 'needs_attention' | 'waiting' | 'old';
 export interface SocialSchedule {
   id: string; revision_id: string; version: number; approved_at: string; approved_by: string | null;
   scheduled_for: string | null; schedule_timezone: string | null;
@@ -41,6 +41,8 @@ export interface SocialSummary {
   editorial_state: EditorialState; delivery_status: string; version: number;
   revision_id: string; created_at: string; created_by: string | null; updated_at: string; targets: SocialTarget[]; publication: SocialSchedule | null;
   historical_targets: SocialHistoricalTarget[]; historical_target_count: number;
+  /** Approved, and it stays until posting is turned on. Left out by a server from before this. */
+  waiting?: boolean;
 }
 export interface SocialPost extends SocialSummary {
   document: SocialDocument; references: SocialReference[];
@@ -213,7 +215,7 @@ function decodeSchedule(v: unknown): SocialSchedule | null {
 export function decodeSummary(v: unknown): SocialSummary {
   const o = obj(v), historical_targets = historicalTargets(o.historical_targets), historical_target_count = integer(o.historical_target_count, 0);
   if (historical_targets.length !== Math.min(20, historical_target_count)) throw contractError();
-  return { id: str(o.id), title: str(o.title), content_type: str(o.content_type), origin_type: str(o.origin_type), editorial_state: oneOf(o.editorial_state, editorialStates), delivery_status: str(o.delivery_status), version: integer(o.version), revision_id: str(o.revision_id), created_at: str(o.created_at), created_by: o.created_by === null ? null : uuid(o.created_by), updated_at: str(o.updated_at), targets: arr(o.targets).map(decodeTarget), publication: decodeSchedule(o.publication), historical_targets, historical_target_count };
+  return { id: str(o.id), title: str(o.title), content_type: str(o.content_type), origin_type: str(o.origin_type), editorial_state: oneOf(o.editorial_state, editorialStates), delivery_status: str(o.delivery_status), version: integer(o.version), revision_id: str(o.revision_id), created_at: str(o.created_at), created_by: o.created_by === null ? null : uuid(o.created_by), updated_at: str(o.updated_at), targets: arr(o.targets).map(decodeTarget), publication: decodeSchedule(o.publication), historical_targets, historical_target_count, ...(o.waiting === undefined ? {} : { waiting: bool(o.waiting) }) };
 }
 export function decodePost(v: unknown): SocialPost {
   const o = obj(v);

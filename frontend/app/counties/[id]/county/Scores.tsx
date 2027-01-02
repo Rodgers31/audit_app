@@ -3,11 +3,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
+import { useYears } from '@/components/YearsProvider';
 import { Box, Gaps, GradeLetter, LinkButton, NotPublished } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { COUNTY_NAMES, countyHref } from '@/lib/counties/figures';
 import { LETTERS, type CountyLetters, type Letter } from '@/lib/counties/records';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { yearsInWords } from '@/lib/years';
 import { countyQueries } from '../countyQueries';
 import { viewQuery } from '../countyView';
 import styles from './County.module.css';
@@ -77,9 +80,11 @@ const BANDS = { A: 'bandA', B: 'bandB', C: 'bandC', D: 'bandD', F: 'bandF' } as 
 export default function Scores({ id, name }: TabProps) {
   const say = useCountySay();
   const kit = useKitWords();
+  const { lang } = useLang();
+  const years = useYears();
   const about = useQuery(countyQueries.about(id));
   const audit = useQuery(countyQueries.auditGrade(id));
-  const budget = useQuery(countyQueries.budget(id));
+  const budget = useQuery(countyQueries.budget(id, years));
   const moneyLetters = useQuery(countyQueries.moneyLetters());
   const auditLetters = useQuery(countyQueries.auditLetters());
   const loading = say('loading', { county: name });
@@ -98,7 +103,7 @@ export default function Scores({ id, name }: TabProps) {
     <Box title={say('lettersMean')} foot={<><span>{say('own')}</span>
       <End><InfoSheet title={say('howWorked')} trigger={props => <LinkButton {...props}>{say('howWorked')}</LinkButton>}>
         <h3 className='font-semibold'>{say('moneyTitle')}</h3><p>{say('workMoney')}</p><p>{say('workBills')}</p><p>{say('workMissing')}</p>
-        <h3 className='font-semibold'>{say('auditTitle')}</h3><p>{say('workAudit')}</p><p>{say('workFindings')}</p><p>{say('workRepeated')}</p>
+        <h3 className='font-semibold'>{say('auditTitle')}</h3><p>{say('workAudit')}</p><p>{say('workFindings', { years: yearsInWords(years.county_audit, lang) })}</p><p>{say('workRepeated')}</p>
       </InfoSheet></End></>}>
       <ul className={styles.bands}>{LETTERS.map(letter => (
         <li key={letter}><GradeLetter letter={letter} /><span><b>{kit(`letter${letter}`)}</b><small>{say(BANDS[letter])}</small></span></li>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useYears } from '@/components/YearsProvider';
 import {
   Box, Building, ButtonLink, FindingCard, findingTitle, FindingYears, GradeLetter, kesAmount, Key, NotPublished, reportHref, SourceLine, TextLink,
   TornStrip, VerdictFile,
@@ -8,16 +9,17 @@ import {
 import { useKitWords } from '@/components/kit/useKitWords';
 import type { AuditFinding } from '@/lib/api/auditRecords';
 import type { CountyBudget } from '@/lib/api/budgetRecords';
-import { amount, AUDIT_YEAR, billions, longDate, SHORT_QUOTE } from '@/lib/counties/figures';
+import { amount, billions, longDate, SHORT_QUOTE } from '@/lib/counties/figures';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useFindingsPage } from '@/lib/react-query/useAuditRecords';
+import { yearsInWords } from '@/lib/years';
 import { countyQueries, newestAsked } from '../countyQueries';
 import { viewQuery } from '../countyView';
 import { BillsFacts, BillsPicture, billsTitle } from './Bills';
 import styles from './County.module.css';
 import { AuditSlip, MoneySlip } from './Grades';
 import MoreAbout from './MoreAbout';
-import { CobLine, End, judged, LETTER_WORDS, useCountySay, waiting, type CountySay, type Judged, type TabProps } from './shared';
+import { CobLine, End, FigureNotes, judged, LETTER_WORDS, useCountySay, waiting, type CountySay, type Judged, type TabProps } from './shared';
 
 /** The biggest amounts that come with the auditor's words, and short ones before long ones. */
 export function twoToShow(findings: readonly AuditFinding[]): AuditFinding[] {
@@ -33,37 +35,38 @@ function verdictTitle(say: CountySay, county: string, verdict: Judged | null) {
 
 function verdictLine(say: CountySay, verdict: Judged) {
   if (verdict.is === 'clean') return say('cleanMeans');
-  const values = { year: AUDIT_YEAR, count: verdict.same };
+  const values = { year: verdict.year, count: verdict.same };
   return verdict.clean.length === 1 ? say('oneJudgement', { ...values, clean: verdict.clean[0] }) : say('oneJudgementMore', values);
 }
 
 function VerdictBox({ id, name }: TabProps) {
   const say = useCountySay();
   const kit = useKitWords();
+  const { county_audit: auditYear } = useYears();
   const verdicts = useQuery(countyQueries.verdicts());
   const counts = useQuery(countyQueries.counts(id));
-  const asked = newestAsked(id, counts.data);
+  const asked = newestAsked(id, counts.data, auditYear);
   const newest = useFindingsPage(asked ?? {}, asked !== null);
   const wait = waiting(asked ? [verdicts, counts, newest] : [verdicts, counts], say('wrote'), say('loading', { county: name }));
   if (wait) return wait;
-  const verdict = judged(verdicts.data, id);
+  const verdict = judged(verdicts.data, id, auditYear);
   const all = counts.data?.counts?.total;
-  const year = counts.data?.years.find(item => item.year === AUDIT_YEAR);
+  const year = counts.data?.years.find(item => item.year === auditYear);
   const cards = twoToShow(newest.data?.findings ?? []);
   return (
     <Box title={verdictTitle(say, name, verdict)} foot={<>
       {all ? <ButtonLink kind='main' href={viewQuery({ tab: 'auditor', year: 'all' })}>{say('seeAll', { count: all })}</ButtonLink> : <span />}
-      {verdict && <End><SourceLine publisher={kit('auditor')} page={verdict.report.page} detail={AUDIT_YEAR} href={reportHref(verdict.report.url, verdict.report.page)} /></End>}
+      {verdict && <End><SourceLine publisher={kit('auditor')} page={verdict.report.page} detail={auditYear} href={reportHref(verdict.report.url, verdict.report.page)} /></End>}
     </>}>
       <div className={styles.verdict}>
-        <div className={styles.file}>{verdict ? <VerdictFile verdict={verdict.is} above={say('executiveOf')} name={id === 'nairobi' ? 'Nairobi City' : name} year={AUDIT_YEAR} /> : <NotPublished reason={say('notRead')} />}</div>
+        <div className={styles.file}>{verdict ? <VerdictFile verdict={verdict.is} above={say('executiveOf')} name={id === 'nairobi' ? 'Nairobi City' : name} year={auditYear} /> : <NotPublished reason={say('notRead')} />}</div>
         <div className={styles.stack}>
           {verdict && <p className={styles.measure}>{verdictLine(say, verdict)}</p>}
           <div>
             <h3 className={styles.subhead}>{say('wrote')}</h3>
             <p className={styles.small}>{year && cards.length
-              ? say(cards.length > 1 ? 'twoOf' : 'oneOf', { count: year.total, year: AUDIT_YEAR, serious: year.serious ? say('someSerious', { count: year.serious }) : say('noneSerious') })
-              : say('noWords', { year: AUDIT_YEAR })}</p>
+              ? say(cards.length > 1 ? 'twoOf' : 'oneOf', { count: year.total, year: auditYear, serious: year.serious ? say('someSerious', { count: year.serious }) : say('noneSerious') })
+              : say('noWords', { year: auditYear })}</p>
           </div>
           {cards.length > 0 && <div className={styles.two}>{cards.map(finding => (
             <FindingCard key={finding.key} finding={{ ...finding, office: say(/assembly/i.test(finding.office) ? 'assembly' : 'executive') }} />
@@ -105,6 +108,7 @@ function BuildingBox({ money, name }: { money: CountyBudget; name: string }) {
             <p><b>{say('ofEvery', { percent: percent(all) })}</b> {say('inAll')}</p>
             {strip(all, all.not_spent_kes)}
           </div>
+          <FigureNotes money={money} about={['budget', 'spent']} />
         </div>
       </div>
     </Box>
@@ -115,9 +119,11 @@ function FiveYears({ id, name }: TabProps) {
   const say = useCountySay();
   const kit = useKitWords();
   const counts = useQuery(countyQueries.counts(id));
+  const { county_audit: auditYear } = useYears();
+  const { lang } = useLang();
   const executive = useQuery(countyQueries.executive(id));
   const biggest = useQuery(countyQueries.biggest(id));
-  const asked = newestAsked(id, counts.data);
+  const asked = newestAsked(id, counts.data, auditYear);
   const newest = useFindingsPage(asked ?? {}, asked !== null);
   const wait = waiting([counts, executive, biggest], say('questioned'), say('loading', { county: name }));
   if (wait) return wait;
@@ -129,7 +135,7 @@ function FiveYears({ id, name }: TabProps) {
   const questioned = biggest.data!.findings.filter(finding => finding.level !== 'note' && finding.amount && !shown.has(finding.key)).slice(0, 3);
   const about = executive.data!.total;
   return (
-    <Box title={say('raisedInFive', { count: total })} foot={<>
+    <Box title={say('raisedInYears', { count: total, years: yearsInWords(auditYear, lang) })} foot={<>
       <span>{about !== null && say('whose', { executive: about, assembly: total - about })}</span>
       <End><SourceLine publisher={kit('auditor')} detail={say('reports')} /></End>
     </>}>
@@ -145,7 +151,7 @@ function FiveYears({ id, name }: TabProps) {
             <li key={finding.key}>
               <b>{kesAmount(finding.amount!.kes)}</b>
               <div>
-                <TextLink href={viewQuery({ tab: 'auditor', year: finding.year, finding: finding.key })}>{findingTitle(finding)}</TextLink>
+                <TextLink href={viewQuery({ tab: 'auditor', year: finding.year, finding: finding.key }, auditYear)}>{findingTitle(finding)}</TextLink>
                 <SourceLine publisher={kit('auditor')} page={finding.report.page} detail={finding.year} href={reportHref(finding.report.copy_url ?? finding.report.url, finding.report.page)} />
               </div>
             </li>
@@ -188,7 +194,7 @@ function TwoGrades({ id, name }: TabProps) {
 export default function Overview({ id, name }: TabProps) {
   const say = useCountySay();
   const { lang } = useLang();
-  const budget = useQuery(countyQueries.budget(id));
+  const budget = useQuery(countyQueries.budget(id, useYears()));
   const money = budget.data;
   const wait = waiting([budget], say('billsOf', { county: name }), say('loading', { county: name }));
   return <>

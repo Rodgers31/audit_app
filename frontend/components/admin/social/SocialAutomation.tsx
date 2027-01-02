@@ -1,34 +1,112 @@
 'use client';
-import { useState } from 'react';
-import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/lib/auth/AuthProvider';
-import { useAdmin } from '@/lib/auth/admin';
-import { useSocialAccounts, useSocialMutation } from '@/lib/hooks/useSocial';
-import { generationApi, sourceTypes, describeShadowReason, decodeDraftControls, decodeRule } from '@/lib/api/socialGeneration';
-import { SocialErrorBanner } from './SocialNotice';
-import styles from './social.module.css';
-import GenerationPreview from './GenerationPreview';
 
-export default function SocialAutomation() {
-  const { user } = useAuth(); const { isAdmin } = useAdmin(); const qc = useQueryClient();
-  const root = ['admin', 'social', user?.id, 'generation'];
-  const cfg = useQuery({ queryKey: [...root, 'controls'], queryFn: ({ signal }) => generationApi.controls(signal), enabled: isAdmin, retry: false, refetchOnWindowFocus: false });
-  const [rulePage, setRulePage] = useState(1), [decisionPage, setDecisionPage] = useState(1);
-  const rules = useQuery({ queryKey: [...root, 'rules', rulePage], queryFn: ({ signal }) => generationApi.rules(rulePage, signal), enabled: isAdmin, retry: false, refetchOnWindowFocus: false });
-  const history = useQuery({ queryKey: [...root, 'decisions', decisionPage], queryFn: ({ signal }) => generationApi.decisions(decisionPage, undefined, signal), enabled: isAdmin, retry: false, refetchOnWindowFocus: false });
-  const accounts = useSocialAccounts(), mutation = useSocialMutation();
-  const [drafts, setDrafts] = useState(false), [shadow, setShadow] = useState(false), [sources, setSources] = useState<string[]>([]), [targets, setTargets] = useState<string[]>([]), [reason, setReason] = useState(''), [editing, setEditing] = useState(false);
-  const [ruleSources, setRuleSources] = useState<string[]>([]), [ruleTargets, setRuleTargets] = useState<string[]>([]), [ruleReason, setRuleReason] = useState('');
-  const [maxDaily, setMaxDaily] = useState(3), [minInterval, setMinInterval] = useState(60), [freshness, setFreshness] = useState(24);
-  const [name, setName] = useState(''), [ruleId, setRuleId] = useState<string>(), [ruleVersion, setRuleVersion] = useState(0), [mode, setMode] = useState<'disabled' | 'shadow'>('disabled');
-  const toggle = (values: string[], value: string) => values.includes(value) ? values.filter(v => v !== value) : [...values, value];
-  async function saveControls() { if (!cfg.data) return; try { await mutation.run('/generation/controls', { expected_version: cfg.data.version, drafts_enabled: drafts, shadow_enabled: shadow, source_allowlist: sources, targets: targets.map(account_id => ({ account_id, format: 'text', overrides: {} })), reason }, decodeDraftControls, { method: 'patch' }); await qc.invalidateQueries({ queryKey: root }); setEditing(false); } catch { /* Typed command error retains exact retry intent. */ } }
-  async function saveRule() { const id = ruleId ?? crypto.randomUUID(); setRuleId(id); try { await mutation.run(`/automation/rules/${id}/versions`, { expected_version: ruleVersion, name, mode, categories: ['dataset_availability', 'new_report'], source_allowlist: ruleSources, account_allowlist: ruleTargets, max_per_day: maxDaily, min_interval_minutes: minInterval, freshness_hours: freshness, reason: ruleReason }, decodeRule); await qc.invalidateQueries({ queryKey: root }); setRuleId(undefined); setRuleVersion(0); setName(''); } catch { /* Keep the rule identity for explicit retries. */ } }
-  return <div className={styles.workspace}><p className={styles.notice}>Automatic approval, scheduling and publishing default to OFF. Shadow decisions never authorize or send a post. Draft and shadow controls start OFF. Automatic post-commit invocation also requires the separate operator release.</p>{mutation.error && <SocialErrorBanner error={mutation.error} />}
-    <GenerationPreview />
-    <details className={styles.details}><summary>Draft and shadow control settings</summary><div><section className={styles.fields}><h2>Draft & shadow controls</h2>{cfg.error && <SocialErrorBanner error={cfg.error} onRetry={() => cfg.refetch()} />}{cfg.data && <><p>Draft generation: {cfg.data.drafts_enabled ? 'enabled for selected sources' : 'off'} · Shadow evaluation: {cfg.data.shadow_enabled ? 'enabled' : 'off'} · Version {cfg.data.version}</p><button className={styles.button} type='button' onClick={() => { setDrafts(cfg.data!.drafts_enabled); setShadow(cfg.data!.shadow_enabled); setSources(cfg.data!.source_allowlist); setTargets(cfg.data!.targets.map(t => t.account_id)); setEditing(true); }}>Edit draft & shadow controls</button></>}{editing && <fieldset disabled={mutation.isPending}><legend>Safe draft and advisory behavior</legend><label><input type='checkbox' checked={drafts} onChange={e => setDrafts(e.target.checked)} /> Generate drafts for selected sources</label><label><input type='checkbox' checked={shadow} onChange={e => setShadow(e.target.checked)} /> Permit explicit shadow evaluation</label>{sourceTypes.map(source => <label key={source}><input type='checkbox' checked={sources.includes(source)} onChange={() => setSources(toggle(sources, source))} /> {source.toUpperCase()}</label>)}<p>Select text destinations for new drafts. Each destination needs human review unless a separately authorized policy accepts its exact revision.</p>{accounts.data?.map(a => <label key={a.id}><input type='checkbox' checked={targets.includes(a.id)} onChange={() => setTargets(toggle(targets, a.id))} /> {a.platform} · {a.display_name}</label>)}<label>Control change reason<input value={reason} onChange={e => setReason(e.target.value)} /></label><button type='button' className={styles.button} disabled={!reason.trim()} onClick={saveControls}>Save draft & shadow controls</button></fieldset>}</section></div></details>
-    <details className={styles.details}><summary>Advisory rules · create or revise a rule</summary><div><section className={styles.fields}><h2>Immutable rule versions</h2><p>Only dataset availability and new reports can receive an advisory allow suggestion. Corrections and financial claims require human review. Limits: three suggestions per account in 24 hours and at least one hour apart.</p>{rules.error && <SocialErrorBanner error={rules.error} onRetry={() => rules.refetch()} />}{rules.data?.items.map(r => <article className={styles.fields} key={`${r.id}:${r.version}`}><strong>{r.definition.name} · v{r.version} · {r.definition.mode}</strong><p>Sources: {r.definition.source_allowlist.join(', ')} · {r.definition.account_allowlist.length} accounts · freshness {r.definition.freshness_hours} hours</p><p className={styles.muted} style={{ overflowWrap: 'anywhere' }}>Definition hash: {r.definition_hash}</p><button type='button' className={styles.button} onClick={() => { setRuleId(r.id); setRuleVersion(r.version); setName(r.definition.name); setMode(r.definition.mode); setRuleSources(r.definition.source_allowlist); setRuleTargets(r.definition.account_allowlist); setMaxDaily(r.definition.max_per_day); setMinInterval(r.definition.min_interval_minutes); setFreshness(r.definition.freshness_hours); }}>Prepare next version</button></article>)}<div className={styles.pagination}><button className={styles.button} disabled={rulePage === 1} onClick={() => setRulePage(rulePage-1)}>Previous rule page</button><button className={styles.button} disabled={!rules.data?.has_more} onClick={() => setRulePage(rulePage+1)}>Next rule page</button></div><label>Rule name<input value={name} onChange={e => setName(e.target.value)} /></label><label>Rule mode<select value={mode} onChange={e => setMode(e.target.value as 'disabled' | 'shadow')}><option value='disabled'>Disabled</option><option value='shadow'>Shadow only</option></select></label><fieldset disabled={mutation.isPending}><legend>Rule source allowlist</legend>{sourceTypes.map(source => <label key={source}><input type='checkbox' checked={ruleSources.includes(source)} onChange={() => setRuleSources(toggle(ruleSources, source))} /> Rule source: {source.toUpperCase()}</label>)}</fieldset><fieldset disabled={mutation.isPending}><legend>Rule account allowlist</legend>{accounts.data?.map(a => <label key={a.id}><input type='checkbox' checked={ruleTargets.includes(a.id)} onChange={() => setRuleTargets(toggle(ruleTargets, a.id))} /> Rule account: {a.platform} · {a.display_name}</label>)}</fieldset><label>Maximum suggestions per account in 24 hours<input type='number' min='1' max='3' value={maxDaily} onChange={e => setMaxDaily(Number(e.target.value))} /></label><label>Minimum interval in minutes<input type='number' min='60' max='1440' value={minInterval} onChange={e => setMinInterval(Number(e.target.value))} /></label><label>Evidence freshness in hours<input type='number' min='1' max='168' value={freshness} onChange={e => setFreshness(Number(e.target.value))} /></label><p>{ruleId ? `Next version after ${ruleVersion}` : 'New rule'}</p><label>Rule reason<input value={ruleReason} onChange={e => setRuleReason(e.target.value)} /></label><button type='button' className={styles.button} disabled={mutation.isPending || !name.trim() || !ruleSources.length || !ruleTargets.length || !ruleReason.trim()} onClick={saveRule}>Save immutable rule version</button></section></div></details>
-    <details className={styles.details}><summary>Recorded shadow decisions</summary><div><section className={styles.fields}><h2>Shadow decision history</h2>{history.error && <SocialErrorBanner error={history.error} onRetry={() => history.refetch()} />}{history.data?.items.length === 0 && <p>No shadow decisions recorded.</p>}{history.data?.items.map(d => <article key={d.id}><Link href={`/admin/social/${d.post_id}`}>Review post</Link><p>{d.outcome === 'would_allow' ? 'Would allow — human approval still required' : 'Human review required'} · {d.created_at}</p><p>{d.reasons.map(describeShadowReason).join(' ')}</p><p className={styles.muted} style={{ overflowWrap: 'anywhere' }}>Revision {d.revision_id} · hash {d.content_hash} · Rule version {d.rule_version_id} · rule hash {d.rule_hash}</p></article>)}<div className={styles.pagination}><button className={styles.button} disabled={decisionPage === 1} onClick={() => setDecisionPage(decisionPage-1)}>Previous decisions</button><button className={styles.button} disabled={!history.data?.has_more} onClick={() => setDecisionPage(decisionPage+1)}>Next decisions</button></div></section></div></details>
-  </div>;
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AdminTag, LoadingShape, NoServer, Row, Rows, Switch, Tick } from '@/components/admin/kit';
+import { SOURCES } from '@/components/admin/drafts/sources';
+import { PLATFORM_NAMES, posts } from '@/components/admin/posting/words';
+import styles from '@/components/admin/drafts/drafts.module.css';
+import { Box, Button, TextLink } from '@/components/kit';
+import { dayMonthYear } from '@/lib/admin/kenyaTime';
+import { decodeRule, describeShadowReason, generationApi, type DraftControls, type ShadowRule } from '@/lib/api/socialGeneration';
+import { useAdmin } from '@/lib/auth/admin';
+import { useAuth } from '@/lib/auth/AuthProvider';
+import { useSocialAccounts, useSocialMutation } from '@/lib/hooks/useSocial';
+import GenerationPreview from './GenerationPreview';
+import { SocialErrorBanner } from './SocialNotice';
+
+const flip = (values: readonly string[], value: string) => values.includes(value) ? values.filter(one => one !== value) : [...values, value];
+const named = (key: string) => SOURCES.find(source => source.key === key)?.name ?? key;
+
+function useGeneration() {
+  const { user } = useAuth(), { isAdmin } = useAdmin();
+  return { root: ['admin', 'social', user?.id, 'generation'], enabled: isAdmin };
+}
+
+function Pages({ page, more, onPage, what }: { page: number; more: boolean; onPage: (page: number) => void; what: string }) {
+  return page === 1 && !more ? null : <div className={styles.pages}><Button disabled={page === 1} onClick={() => onPage(page - 1)}>Newer<span className='sr-only'> {what}</span></Button><Button disabled={!more} onClick={() => onPage(page + 1)}>Older<span className='sr-only'> {what}</span></Button></div>;
+}
+
+/** Drafts it checked against its rules. It only says what it would have done: every one still waited for a person. */
+export function WouldHaveApproved() {
+  const { root, enabled } = useGeneration(), [page, setPage] = useState(1);
+  const { data, error, refetch, isFetching } = useQuery({ queryKey: [...root, 'decisions', page], queryFn: ({ signal }) => generationApi.decisions(page, undefined, signal), enabled, retry: false, refetchOnWindowFocus: false });
+  return (
+    <Box title='What it would have approved on its own' line='Only a trial. Every draft still waited for you.'>
+      {!data ? error ? <NoServer unknown='what it would have approved' onRetry={() => void refetch()} retrying={isFetching} /> : <LoadingShape />
+        : !data.items.length ? <p>It hasn’t checked any drafts yet.</p>
+          : <Rows>{data.items.map(one => (
+            <Row key={one.id} title={<TextLink href={`/admin/posts/${one.post_id}`}>{`Draft checked ${dayMonthYear(one.created_at)}`}</TextLink>} note={one.reasons.map(describeShadowReason).join(' ')}
+              tag={one.outcome === 'would_allow' ? <AdminTag tone='green'>Would approve</AdminTag> : <AdminTag tone='amber'>Would ask you</AdminTag>} />))}</Rows>}
+      {data && <Pages page={page} more={data.has_more} onPage={setPage} what='drafts' />}
+    </Box>
+  );
+}
+
+/** Where new drafts are addressed, and whether it also tries out its rules. */
+function WhereTheyGo({ controls, onSave, busy }: { controls: DraftControls; onSave: (change: Partial<DraftControls>) => void; busy: boolean }) {
+  const { data: accounts } = useSocialAccounts();
+  const chosen = controls.targets.map(target => target.account_id);
+  return (
+    <Box title='Where new drafts are for' line='Each draft starts with these accounts. You can change them on the draft.'>
+      {accounts?.length ? accounts.map(account => (
+        <Tick key={account.id} checked={chosen.includes(account.id)} disabled={busy} note={account.display_name}
+          onChange={yes => onSave({ targets: yes ? [...controls.targets, { account_id: account.id, format: 'text', overrides: {} }] : controls.targets.filter(target => target.account_id !== account.id) })}>{PLATFORM_NAMES[account.platform]}</Tick>
+      )) : <p>No accounts are connected.</p>}
+      <Rows><Row title='Try out the rules' note='It notes what it would have approved on its own. It never approves anything.'><Switch on={controls.shadow_enabled} busy={busy} label='Try out the rules' onChange={on => onSave({ shadow_enabled: on })} /></Row></Rows>
+    </Box>
+  );
+}
+
+const EMPTY = { id: undefined as string | undefined, version: 0, name: '', mode: 'disabled' as 'disabled' | 'shadow', sources: [] as string[], accounts: [] as string[], daily: 3, minutes: 60, hours: 24, reason: '' };
+
+/** The rules it tries out. A saved rule is never changed: a new version takes its place. */
+function TrialRules() {
+  const { root, enabled } = useGeneration(), qc = useQueryClient(), [page, setPage] = useState(1);
+  const { data, error, refetch, isFetching } = useQuery({ queryKey: [...root, 'rules', page], queryFn: ({ signal }) => generationApi.rules(page, signal), enabled, retry: false, refetchOnWindowFocus: false });
+  const { data: accounts } = useSocialAccounts(), mutation = useSocialMutation();
+  const [rule, setRule] = useState(EMPTY), set = (change: Partial<typeof EMPTY>) => setRule(before => ({ ...before, ...change }));
+  const edit = ({ id, version, definition: d }: ShadowRule) => setRule({ id, version, name: d.name, mode: d.mode, sources: d.source_allowlist, accounts: d.account_allowlist, daily: d.max_per_day, minutes: d.min_interval_minutes, hours: d.freshness_hours, reason: '' });
+  const save = async () => {
+    const id = rule.id ?? crypto.randomUUID(); set({ id });
+    try {
+      await mutation.run(`/automation/rules/${id}/versions`, { expected_version: rule.version, name: rule.name, mode: rule.mode, categories: ['dataset_availability', 'new_report'], source_allowlist: rule.sources, account_allowlist: rule.accounts,
+        max_per_day: rule.daily, min_interval_minutes: rule.minutes, freshness_hours: rule.hours, reason: rule.reason }, decodeRule);
+      await qc.invalidateQueries({ queryKey: root }); setRule(EMPTY);
+    } catch { /* The name of the rule is kept, so trying again is the same command. */ }
+  };
+  const ready = rule.name.trim() && rule.sources.length && rule.accounts.length && rule.reason.trim();
+  return (
+    <Box title='Rules to try out' line='Only for drafts that say a new report or new data is out. Figures and corrections always need you.'>
+      {!data && error ? <NoServer unknown='which rules there are' onRetry={() => void refetch()} retrying={isFetching} />
+        : data?.items.length ? <Rows>{data.items.map(one => (
+          <Row key={`${one.id}:${one.version}`} title={one.definition.name} tag={<AdminTag>{one.definition.mode === 'shadow' ? 'Trying out' : 'Off'}</AdminTag>}
+            note={`${one.definition.source_allowlist.map(named).join(', ')}. Up to ${posts(one.definition.max_per_day)} a day for each account`}><Button onClick={() => edit(one)}>Change<span className='sr-only'> {one.definition.name}</span></Button></Row>))}</Rows> : data && <p>There are no rules yet.</p>}
+      {data && <Pages page={page} more={data.has_more} onPage={setPage} what='rules' />}
+      {mutation.error && <SocialErrorBanner error={mutation.error} />}
+      <div className={styles.form} style={{ marginTop: 18 }}>
+        <h3>{rule.version ? `Change “${rule.name}”` : 'Add a rule'}</h3>
+        <label>Name of the rule<input value={rule.name} onChange={event => set({ name: event.target.value })} /></label>
+        <label>Try it out<select value={rule.mode} onChange={event => set({ mode: event.target.value === 'shadow' ? 'shadow' : 'disabled' })}><option value='disabled'>No, keep it off</option><option value='shadow'>Yes, but never approve anything</option></select></label>
+        <fieldset disabled={mutation.isPending}><legend>From these sources</legend>{SOURCES.map(source => <Tick key={source.key} checked={rule.sources.includes(source.key)} onChange={() => set({ sources: flip(rule.sources, source.key) })}>{source.name}</Tick>)}</fieldset>
+        <fieldset disabled={mutation.isPending}><legend>For these accounts</legend>{accounts?.map(account => <Tick key={account.id} checked={rule.accounts.includes(account.id)} note={account.display_name} onChange={() => set({ accounts: flip(rule.accounts, account.id) })}>{PLATFORM_NAMES[account.platform]}</Tick>)}</fieldset>
+        <label>Most posts a day for each account<input type='number' min='1' max='3' value={rule.daily} onChange={event => set({ daily: Number(event.target.value) })} /></label>
+        <label>Minutes between posts<input type='number' min='60' max='1440' value={rule.minutes} onChange={event => set({ minutes: Number(event.target.value) })} /></label>
+        <label>Oldest proof, in hours<input type='number' min='1' max='168' value={rule.hours} onChange={event => set({ hours: Number(event.target.value) })} /></label>
+        <label>Why are you saving it?<input value={rule.reason} onChange={event => set({ reason: event.target.value })} /></label>
+        <div><Button disabled={mutation.isPending || !ready} onClick={() => void save()}>Save the rule</Button></div>
+      </div>
+    </Box>
+  );
+}
+
+/** The choices that are seldom needed. Nothing here posts, and nothing here approves. */
+export default function SocialAutomation({ controls, onSave, busy }: { controls?: DraftControls; onSave: (change: Partial<DraftControls>) => void; busy: boolean }) {
+  return (
+    <div className={styles.stack}>
+      {controls && <WhereTheyGo controls={controls} onSave={onSave} busy={busy} />}
+      <TrialRules />
+      <Box title='Check one load by hand'><GenerationPreview /></Box>
+    </div>
+  );
 }

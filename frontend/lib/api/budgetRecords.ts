@@ -5,7 +5,7 @@
  * the nearest `absent_reason` is a sentence to print as it is. A real nil is 0.
  */
 import { readRecord, yearInAddress } from './records';
-import { listOf, maybe, number, object, oneOf, orNull, text, yesNo, type Of } from './shape';
+import { listOf, maybe, needsReason, number, object, oneOf, orNull, text, yesNo, type Of, type Shape } from './shape';
 
 const PATH = '/budget-records';
 const reason = orNull(text);
@@ -17,14 +17,21 @@ const source = object({
   published_on: orNull(text), as_of: orNull(text), sha256: orNull(text),
 });
 
+/** Part of a year, by its name in the address and in the answer. */
+const PARTS = ['first-3-months', 'first-6-months', 'first-9-months'] as const;
+export type YearPart = typeof PARTS[number];
+
 const PERIOD = {
-  year: text, part: orNull(oneOf('first-3-months')), label: text, covers_from: text, covers_to: text, is_full_year: yesNo,
+  year: text, part: orNull(oneOf(...PARTS)), label: text, covers_from: text, covers_to: text, is_full_year: yesNo,
 };
 const period = object(PERIOD);
-const reportPeriod = object({ ...PERIOD, published_on: text, title: text, url: text });
+/** `published_on` is a day, only a month (`2026-05`), or null when the report doesn't say. */
+const reportPeriod = object({ ...PERIOD, published_on: orNull(text), title: text, url: text });
 
 const periods = object({
   counties: listOf(reportPeriod), national: listOf(reportPeriod), default_county_year: text,
+  /** The years our pages show first. Read with `yearsFrom`: an older server doesn't send them. */
+  years: (value: unknown) => value,
   earlier_national_totals: listOf(object({ year: text, amount_kes: number, stage: orNull(text), stage_absent_reason: reason, source })),
 });
 
@@ -107,6 +114,20 @@ const county = object({
   }),
 });
 
+const stages = object({
+  stages: listOf(object({ stage: text, name: text, amount_kes: number })), change_kes: money, counts_old_loans_repaid: maybe(yesNo),
+  rounded_by_the_report: maybe(yesNo), quotes: maybe(listOf(text)), source: orNull(source), absent_reason: maybe(reason),
+});
+/** The stages and their amounts, or none of them and why. */
+const budgetStages: Shape<Of<typeof stages>> = (value, at) => {
+  const found = stages(value, at);
+  if (found.stages.length) {
+    number(found.change_kes, `${at}.change_kes`);
+    source(found.source, `${at}.source`);
+  } else needsReason(at, null, found.absent_reason ?? null);
+  return found;
+};
+
 const national = object({
   period, ministries: object({ ...SPENT, source }),
   groups: listOf(object({
@@ -114,7 +135,7 @@ const national = object({
     parts: listOf(object({
       name: text, ...SPENT, offices: listOf(text), one_line_of_the_office: orNull(text), worked_out: orNull(text), pages: listOf(number), source,
     })),
-    offices: listOf(object({ name: text, ...SPENT, note: orNull(text), source })),
+    offices: listOf(object({ name: text, ...SPENT, note: orNull(text), /** The note's own page. An older server doesn't send it. */ note_source: maybe(orNull(source)), source })),
     offices_minus_group: object({ given_kes: number, spent_kes: number }),
     promises: listOf(object({
       name: text, printed_name: text, unit: text, promised: number, delivered: orNull(number), delivered_printed: text,
@@ -122,10 +143,7 @@ const national = object({
     })),
     promises_absent_reason: reason, source,
   })),
-  budget_stages: object({
-    stages: listOf(object({ stage: text, name: text, amount_kes: number })), change_kes: number, counts_old_loans_repaid: yesNo,
-    rounded_by_the_report: yesNo, quotes: listOf(text), source,
-  }),
+  budget_stages: budgetStages,
   /** The national government's own. */
   unpaid_bills: object({
     total_kes: money, ministries_kes: money, state_companies_kes: money, year_before_kes: money, as_of: orNull(text),
@@ -145,8 +163,8 @@ export type MinistryBudgetGroup = NationalBudget['groups'][number];
 export interface BudgetYear {
   /** `2025-26`, or `2025/26` */
   year: string;
-  /** Three months are never sent as a year: 2026/27 needs this. Print `period.label` beside the figures. */
-  part?: 'first-3-months';
+  /** Part of a year is never sent as a year, so a year that isn't over needs this. Print `period.label` beside the figures. */
+  part?: YearPart;
 }
 const asked = ({ year, part }: BudgetYear) => ({ year: yearInAddress(year), part });
 

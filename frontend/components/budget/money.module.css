@@ -58,6 +58,10 @@
 .block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; margin: 0; padding: 0; list-style: none; }
 .parts li { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+/* Under the office's own line. */
+.parts:has(.officeNote) { align-items: start; }
+.parts li:has(.officeNote) { flex-wrap: wrap; }
+.officeNote { flex-basis: 100%; }
 .parts b { margin-left: auto; font-weight: 600; white-space: nowrap; }
 .promiseHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 .promises { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -70,7 +74,7 @@
 .promiseBar { position: relative; height: 16px; border: 1.5px dashed var(--kit-dash); border-radius: 3px; }
 .promiseBar[data-missing] { border-color: var(--kit-red-text); }
 .promiseBar i { position: absolute; inset: -1.5px auto -1.5px -1.5px; max-width: calc(100% + 3px); border-radius: 2px; }
-.promiseBar s { position: absolute; left: 25%; top: -4px; bottom: -4px; width: 2px; background: rgb(var(--c-neutral-text)); }
+.promiseBar s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgb(var(--c-neutral-text)); }
 .asked { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--kit-red-text) 34%, transparent); border-radius: 5px; background: var(--kit-red-wash); }
 .asked p, .asked blockquote { margin: 0; }
 .askedRow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }

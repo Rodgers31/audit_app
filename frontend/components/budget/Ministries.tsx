@@ -1,9 +1,10 @@
 'use client';
 
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { Box, Button, Key, PART_TONES, SmallNotes, Swatch, TextLink, TornNote, TONES, kesAmount, type Tone } from '@/components/kit';
 import { AUDITOR_PICKS, AUDIT_REPORT } from '@/data/pages/budget';
-import type { MinistryBudgetGroup, NationalBudget } from '@/lib/api/budgetRecords';
+import type { MinistryBudgetGroup, NationalBudget, YearPart } from '@/lib/api/budgetRecords';
 import { amountInWords, monthName, roundAmount } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { BUDGET_PAGE, serverName } from '@/lib/i18n/messages/budgetPage';
@@ -31,9 +32,14 @@ export function promiseFigure(value: number, unit: string) {
   return `${plain(1)} ${unit}`;
 }
 
-/** Far behind is red and a little behind is amber. In the first three months the promise so far is a quarter of the year's. */
-export function promiseTone(delivered_pct: number, quarter: boolean): Tone {
-  const reached = delivered_pct * (quarter ? 4 : 1);
+/** How many months a part of a year has, and the sentence about the line that marks them. */
+const PARTS = {
+  'first-3-months': { months: 3, line: 'quarterLine' }, 'first-6-months': { months: 6, line: 'halfLine' }, 'first-9-months': { months: 9, line: 'threeQuarterLine' },
+} as const satisfies Record<YearPart, { months: number; line: keyof typeof BUDGET_PAGE }>;
+
+/** Far behind is red and a little behind is amber. Part of the way through a year, only that share of the promise is due. */
+export function promiseTone(delivered_pct: number, months = 12): Tone {
+  const reached = (delivered_pct * 12) / months;
   return reached < 60 ? 'red' : reached < 92 ? 'amber' : 'green';
 }
 
@@ -56,8 +62,10 @@ export function Ministries({ budget, year, chosen, onChoose }: {
   }, [at, shut]);
 
   const partYear = !budget.period.is_full_year;
-  const label = partYear ? word('firstMonths', { year }) : word('results', { year });
-  const detail = partYear ? word('firstMonths', { year }) : year;
+  const part = budget.period.part && PARTS[budget.period.part];
+  const firstMonths = part && word('firstMonths', { year, count: part.months });
+  const label = firstMonths || word('results', { year });
+  const detail = firstMonths || year;
   const anyPromises = groups.some(group => group.promises.length > 0);
   const total = amountInWords(budget.ministries.given_kes, lang)!;
 
@@ -100,7 +108,7 @@ export function Ministries({ budget, year, chosen, onChoose }: {
               {notes(group, false)}{notes(group, true)}
             </button>
           );
-          return open ? [button, <Group key='open' id={panelId} shut={shut} group={group} detail={detail} year={year} partYear={partYear} />] : [button];
+          return open ? [button, <Group key='open' id={panelId} shut={shut} group={group} detail={detail} year={year} part={part} />] : [button];
         })}
         {!showAll && groups.length > ON_PHONE && <div className={styles.more}><Button wide onClick={() => setAll(true)}>{word('showMore', { count: groups.length - ON_PHONE })}</Button></div>}
       </div>
@@ -108,7 +116,10 @@ export function Ministries({ budget, year, chosen, onChoose }: {
   );
 }
 
-function Group({ id, group, shut, detail, year, partYear }: { id: string; group: MinistryBudgetGroup; shut: boolean; detail: string; year: string; partYear: boolean }) {
+function Group({ id, group, shut, detail, year, part: soFar }: {
+  id: string; group: MinistryBudgetGroup; shut: boolean; detail: string; year: string; part: typeof PARTS[YearPart] | null;
+}) {
+  const { national_audit: newestAudit } = useYears();
   const { lang } = useLang();
   const word = usePageWords(BUDGET_PAGE);
   const own = useId();
@@ -118,6 +129,15 @@ function Group({ id, group, shut, detail, year, partYear }: { id: string; group:
     part.pages.map(page => ({ ...part.source, page, link: part.source.link.replace(/#page=\d+$/, `#page=${page}`) })));
   const notes = parts.flatMap(part => part.worked_out ? [`${serverName(part.name, lang)}: ${serverName(part.worked_out, lang)}`]
     : part.one_line_of_the_office ? [`${serverName(part.name, lang)}: “${part.one_line_of_the_office}”.`] : []);
+  const noted = group.offices.filter(office => office.note);
+  const noteOn = (office: typeof noted[number], named: boolean) => (
+    <div key={office.name} className={styles.officeNote}>
+      <span className={styles.small}>{named && `${serverName(office.name, lang)}: `}{serverName(office.note!, lang)}</span>
+      {office.note_source && <SourcePages sources={[office.note_source]} detail={detail} />}
+    </div>
+  );
+  // A part that is one whole office has that office's note under it. Any other office is named.
+  const partOf = (office: string) => parts.find(part => part.offices.length === 1 && part.offices[0] === office && !part.one_line_of_the_office)?.name;
   const pick = AUDITOR_PICKS.find(item => item.group === group.id);
   const own3 = lang === 'sw' ? 'sw' : 'en';
 
@@ -127,13 +147,15 @@ function Group({ id, group, shut, detail, year, partYear }: { id: string; group:
         <div className={styles.panelTop}>
           <h3 id={`${own}-name`} className={styles.figure}>{serverName(group.name, lang)}</h3>
           <span><span className={styles.figure}>KES {roundAmount(group.given_kes, 1)}</span>
-            {group.spent_pct !== null && <span className={styles.small}>{word(partYear ? 'ofEverySoFar' : 'ofEvery', { count: Math.round(group.spent_pct) })}</span>}</span>
+            {group.spent_pct !== null && <span className={styles.small}>{word(soFar ? 'ofEverySoFar' : 'ofEvery', { count: Math.round(group.spent_pct) })}</span>}</span>
         </div>
         <TornNote pieces={parts.map(part => ({ share: part.given_kes, tone: part.tone }))} wide={{ width: 756, height: 40 }} phone={{ width: 326, height: 48 }}
           label={parts.map(part => `${serverName(part.name, lang)}: KES ${roundAmount(part.given_kes, 1)}`).join('. ')} />
         <ul className={styles.parts}>
-          {parts.map(part => <li key={part.name}><Swatch tone={part.tone} /><span>{serverName(part.name, lang)}</span><b>{roundAmount(part.given_kes, 1)}</b></li>)}
+          {parts.map(part => <li key={part.name}><Swatch tone={part.tone} /><span>{serverName(part.name, lang)}</span><b>{roundAmount(part.given_kes, 1)}</b>
+            {noted.filter(office => partOf(office.name) === part.name).map(office => noteOn(office, false))}</li>)}
         </ul>
+        {noted.filter(office => !partOf(office.name)).map(office => noteOn(office, true))}
         {notes.length > 0 && <p className={styles.small}>{notes.join(' ')}</p>}
         <SourcePages sources={partSources} detail={detail} />
       </div>
@@ -141,9 +163,9 @@ function Group({ id, group, shut, detail, year, partYear }: { id: string; group:
       {group.promises.length > 0 && <div className={styles.block}>
         <div className={styles.promiseHead}>
           <h4 className={styles.heading}>{word('promised')}</h4>
-          {group.promises.some(promise => promise.show_quarter_line) && <span className={styles.small}>{word('quarterLine')}</span>}
+          {soFar && group.promises.some(promise => promise.show_quarter_line) && <span className={styles.small}>{word(soFar.line)}</span>}
         </div>
-        <ul className={styles.promises}>{group.promises.map(promise => <Promise key={promise.name} promise={promise} />)}</ul>
+        <ul className={styles.promises}>{group.promises.map(promise => <Promise key={promise.name} promise={promise} months={soFar?.months} />)}</ul>
         <SourcePages sources={group.promises.map(promise => promise.source)} detail={detail} />
       </div>}
 
@@ -158,7 +180,7 @@ function Group({ id, group, shut, detail, year, partYear }: { id: string; group:
         <blockquote lang='en'>“{pick.quote}”</blockquote>
         <p><span className={styles.small}>{pick.label[own3]}</span><span className={`${styles.figure} ${pick.inQuestion ? styles.red : ''}`}>{kesAmount(pick.kes)}</span></p>
         <div className={`${styles.askedRow} ${styles.askedFoot}`}>
-          <p className={styles.small}>{word(year === AUDIT_REPORT.year ? 'auditSame' : 'auditYear', { year: AUDIT_REPORT.year })}</p>
+          <p className={styles.small}>{year === AUDIT_REPORT.year ? word('auditSame', { year }) : word('auditYear', { year: newestAudit })}</p>
           <TextLink href={`/audits/ministries/${group.id}`}>{word('everythingQuestioned')}</TextLink>
         </div>
       </div>}
@@ -166,12 +188,14 @@ function Group({ id, group, shut, detail, year, partYear }: { id: string; group:
   );
 }
 
-function Promise({ promise }: { promise: Promised }) {
+/** `months` is how much of the year the report covers. Only a promise that builds up over the year is held to it. */
+function Promise({ promise, months }: { promise: Promised; months: number | undefined }) {
   const { lang } = useLang();
   const word = usePageWords(BUDGET_PAGE);
   const promised = promiseFigure(promise.promised, promise.unit);
   const missing = promise.delivered === null;
   const pct = promise.delivered_pct;
+  const due = promise.show_quarter_line ? months : undefined;
   // A dash in the report means nothing was reported. Anything else is a figure we can't use.
   const delivered = promise.delivered === null
     ? word(/^[-–—]$/.test(promise.delivered_printed.trim()) ? 'noneReported' : 'notReported')
@@ -184,8 +208,8 @@ function Promise({ promise }: { promise: Promised }) {
         <span><span className={`${styles.figure} ${missing ? styles.red : ''}`}>{delivered}</span><span className={styles.small}>{word('ofPromised', { promised })}</span></span>
       </div>
       <div className={styles.promiseBar} data-missing={missing ? '' : undefined} role='img' aria-label={word('promiseBar', { name, delivered, promised })}>
-        {!missing && pct !== null && <i style={{ width: `calc((100% + 3px) * ${Math.min(1, Math.max(0, pct / 100))})`, background: TONES[promiseTone(pct, promise.show_quarter_line)].fill }} />}
-        {promise.show_quarter_line && <s />}
+        {!missing && pct !== null && <i style={{ width: `calc((100% + 3px) * ${Math.min(1, Math.max(0, pct / 100))})`, background: TONES[promiseTone(pct, due)].fill }} />}
+        {due && <s style={{ left: `${(due / 12) * 100}%` }} />}
       </div>
       {promise.delivered_absent_reason && <span className={styles.small}>{serverName(promise.delivered_absent_reason, lang)}</span>}
     </li>

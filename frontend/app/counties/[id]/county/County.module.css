@@ -41,6 +41,7 @@
 .more :is(a, button) b { text-decoration: underline; text-decoration-color: var(--kit-control); text-underline-offset: 4px; }
 .more :is(a, button):hover b { text-decoration-color: currentColor; }
 .more b { font-weight: 600; }
+.more li > p { margin-top: -6px; padding-bottom: 13px; }
 .more li > * > span { color: rgb(var(--c-neutral-muted)); }
 .leaders { display: flex; flex-direction: column; gap: 16px; margin: 0; }
 .leader dt { font-size: 13px; color: rgb(var(--c-neutral-muted)); }

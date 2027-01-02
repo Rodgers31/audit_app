@@ -329,3 +329,25 @@ it('puts the biggest piece of a torn note first, but leaves pairs, years and ste
   const none = { plain: null } as unknown as AuditFinding;
   expect(biggestPieceFirst(none)).toBe(none);
 });
+
+describe('old problems matched by hand, on the page', () => {
+  const held = (year: string) => ({ ...HEALTH, year, not_yet_fixed: [
+    { ...HEALTH.not_yet_fixed[0], account: '1082', count: null, issues: [{ title: 'Delayed Construction of Kisii Cancer Centre', plain: null, raised_again: false }] },
+    { ...HEALTH.not_yet_fixed[0], account: '1083', count: null, issues: [], text: 'The auditor’s own table.' },
+  ] });
+  const open = async (year: string, office: string) => {
+    const view = show(<MinistryGroupPage slug='health' />, { '/audit-records/ministries/health': () => held(year) }, `/audits/ministries/health?office=${office}`);
+    const title = await screen.findByRole('heading', { name: /not (yet )?fixed|not.*fixed/i });
+    const text = title.closest('section')!.textContent!;
+    view.unmount();
+    return text;
+  };
+  it('are said of the 2024/25 report and of no other', async () => {
+    expect(await open('2024/25', '1082')).toMatch(/Kisii Cancer Centre.*again/i);
+    expect(await open('2025/26', '1082')).not.toMatch(/again/i);
+    expect(await open('2024/25', '1083')).toContain('No climate change reports');
+    const later = await open('2025/26', '1083');
+    expect(later).toContain('The auditor’s own table.');
+    expect(later).not.toContain('No climate change reports');
+  });
+});

@@ -10,6 +10,7 @@ import { recordQuery } from '@/lib/react-query/recordsQuery';
 import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
 import { budgetRecordQueries } from '@/lib/react-query/useBudgetRecords';
 import { debtRecordQueries } from '@/lib/react-query/useDebtRecords';
+import type { Years } from '@/lib/years';
 
 /** Prices for the newest budget year, which carries the newest month. */
 async function readPrices(signal?: AbortSignal) {
@@ -28,7 +29,7 @@ export const sourceQueries = {
 };
 
 /** The three answers in the file the Counties page saves too. */
-export const downloadQueries = () => [countiesQueries.budget(), countiesQueries.verdicts(), countiesQueries.counts()] as const;
+export const downloadQueries = (years: Years) => [countiesQueries.budget(years), countiesQueries.verdicts(), countiesQueries.counts()] as const;
 
 /** `null` when the answer holds no such date. It is never guessed. */
 export interface Newest { date: string; months?: number; href: string | null }

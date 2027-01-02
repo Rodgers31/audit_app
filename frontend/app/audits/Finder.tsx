@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type KeyboardEvent, useId, useMemo, useState } from 'react';
-import { Box, Picker, SourceLine, shortAmount, useEarlyChange } from '@/components/kit';
+import { Box, Picker, SourceLine, reportHref, shortAmount, useEarlyChange } from '@/components/kit';
 import CountyMap, { type MapTone } from '@/components/kit/CountyMap';
-import { GROUP_WORDS, ONE_FROM_EACH, POPULAR_REPORT, YEAR } from '@/data/pages/audits';
+import { GROUP_WORDS, NATIONAL_VERDICT_PAGES, ONE_FROM_EACH, POPULAR_REPORT, YEAR } from '@/data/pages/audits';
 import { MINISTRY_GROUPS, officeName } from '@/data/pages/ministries';
 import type { AuditVerdict, CountyVerdicts, NationalVerdicts } from '@/lib/api/auditRecords';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -30,8 +30,8 @@ function fits(name: string, typed: string): number | null {
 }
 
 /** Any county, ministry group, office or project, from the top of the page. */
-export default function Finder({ counties, national, nationalHref, onSearchAll }: {
-  counties: CountyVerdicts; national?: NationalVerdicts; nationalHref: string | null; onSearchAll: (words: string) => void;
+export default function Finder({ counties, national, nationalUrl, onSearchAll }: {
+  counties: CountyVerdicts; national?: NationalVerdicts; nationalUrl: string | null; onSearchAll: (words: string) => void;
 }) {
   const word = useWords(AUDITS_PAGE_WORDS);
   const say = useSay();
@@ -92,6 +92,7 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
   const legend = ([['wrong', 'mapWrong'], ['parts', 'mapParts'], ['clean', 'mapClean'], ['unjudged', 'mapUnjudged']] as const)
     .filter(([verdict]) => count[verdict] > 0).map(([verdict, key]) => ({ tone: TONE[verdict], label: word(key, { count: count[verdict] }) }));
   const nationalCount = national?.years.find(({ year }) => year === national.year)?.counts;
+  const nationalPages = (national?.year ?? YEAR) === YEAR ? NATIONAL_VERDICT_PAGES : null;
   const option = (i: number) => `${list}-${i}`;
 
   return (
@@ -99,7 +100,7 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
       foot={<div className={styles.foot}>
         {nationalCount && <span className={styles.onWide}>{word('finderFoot', { clean: nationalCount.clean, total: nationalCount.total, countiesClean: count.clean, counties: count.total })}</span>}
         <span className={styles.sources}>
-          <SourceLine publisher={word('auditor')} page={word('to', { from: 909, to: 914 })} href={nationalHref && `${nationalHref}#page=909`} />
+          <SourceLine publisher={word('auditor')} page={nationalPages && word('to', nationalPages)} href={reportHref(nationalUrl, nationalPages?.from)} />
           {newest.year === YEAR && <SourceLine publisher={word('auditor')} detail={word('popularPage', { page: 22 })} href={`${POPULAR_REPORT}#page=22`} />}
         </span>
       </div>}>

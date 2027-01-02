@@ -43,18 +43,18 @@ test('Accounts uses direct transport and ignores credential-bearing messages',as
   const submit=jest.spyOn(HTMLFormElement.prototype,'submit').mockImplementation(()=>{});
   const start=jest.spyOn(connectionApi,'startDirect').mockResolvedValue(flow), legacy=jest.spyOn(connectionApi,'start');
   const finish=jest.spyOn(connectionApi,'completeDirect').mockResolvedValue(discovery);
-  render(<MetaAccounts/>);fireEvent.click(screen.getByRole('button',{name:'Connect owned Meta accounts'}));
+  render(<MetaAccounts/>);fireEvent.click(screen.getByRole('button',{name:'Connect Facebook and Instagram'}));
   await waitFor(()=>expect(submit).toHaveBeenCalledTimes(1));expect(start).toHaveBeenCalledWith(window.location.origin,callback,undefined);expect(legacy).not.toHaveBeenCalled();
   await act(async()=>{window.dispatchEvent(new MessageEvent('message',{origin:'https://api.example.test',source:popup,data:{type:'auditgava-meta-ready',flow_id:id,code:'INERT'}}));});expect(finish).not.toHaveBeenCalled();
   await act(async()=>{for(let i=0;i<2;i++)window.dispatchEvent(new MessageEvent('message',{origin:'https://api.example.test',source:popup,data:{type:'auditgava-meta-ready',flow_id:id}}));});
-  await screen.findByRole('heading',{name:'Confirm account identities'});expect(finish).toHaveBeenCalledTimes(1);expect(finish).toHaveBeenCalledWith(id,expect.any(String));
+  await screen.findByRole('heading',{name:'Which page is yours?'});expect(finish).toHaveBeenCalledTimes(1);expect(finish).toHaveBeenCalledWith(id,expect.any(String));
 });
 test('explicit recovery recovers already exchanged choices without code replay',async()=>{
   saveConnectionRecovery('00000000-0000-4000-8000-000000000001',id,flow.expires_at);
   const finish=jest.spyOn(connectionApi,'completeDirect').mockRejectedValue(new ConnectionError('OAUTH_STATE_USED','Used'));
   const choices=jest.spyOn(connectionApi,'choices').mockResolvedValue(discovery);
-  render(<MetaAccounts/>);fireEvent.click(await screen.findByRole('button',{name:'Recover account choices'}));
-  await screen.findByRole('heading',{name:'Confirm account identities'});expect(finish).toHaveBeenCalledTimes(1);expect(choices).toHaveBeenCalledWith(id);
+  render(<MetaAccounts/>);fireEvent.click(await screen.findByRole('button',{name:'Carry on connecting'}));
+  await screen.findByRole('heading',{name:'Which page is yours?'});expect(finish).toHaveBeenCalledTimes(1);expect(choices).toHaveBeenCalledWith(id);
 });
 test('direct denial clears the reference and offers a new connection',async()=>{
   const popup={close:jest.fn()} as unknown as Window; jest.spyOn(window,'open').mockReturnValue(popup);
@@ -62,21 +62,21 @@ test('direct denial clears the reference and offers a new connection',async()=>{
   jest.spyOn(connectionApi,'startDirect').mockResolvedValue(flow);
   const finish=jest.spyOn(connectionApi,'completeDirect').mockRejectedValue(new ConnectionError('OAUTH_DENIED','Declined; start a new connection.'));
   const choices=jest.spyOn(connectionApi,'choices');
-  const view=render(<MetaAccounts/>);fireEvent.click(screen.getByRole('button',{name:'Connect owned Meta accounts'}));
+  const view=render(<MetaAccounts/>);fireEvent.click(screen.getByRole('button',{name:'Connect Facebook and Instagram'}));
   await waitFor(()=>expect(readConnectionRecovery('00000000-0000-4000-8000-000000000001').flow).toBe(id));
   await act(async()=>{window.dispatchEvent(new MessageEvent('message',{origin:'https://api.example.test',source:popup,data:{type:'auditgava-meta-ready',flow_id:id}}));});
   await screen.findByRole('alert');expect(finish).toHaveBeenCalledTimes(1);
-  expect(screen.queryByRole('button',{name:'Recover account choices'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Carry on connecting'})).toBeNull();
   expect(readConnectionRecovery('00000000-0000-4000-8000-000000000001').flow).toBeUndefined();expect(choices).not.toHaveBeenCalled();
-  expect(screen.getByRole('button',{name:'Connect owned Meta accounts'})).toBeEnabled();
-  view.unmount();render(<MetaAccounts/>);expect(screen.queryByRole('button',{name:'Recover account choices'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Connect Facebook and Instagram'})).toBeEnabled();
+  view.unmount();render(<MetaAccounts/>);expect(screen.queryByRole('button',{name:'Carry on connecting'})).toBeNull();
 });
 test('denial during explicit completion recovery is also terminal',async()=>{
   saveConnectionRecovery('00000000-0000-4000-8000-000000000001',id,flow.expires_at);
   jest.spyOn(connectionApi,'completeDirect').mockRejectedValue(new ConnectionError('OAUTH_DENIED','Declined; start a new connection.'));
-  render(<MetaAccounts/>);fireEvent.click(await screen.findByRole('button',{name:'Recover account choices'}));
+  render(<MetaAccounts/>);fireEvent.click(await screen.findByRole('button',{name:'Carry on connecting'}));
   await screen.findByRole('alert');
-  expect(screen.queryByRole('button',{name:'Recover account choices'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Carry on connecting'})).toBeNull();
   expect(readConnectionRecovery('00000000-0000-4000-8000-000000000001').flow).toBeUndefined();
 });
 test('unknown completion effect retains explicit recovery',async()=>{
@@ -84,9 +84,9 @@ test('unknown completion effect retains explicit recovery',async()=>{
   jest.spyOn(HTMLFormElement.prototype,'submit').mockImplementation(()=>{});
   jest.spyOn(connectionApi,'startDirect').mockResolvedValue(flow);
   jest.spyOn(connectionApi,'completeDirect').mockRejectedValue(new Error('Inert lost completion response'));
-  render(<MetaAccounts/>);fireEvent.click(screen.getByRole('button',{name:'Connect owned Meta accounts'}));
+  render(<MetaAccounts/>);fireEvent.click(screen.getByRole('button',{name:'Connect Facebook and Instagram'}));
   await waitFor(()=>expect(readConnectionRecovery('00000000-0000-4000-8000-000000000001').flow).toBe(id));
   await act(async()=>{window.dispatchEvent(new MessageEvent('message',{origin:'https://api.example.test',source:popup,data:{type:'auditgava-meta-ready',flow_id:id}}));});
-  expect(await screen.findByRole('button',{name:'Recover account choices'})).toBeEnabled();
+  expect(await screen.findByRole('button',{name:'Carry on connecting'})).toBeEnabled();
   expect(readConnectionRecovery('00000000-0000-4000-8000-000000000001').flow).toBe(id);
 });

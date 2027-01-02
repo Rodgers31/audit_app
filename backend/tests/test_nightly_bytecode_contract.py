@@ -40,7 +40,7 @@ def import_probe(tmp_path, flags, *, env=None, run=subprocess.run):
 
 
 def test_nightly_ordinary_children_preserve_no_bytecode_policy(tmp_path):
-    assert len(QUALIFIERS) == 8
+    assert len(QUALIFIERS) == 9  # the ninth reads the night switches
     env = {'PATH': os.defpath}
     value = WORKFLOW.get('env', {}).get('PYTHONDONTWRITEBYTECODE')
     if value is not None:

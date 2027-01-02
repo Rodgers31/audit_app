@@ -1,53 +1,63 @@
-"use client";
+'use client';
 
-import {useEffect,useState} from 'react';
-import {Activity,BarChart3,History,ListChecks,MessageSquare,PlayCircle,Send,Users} from 'lucide-react';
 import Link from 'next/link';
-import {usePathname} from 'next/navigation';
-import ThemeToggle from '@/components/ThemeToggle';
-import { useCorrectionsAvailable } from '@/components/corrections/CorrectionsAvailability';
+import { usePathname } from 'next/navigation';
+import { Icon } from '@/components/admin/kit/icons';
+import { useInsideFrame } from '@/components/admin/kit/page';
+import { Badge } from '@/components/admin/kit/parts';
+import { MENU } from '@/components/admin/kit/tabs';
+import { sectionOf } from '@/lib/admin/addresses';
+import { useWaiting } from '@/lib/admin/waiting';
 import styles from './admin.module.css';
 
-const NAV_ITEMS = [
-  { href: '/admin', label: 'Overview', icon: BarChart3, exact: true },
-  { href: '/admin/social', label: 'Social', icon: Send },
-  { href: '/admin/ingestion', label: 'Data updates', icon: ListChecks },
-  { href: '/admin/etl', label: 'Run & recover', icon: PlayCircle },
-  { href: '/admin/users', label: 'People', icon: Users },
-  { href: '/admin/corrections', label: 'Corrections', icon: MessageSquare },
-  { href: '/admin/audit-log', label: 'Activity', icon: History },
-  { href: '/status', label: 'System status', icon: Activity },
-];
+const Logo = () => <>
+  <span className={styles.logoMark} aria-hidden='true'>AG</span>
+  <span className={styles.logoWords}><span>AuditGava</span>{' '}<span>Admin</span></span>
+</>;
 
-export default function AdminNav() {
-  const pathname = usePathname() ?? '';
-  const correctionsAvailable = useCorrectionsAvailable();
-  const items = correctionsAvailable ? NAV_ITEMS : NAV_ITEMS.filter(item => item.href !== '/admin/corrections');
-  const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => setMenuOpen(false), [pathname]);
+/**
+ * The admin's own header and, on a phone, the bar along the bottom. Both hold
+ * the same five items. `still` is the shape shown before we know who is asking:
+ * the same size, with nothing to press and no count.
+ */
+export default function AdminNav({ still = false }: { still?: boolean }) {
+  const path = usePathname();
+  const current = path ? sectionOf(path) : null;
+  // A page from before this frame draws its own menu. Inside another page it must not.
+  if (useInsideFrame()) return null;
+  if (still) {
+    return <>
+      <header className={styles.bar}><div className={styles.barIn}><span className={styles.logo}><Logo /></span></div><div className={styles.flag} aria-hidden='true' /></header>
+      <div className={styles.bottomBar} aria-hidden='true' />
+    </>;
+  }
+  return <Menu current={current} />;
+}
 
-  const activeHref = items.filter(({ href, exact }) => exact ? pathname === href : pathname === href || pathname.startsWith(href + '/'))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-
+function Menu({ current }: { current: string | null }) {
+  const { data: waiting } = useWaiting();
+  const count = waiting?.posts_to_check?.count;
   return <>
-    <div className={styles.nav}><div className={styles.navInner}>
-      <Link href='/' className={styles.identity} aria-label='AuditGava / Admin — public site'>AuditGava / Admin</Link>
-      <button type='button' className={styles.menuButton} aria-controls='admin-task-navigation' aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
-      <nav id='admin-task-navigation' aria-label='Admin navigation' className={`${styles.links} ${menuOpen ? styles.navExpanded : ''}`}>
-        {items.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={activeHref === href ? 'page' : undefined}><Icon aria-hidden='true' />{label}</Link>)}
-      </nav>
-      <div className={styles.utilities}>
-        <Link href='/account'>Account</Link>
-        <ThemeToggle />
+    <header className={styles.bar}>
+      <div className={styles.barIn}>
+        <Link href='/admin' className={styles.logo}><Logo /></Link>
+        <nav aria-label='Admin' className={styles.menu}>
+          {MENU.map(({ section, label, href }) => (
+            <Link key={section} href={href} aria-current={section === current ? 'page' : undefined}>
+              {label}{section === 'posts' && <Badge keep count={count} what='to check' />}
+            </Link>
+          ))}
+        </nav>
+        <a href='/' target='_blank' rel='noopener' className={styles.seeSite}>See the site<Icon name='out' size={15} /><span className='sr-only'>, opens in a new tab</span></a>
       </div>
-    </div></div>
-    {pathname.startsWith('/admin/social') && <div className={styles.socialNav}><nav className={styles.socialNavInner} aria-label='Social workspace'>
-      <Link href='/admin/social' aria-current={pathname === '/admin/social' ? 'page' : undefined}>Review drafts</Link>
-      <Link href='/admin/social/new' aria-current={pathname === '/admin/social/new' ? 'page' : undefined}>Write a post</Link>
-      <Link href='/admin/social/studio' aria-current={pathname === '/admin/social/studio' ? 'page' : undefined}>Studio & calendar</Link>
-      <details className={styles.settings}><summary>Manage social</summary><div>
-        <Link href='/admin/social/automation'>Draft automation</Link><Link href='/admin/social/media'>Media library</Link><Link href='/admin/social/accounts'>Connected accounts</Link><Link href='/admin/social/privacy'>Privacy & retention</Link>
-      </div></details>
-    </nav></div>}
+      <div className={styles.flag} aria-hidden='true' />
+    </header>
+    <nav aria-label='Admin' className={styles.bottomBar}>
+      {MENU.map(({ section, label, href }) => (
+        <Link key={section} href={href} aria-current={section === current ? 'page' : undefined}>
+          <Icon name={section} size={20} />{label}{section === 'posts' && <span className={styles.bottomCount}><Badge count={count} what='to check' /></span>}
+        </Link>
+      ))}
+    </nav>
   </>;
 }

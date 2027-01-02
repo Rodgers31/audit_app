@@ -1,0 +1,80 @@
+/*
+ * The picture a post carries. Drawn on a 360 square: one unit (--u) is 1/360 of
+ * its width, so it is the same picture at 130 px and at 1080 px.
+ *
+ * It goes out to other sites, so it looks the same in light and dark. Its colors
+ * are set here and don't follow the reader's setting.
+ */
+.space { container: post / inline-size; width: 100%; min-height: 0; aspect-ratio: 1; }
+.picture {
+  --paper: #fffefa; --ink: #101b14; --muted: #54626a; --edge: #d8d0c1; --pale: #cfc6b4; --sand: #e3dccd;
+  --red: #b8352b; --green: #174a34; --green-text: #176b49; --red-pale: #c98f84; --flag-red: #c9473d;
+  --least: calc(9px * var(--small, 1)); --u: calc(100cqw / 360); --tone: var(--red);
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; aspect-ratio: 1; overflow: hidden;
+  border: 1px solid var(--edge); background: var(--paper); color: var(--ink);
+  font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.02; text-align: left;
+}
+.picture[data-tone='good'] { --tone: var(--green-text); }
+/* A page's own rules for b, p or dd must never reach in here, so every rule below names the picture too. */
+.picture.picture :where(p, dl, dt, dd) { max-width: none; margin: 0; color: inherit; font: inherit; }
+.picture .flag { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); height: max(2px, calc(7 * var(--u))); }
+.picture .flag i:nth-child(1) { background: var(--ink); }
+.picture .flag i:nth-child(2) { background: var(--flag-red); }
+.picture .flag i:nth-child(3) { background: var(--green-text); }
+.picture .inside { flex: 1; min-height: 0; padding: calc(20 * var(--u)) calc(22 * var(--u)) calc(46 * var(--u)); }
+
+
+.none { display: grid; place-items: center; box-sizing: border-box; width: 100%; aspect-ratio: 1; border: 1.5px dashed var(--kit-control); color: rgb(var(--c-neutral-muted)); font-size: 13px; }
+
+/* Words don't go under 9px, so they can still be read at 130px. Smaller than that it is a thumbnail. */
+.picture .headline { font-size: max(var(--least), calc(var(--size) * var(--u))); text-wrap: balance; }
+.picture .big { color: var(--tone); font-size: calc(var(--size) * var(--u)); text-wrap: balance; }
+.picture .big[data-one] { margin: calc(6 * var(--u)) 0 calc(8 * var(--u)); line-height: .95; white-space: nowrap; }
+.picture .headline + .big:not([data-one]) { margin-top: calc(4 * var(--u)); }
+.picture .under { margin-top: calc(10 * var(--u)) !important; font-size: max(var(--least), calc(var(--size) * var(--u))); font-weight: 600; line-height: 1.1; text-wrap: pretty; }
+.picture .after { margin-top: calc(12 * var(--u)) !important; color: var(--green-text); font-size: max(var(--least), calc(var(--size) * var(--u))); }
+.picture .small { margin-top: calc(12 * var(--u)) !important; font-size: max(var(--least), calc(var(--size) * var(--u))); font-weight: 600; line-height: 1.1; }
+
+.picture .bills { position: absolute; right: calc(18 * var(--u)); bottom: calc(50 * var(--u)); width: calc(132 * var(--u)); }
+.picture .bills rect { fill: var(--red-pale); }
+.picture .bills rect[data-strong] { fill: var(--red); }
+.picture .bills path { stroke: var(--ink); }
+
+.picture .note { display: block; width: 100%; margin-top: calc(16 * var(--u)); overflow: visible; }
+.picture .note g > path:first-child { fill: var(--tone); }
+.picture .note g[data-piece='rest'] > path:first-child { fill: var(--green); }
+.picture .note .waves { fill: none; stroke: #fff; stroke-opacity: .22; stroke-width: 1; }
+.picture .note text { fill: #fff; text-anchor: middle; dominant-baseline: central; }
+
+.picture .receipt { margin: calc(16 * var(--u)) 0 0; padding: calc(12 * var(--u)) calc(14 * var(--u)); border: 1px dashed #a79f8f; background: #fff; font: 400 calc(var(--size) * var(--u))/1.4 var(--font-audit-mono), ui-monospace, monospace; }
+.picture .receipt > div { display: flex; justify-content: space-between; gap: calc(8 * var(--u)); padding: calc(3 * var(--u)) 0; }
+.picture .receipt dd { margin: 0; font-weight: 700; white-space: nowrap; }
+
+/* The site's own stamp, grown to this picture. */
+.picture .stamp { --kit-green-text: var(--green-text); --kit-red-text: var(--red); margin: calc(20 * var(--u)) 0 0 calc(8 * var(--u)); }
+.picture .stamp > span { border-width: max(1.5px, calc(4 * var(--u))); border-radius: calc(5 * var(--u)); padding: calc(3 * var(--u)); }
+.picture .stamp > span > span { padding: calc(7 * var(--u)) calc(15 * var(--u)); font-size: calc(var(--size) * var(--u)); }
+.picture .squares { position: absolute; left: calc(22 * var(--u)); right: calc(22 * var(--u)); bottom: calc(56 * var(--u)); display: grid; grid-template-columns: repeat(16, 1fr); gap: calc(5 * var(--u)); }
+.picture .squares i { height: calc(14 * var(--u)); background: var(--pale); }
+.picture .squares i[data-first] { background: var(--tone); }
+
+.picture .bar { position: absolute; left: calc(22 * var(--u)); right: calc(22 * var(--u)); bottom: calc(72 * var(--u)); height: calc(44 * var(--u)); background: var(--sand); }
+.picture .bar i { display: block; height: 100%; background: var(--tone); }
+
+.picture .foot { position: absolute; left: calc(22 * var(--u)); right: calc(22 * var(--u)); bottom: calc(16 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); color: var(--muted); font: 400 calc(var(--source, 11.5) * var(--u))/1.25 var(--font-audit-sans), Arial, sans-serif; }
+.picture .foot > span { margin: 0; color: inherit; font: inherit; }
+.picture .foot b { flex: none; margin: 0; display: flex; align-items: center; gap: calc(6 * var(--u)); color: var(--ink); font: 700 calc(15 * var(--u))/1 var(--font-audit-display), 'Arial Narrow', sans-serif; }
+.picture .foot b i { display: grid; place-items: center; width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: calc(2 * var(--u)); background: var(--ink); color: #fff; font-size: calc(11 * var(--u)); font-style: normal; }
+@container post (130px <= width < 200px) {
+  .picture .bills { bottom: calc(50 * var(--u) + 5px); }
+  /* The till's own letters can't be read this small. */
+  .picture .receipt { font: 600 calc(23 * var(--small, 1) * var(--u))/1.15 var(--font-audit-display), 'Arial Narrow', sans-serif; }
+  .picture .foot { justify-content: flex-end; }
+  .picture .foot > span { display: none; }
+  .picture .foot b { font-size: 9px; gap: 3px; }
+  .picture .foot b i { width: 13px; height: 13px; border-radius: 2px; font-size: 8px; }
+}
+/* Under 130px it is drawn at 220px and shrunk as one picture, so everything keeps its place. */
+@container post (width < 130px) {
+  .picture { --u: calc(220px / 360); width: 220px; transform: scale(tan(atan2(100cqw, 220px))); transform-origin: 0 0; }
+}

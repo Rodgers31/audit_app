@@ -1,7 +1,10 @@
 import { dehydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query';
 import { unstable_cache } from 'next/cache';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
+import type { BudgetPeriods } from '@/lib/api/budgetRecords';
 import { ISR_REVALIDATE_SECONDS } from '@/lib/react-query/isr';
+import { budgetRecordQueries } from '@/lib/react-query/useBudgetRecords';
+import { yearsFrom } from '@/lib/years';
 
 class Incomplete extends Error {
   declare readonly snapshot: DehydratedState;
@@ -33,6 +36,15 @@ export async function pageSnapshot(
     return error instanceof Incomplete ? error.snapshot : { mutations: [], queries: [] };
   }
 }
+
+const PERIODS = JSON.stringify(budgetRecordQueries.periods().queryKey);
+
+/** The years for a page whose snapshot has the list of periods. */
+export const yearsIn = (snapshot: DehydratedState) => yearsFrom(fromSnapshot<BudgetPeriods>(snapshot, budgetRecordQueries.periods().queryKey));
+
+/** For a page that is given the years and has no use for the rest of the list. */
+export const withoutPeriods = (snapshot: DehydratedState): DehydratedState =>
+  ({ ...snapshot, queries: snapshot.queries.filter(query => JSON.stringify(query.queryKey) !== PERIODS) });
 
 /** One answer out of a snapshot, for the page's title. */
 export const fromSnapshot = <T>(snapshot: DehydratedState, key: readonly unknown[]) =>

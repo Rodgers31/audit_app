@@ -8,6 +8,9 @@ const ASK_AGAIN_AFTER_MS = 3_000;
 const GIVE_UP_AFTER_MS = 25_000;
 const INCOMPLETE_COPY_SECONDS = 30;
 
+/** One limit for a page that asks in two steps, so a server that is down doesn't hold it up twice. */
+export const giveUpAt = () => Date.now() + GIVE_UP_AFTER_MS;
+
 /** Asking the page's cache for this caps how long the copy being made is kept. */
 const keepBriefly = unstable_cache(async () => true, ['incomplete-page'], { revalidate: INCOMPLETE_COPY_SECONDS });
 
@@ -30,10 +33,9 @@ function mayStillAnswer(error: unknown): boolean {
  * visitors go on seeing the last copy. If something never comes, this copy is
  * kept for half a minute and then made again.
  */
-export async function prefetchRecordsToStore(client: QueryClient, queries: RecordQueries, timeoutMs?: number): Promise<void> {
+export async function prefetchRecordsToStore(client: QueryClient, queries: RecordQueries, timeoutMs?: number, until = giveUpAt()): Promise<void> {
   // Nothing is stored in development, and every visit would sit through the wait.
   if (process.env.NODE_ENV === 'development') return prefetchRecords(client, queries, timeoutMs);
-  const giveUpAt = Date.now() + GIVE_UP_AFTER_MS;
   const unanswered = (asked: RecordQueries) => asked.filter(({ queryKey }) => {
     const state = client.getQueryState(queryKey!);
     return state?.data === undefined && mayStillAnswer(state?.error);
@@ -43,7 +45,7 @@ export async function prefetchRecordsToStore(client: QueryClient, queries: Recor
     await prefetchRecords(client, missing, timeoutMs);
     missing = unanswered(missing);
     if (!missing.length) return;
-    if (Date.now() + ASK_AGAIN_AFTER_MS >= giveUpAt) break;
+    if (Date.now() + ASK_AGAIN_AFTER_MS >= until) break;
     await new Promise(resolve => setTimeout(resolve, ASK_AGAIN_AFTER_MS));
   }
   await keepBriefly();

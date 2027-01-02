@@ -2,8 +2,10 @@
 import { accounts, post, system } from '@/tests/socialFixtures';
 import type { SocialAccount, SocialPost } from '@/lib/api/social';
 import { sourceRecordsFixture } from './operations';
+import { answer as posting } from './posting.cjs';
 import samples from './comparison-examples.json';
 import { fixtureAsset } from './media';
+import { people } from './people';
 const platforms = ['facebook','instagram','threads','x','tiktok'] as const;
 const formats = [['text','image','reel'],['image','reel'],['text','image','carousel','video'],['text','image','video'],['image','carousel','video']] as const;
 const connected: SocialAccount[]=platforms.map((platform,i)=>({...accounts[0],id:'00000000-0000-4000-8000-'+String(20+i).padStart(12,'0'),platform,display_name:'AuditGava '+platform+' · local sample',handle:'@auditgava-sample',connection_state:'preview only',publishing_enabled:false,draft_formats:[...formats[i]],capabilities:{...accounts[0].capabilities,eligible:false,adapter_available:false,supported_formats:[],feature_states:{publishing:'restricted'}}}));
@@ -11,6 +13,7 @@ const posts: SocialPost[]=samples.map(s=>post({id:s.id,title:s.title,content_typ
 const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private,no-store'}});
 export async function GET(req:Request){
  const u=new URL(req.url),path=u.pathname.split('/social')[1];
+ if(path.startsWith('/privacy/'))return respond(people('/admin/social'+path,u.searchParams)??{detail:'Unknown inert fixture path'});
  if(path==='/system/status')return respond({...system,publishing_enabled:false});
  if(path==='/accounts')return respond({accounts:connected});
  if(path==='/media/capabilities')return respond({upload_available:false,library_available:true,allowed_mime_types:[],max_image_bytes:10485760,max_video_bytes:52428800,unavailable_reason:'Uploads are held. One local fixture image can demonstrate media selection.'});
@@ -29,6 +32,7 @@ export async function GET(req:Request){
  if(path==='/generation/controls')return respond({version:1,drafts_enabled:false,shadow_enabled:false,source_allowlist:[],targets:[]});
  if(path==='/generation/capabilities')return respond([{domain:'pending_bills',financial:true,reports:true,reason:'qualified_native_cells_required'},{domain:'national_budget',financial:true,reports:true,reason:'qualified_native_cells_required'},{domain:'revenue_by_source',financial:true,reports:true,reason:'qualified_native_cells_required'},{domain:'opendata',financial:false,reports:false,reason:'source_extracted_not_publication_qualified'}]);
  if(path==='/generation/source-records')return sourceRecordsFixture(u);
+ const mine=posting(u);if(mine)return respond(mine[1],mine[0]);
  return respond({detail:'Unknown inert fixture path'},404);
 }
 export async function POST(req:Request){

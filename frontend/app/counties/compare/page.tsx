@@ -4,8 +4,10 @@
  */
 import type { Metadata } from 'next';
 import { HydrationBoundary } from '@tanstack/react-query';
-import { AUDIT_YEAR, COUNTY_NAMES } from '@/lib/counties/figures';
-import { countySnapshot } from '@/lib/counties/snapshot';
+import { COUNTY_NAMES } from '@/lib/counties/figures';
+import { YearsProvider } from '@/components/YearsProvider';
+import { countySnapshot, inNewestYears } from '@/lib/counties/snapshot';
+import type { Years } from '@/lib/years';
 import { countyQueries } from '../[id]/countyQueries';
 import { firstQueries } from '../countiesQueries';
 import ComparePageClient from './ComparePageClient';
@@ -29,9 +31,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
-const readSnapshot = countySnapshot((...ids) => [...firstQueries(), ...ids.map(id => countyQueries.findings(id, AUDIT_YEAR))]);
+const readSnapshot = countySnapshot((years: Years, ...ids: string[]) => [...firstQueries(years), ...ids.map(id => countyQueries.findings(id, years.county_audit))]);
 
 export default async function ComparePage({ searchParams }: Props) {
-  const state = await readSnapshot(...idsFrom(await asked(searchParams)));
-  return <HydrationBoundary state={state}><ComparePageClient /></HydrationBoundary>;
+  const ids = idsFrom(await asked(searchParams));
+  const { years, figures } = await inNewestYears(newest => readSnapshot(newest, ...ids));
+  return <HydrationBoundary state={figures}><YearsProvider years={years}><ComparePageClient /></YearsProvider></HydrationBoundary>;
 }

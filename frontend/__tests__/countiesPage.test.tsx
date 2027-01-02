@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { TYPED_YEARS } from '@/lib/years';
 import CountiesPageClient from '@/app/counties/CountiesPageClient';
 import { QuoteWords } from '@/components/county/CountyFacts';
 import { countiesCsv } from '@/app/counties/countiesCsv';
@@ -13,6 +14,10 @@ import { amount, countyFigures, countyHref, countyIdOf, inOrder, mapTone, moreTh
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import { allCounties } from '@/test-support/allCounties';
 
+// On the server every read has its own client. This test runs the server's part in a browser, where they'd share one.
+jest.mock('@/lib/react-query/getQueryClient', () => ({
+  getQueryClient: () => new (jest.requireActual('@tanstack/react-query').QueryClient)({ defaultOptions: { queries: { retry: false } } }),
+}));
 jest.mock('@/lib/api/axios', () => ({ apiClient: { get: jest.fn() } }));
 jest.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }));
 jest.mock('next/server', () => ({ connection: jest.fn() }));
@@ -24,14 +29,14 @@ jest.mock('next/navigation', () => {
 
 const get = apiClient.get as jest.Mock;
 const data = allCounties();
-const rows = countyFigures(data.budget, data.verdicts, data.counts);
+const rows = countyFigures(data.budget, data.verdicts, data.counts, TYPED_YEARS.county_audit);
 const names = (list: typeof rows, count = 5) => list.slice(0, count).map(row => row.name);
 const row = (id: string) => rows.find(item => item.id === id)!;
 
 function open(address = '/counties', answers: Partial<typeof data> = data) {
   window.history.replaceState(null, '', address);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  if (answers.budget) client.setQueryData(countiesQueries.budget().queryKey, answers.budget);
+  if (answers.budget) client.setQueryData(countiesQueries.budget(TYPED_YEARS).queryKey, answers.budget);
   if (answers.verdicts) client.setQueryData(countiesQueries.verdicts().queryKey, answers.verdicts);
   if (answers.counts) client.setQueryData(countiesQueries.counts().queryKey, answers.counts);
   return render(<QueryClientProvider client={client}><LangProvider><CountiesPageClient /></LangProvider></QueryClientProvider>);
@@ -76,7 +81,7 @@ describe('the figures', () => {
   it('says one county owes more than the rest only when it does', () => {
     expect(moreThanTheRest(rows)?.id).toBe('nairobi');
     const less = allCounties(all => all.map(item => { if (item[0] === 'nairobi') item[6] = 80e9; return item; }));
-    expect(moreThanTheRest(countyFigures(less.budget))).toBeNull();
+    expect(moreThanTheRest(countyFigures(less.budget, undefined, undefined, TYPED_YEARS.county_audit))).toBeNull();
   });
 
   it('writes amounts and shares as drawn', () => {
@@ -196,7 +201,7 @@ describe('the page', () => {
   });
 
   it('downloads every county with its sources, and leaves a missing figure empty', () => {
-    const lines = countiesCsv(rows, data.budget).split('\r\n');
+    const lines = countiesCsv(rows, data.budget, TYPED_YEARS.county_audit).split('\r\n');
     expect(lines).toHaveLength(48);
     const nandi = lines.find(line => line.startsWith('"Nandi"'))!;
     expect(nandi).toContain('"","","https://cob.go.ke');
@@ -212,7 +217,8 @@ describe('the page', () => {
     });
     const page = await CountiesPage();
     const asked = get.mock.calls.length;
-    expect(asked).toBe(5);
+    // The list of periods, which says the years, and the page's five answers.
+    expect(asked).toBe(6);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><LangProvider>{page}</LangProvider></QueryClientProvider>);
     expect(screen.getByRole('heading', { name: 'Ten counties spent less than 70 of every 100 shillings' })).toBeVisible();

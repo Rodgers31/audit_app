@@ -24,14 +24,14 @@ def healthy(weekly=False):
     needs['validate']['outputs'] = {'nightly_checks': 'success'}
     sha, plan = 'a'*40, 'b'*64
     needs['source_plan']['outputs'].update(source_sha=sha, plan_sha256=plan, dry_run='false')
-    needs['migrate']['outputs'] = {'source_sha':sha,'schema_head':'a62e12020001'}
-    receipt = dict(version=1,generator_sha256='d'*64,refusals=[],cli_exit=0,source_sha=sha,schema_head='a62e12020001',plan_sha256=plan,
+    needs['migrate']['outputs'] = {'source_sha':sha,'schema_head':'a70e27010001'}
+    receipt = dict(version=1,generator_sha256='d'*64,refusals=[],cli_exit=0,source_sha=sha,schema_head='a70e27010001',plan_sha256=plan,
         dry_run=False,bootstrap_selected=weekly,job_floor=30,run_id='41268107359',run_attempt='1',
         cli_executed=True,cli_exit_zero=True,classification='complete',cache_eligible=True,
         selected_domains=['audits'],jobs=[dict(domain='audits',job_id=31,status='completed',source_mode='live',
             processed=4,created=0,updated=4,error_count=0,required_completion='complete',document_count=1,
             accepted_documents=1,held_proposals=[],retention={'state':'unverified'})])
-    needs['seed']['outputs'] = {'report':json.dumps(receipt),'source_sha':sha,'schema_head':'a62e12020001',
+    needs['seed']['outputs'] = {'report':json.dumps(receipt),'source_sha':sha,'schema_head':'a70e27010001',
         'plan_sha256':plan,'classification':'complete','cache_eligible':'true','report_version':'1'}
     needs['revalidate']['outputs'] = {'backend':'true','pages':'true','protocol':'nightly-refresh-v2','source_sha':sha,'plan_sha256':plan,'run_id':'41268107359','run_attempt':'1','evidence_sha256':'e'*64}
     return needs
@@ -80,8 +80,8 @@ const core = {summary:{addRaw(value){summary += value; return this;}, async writ
   setFailed(value){failure=String(value);}, info(){}, warning(){}};
 const condition = fixture.condition.replace(/^\$\{\{\s*|\s*\}\}$/g,'');
 (async () => {
-  const jobSelected = new Function('github','vars','always',`return (${fixture.jobCondition});`)(
-    {event_name:fixture.event},{INGESTION_NIGHTLY_ENABLED:fixture.nightlyEnabled},()=>true);
+  const jobSelected = new Function('github','inputs','vars','always',`return (${fixture.jobCondition});`)(
+    {event_name:fixture.event},fixture.inputs || {},{INGESTION_NIGHTLY_ENABLED:fixture.nightlyEnabled},()=>true);
   const selected = jobSelected && new Function('needs','always','success',`return (${condition});`)(fixture.needs,()=>true,()=>true);
   if (selected) await new (Object.getPrototypeOf(async function(){}).constructor)('github','context','core','require',fixture.script)(github,context,core,require);
   process.stdout.write(JSON.stringify({calls,summary,failure,selected}));
@@ -122,6 +122,12 @@ class NotificationTests(unittest.TestCase):
         self.assertIn('not verified', result['summary'])
         self.assertIn('migrate', result['summary'])
         self.assertIn('not verified', result['failure'])
+
+    def test_one_source_read_from_the_admin_page_opens_no_issue(self):
+        needs = healthy(); needs['seed']['result'] = 'failure'
+        self.assertTrue(execute(needs, event='workflow_dispatch', inputs={'domain': 'audits'})['calls'])
+        asked = {'domain': 'audits', 'admin_run': '7d8f2a10-3b5c-4e6f-8a9b-0c1d2e3f4a5b'}
+        self.assertEqual(execute(needs, event='workflow_dispatch', inputs=asked)['calls'], [])
 
     def test_bootstrap_only_failure_pages(self):
         needs = healthy(True); needs['bootstrap']['result'] = 'failure'

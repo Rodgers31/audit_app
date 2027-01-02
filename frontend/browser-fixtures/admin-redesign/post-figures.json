@@ -1,0 +1,251 @@
+[
+ {
+  "key": "county-unpaid-bills:nairobi:2025/26",
+  "group": "counties",
+  "sentence": "Nairobi County owes KES 86.9 billion in unpaid bills.",
+  "words": "Nairobi County owes KES 86.9 billion in unpaid bills.\n\nThat is work, goods and other costs it has not paid for, as at 30 June 2026.\n\nSource: Controller of Budget, page 52.",
+  "hashtags": [
+   "PendingBills",
+   "NairobiCounty"
+  ],
+  "page_url": "/counties/nairobi-county",
+  "picture": {
+   "style": "big",
+   "top": "Nairobi County owes",
+   "big": "KES 86.9 billion",
+   "bottom": "in unpaid bills",
+   "parts": [],
+   "art": "bills"
+  },
+  "source": {
+   "label": "Controller of Budget, 2025/26",
+   "page": 52,
+   "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52"
+  },
+  "proof": {
+   "shown": "KES 86.9 billion",
+   "printed": "86,899.38",
+   "unit": "In millions of shillings",
+   "table": "Table 2.10. Trade Payables for the Counties as of 30 June 2026",
+   "row": "Nairobi City",
+   "quote": null,
+   "in_full": "KES 86,899,380,000"
+  },
+  "early": false
+ },
+ {
+  "key": "debt-payments:2025/26",
+  "group": "debt",
+  "sentence": "72 of every 100 shillings the government raised went to debt in 2025/26",
+  "words": "72 of every 100 shillings the government raised in 2025/26 went to paying debt.\n\nThree years earlier it was 59.\n\nSource: National Treasury, page 34. Early figure.",
+  "hashtags": [
+   "KenyaDebt"
+  ],
+  "page_url": "/debt",
+  "picture": {
+   "style": "note",
+   "top": "72 of every 100 shillings the government raised went to debt",
+   "big": "",
+   "bottom": "28 were left for everything else",
+   "parts": [
+    {
+     "label": "Debt",
+     "value": "72",
+     "amount": 72.3
+    },
+    {
+     "label": "Everything else",
+     "value": "28",
+     "amount": 27.7
+    }
+   ]
+  },
+  "source": {
+   "label": "Treasury, 2025/26",
+   "page": 34,
+   "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=34"
+  },
+  "proof": {
+   "shown": "72 of every 100",
+   "printed": "72.3",
+   "unit": "As a percentage of revenues",
+   "table": "Table 4: Trend in Public Debt Service",
+   "row": "Total debt services",
+   "quote": null,
+   "in_full": null
+  },
+  "early": true
+ },
+ {
+  "key": "county-verdicts:2024/25",
+  "group": "audits",
+  "sentence": "Only Makueni got a clean report, out of 47 counties",
+  "words": "Only Makueni got a clean report from the auditor for 2024/25, out of 47 counties.\n\nThe auditor found problems in the accounts of the other 46.\n\nSource: Auditor-General, page 685.",
+  "hashtags": [
+   "KenyaAudit"
+  ],
+  "page_url": "/audits",
+  "picture": {
+   "style": "stamp",
+   "top": "1 of 47 counties got a clean report",
+   "big": "Makueni",
+   "bottom": "",
+   "parts": [
+    {
+     "label": "Clean",
+     "value": "1",
+     "amount": 1.0
+    },
+    {
+     "label": "Not clean",
+     "value": "46",
+     "amount": 46.0
+    }
+   ]
+  },
+  "source": {
+   "label": "Auditor-General, 2024/25",
+   "page": 685,
+   "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=685"
+  },
+  "proof": {
+   "shown": "1 of 47",
+   "printed": "Unmodified",
+   "unit": "The auditor’s word for clean",
+   "table": "Appendix A: Certificates with Unqualified Opinion",
+   "row": "Makueni",
+   "quote": null,
+   "in_full": null
+  },
+  "early": false
+ },
+ {
+  "key": "county-problems:2024/25",
+  "group": "audits",
+  "sentence": "Books that don’t match are the auditor’s biggest county problem, at KES 36 billion",
+  "words": "Books that don’t match are the auditor’s biggest county problem for 2024/25, at KES 36 billion in 29 counties.\n\nWhat these counties reported was not what their own records showed.\n\nSource: Auditor-General, page 26.",
+  "hashtags": [
+   "KenyaAudit"
+  ],
+  "page_url": "/audits",
+  "picture": {
+   "style": "receipt",
+   "top": "What the auditor questioned",
+   "big": "",
+   "bottom": "",
+   "parts": [
+    {
+     "label": "Books don’t match",
+     "value": "36B",
+     "amount": null
+    },
+    {
+     "label": "Stalled projects",
+     "value": "14.58B",
+     "amount": null
+    },
+    {
+     "label": "Buying rules broken",
+     "value": "14.45B",
+     "amount": null
+    },
+    {
+     "label": "Staff deductions",
+     "value": "12.22B",
+     "amount": null
+    }
+   ]
+  },
+  "source": {
+   "label": "Auditor-General, counties, 2024/25",
+   "page": 26,
+   "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-simplified-report-on-county-government-2024-2025/view#page=26"
+  },
+  "proof": {
+   "shown": "KES 36 billion",
+   "printed": "Kshs.36 Billion",
+   "unit": null,
+   "table": null,
+   "row": null,
+   "quote": "did not match with the books of accounts and other financial records in 29 County Executives at Kshs.36 Billion with the highest County being Kilifi with Kshs.16.75 Billion",
+   "in_full": null
+  },
+  "early": false
+ },
+ {
+  "key": "county-bills-share:narok:2025/26",
+  "group": "counties",
+  "sentence": "Narok owes suppliers 25 shillings for every 100 in a year’s budget",
+  "words": "Narok County owes its suppliers 25 shillings for every 100 in its 2025/26 budget.\n\nThat is KES 4.2 billion in unpaid bills.\n\nSource: Controller of Budget, page 52.",
+  "hashtags": [
+   "PendingBills",
+   "NarokCounty"
+  ],
+  "page_url": "/counties/narok-county",
+  "picture": {
+   "style": "bar",
+   "top": "",
+   "big": "25 of every 100 shillings",
+   "bottom": "is what Narok owes its suppliers, set against a year’s budget",
+   "parts": [
+    {
+     "label": "Owed",
+     "value": "25",
+     "amount": 24.639749382800595
+    },
+    {
+     "label": "The rest of the budget",
+     "value": "75",
+     "amount": 75.36025061719941
+    }
+   ]
+  },
+  "source": {
+   "label": "Controller of Budget, 2025/26",
+   "page": 52,
+   "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52"
+  },
+  "proof": {
+   "shown": "25 of every 100",
+   "printed": "24.64",
+   "unit": "Bills as a per cent of the year’s budget",
+   "table": "Table 2.10. Trade Payables for the Counties as of 30 June 2026",
+   "row": "Narok",
+   "quote": null,
+   "in_full": null
+  },
+  "early": false
+ },
+ {
+  "key": "debt-total:2026-09",
+  "group": "debt",
+  "sentence": "Kenya owes KES 13.53 trillion",
+  "words": "Kenya owes KES 13.53 trillion, as at 30 September 2026.\n\n58 of every 100 shillings of it is owed to lenders in Kenya.\n\nSource: National Treasury, page 1. Early figure.",
+  "hashtags": [
+   "KenyaDebt"
+  ],
+  "page_url": "/debt",
+  "picture": {
+   "style": "big",
+   "top": "Kenya owes",
+   "big": "KES 13.53 trillion",
+   "bottom": "as at 30 September 2026",
+   "parts": []
+  },
+  "source": {
+   "label": "Treasury, September 2026",
+   "page": 1,
+   "url": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1"
+  },
+  "proof": {
+   "shown": "KES 13.53 trillion",
+   "printed": "13,532.78",
+   "unit": "In billions of shillings",
+   "table": null,
+   "row": "Total public debt stock",
+   "quote": null,
+   "in_full": "KES 13,532,780,000,000"
+  },
+  "early": true
+ }
+]

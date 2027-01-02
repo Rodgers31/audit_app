@@ -9,6 +9,12 @@ import type { Receipt } from './failedAccounts';
  */
 export const YEAR = '2024/25';
 
+/** The PDF pages of that year's national report that list every account's verdict. */
+export const NATIONAL_VERDICT_PAGES = { from: 909, to: 914 } as const;
+
+/** The PDF page of that year's county executives' report that says how verdicts are given. */
+export const HOW_GIVEN = { year: YEAR, page: 13 } as const;
+
 /** The Auditor-General's popular version of the 2024/25 county reports, for general readers. */
 export const POPULAR_REPORT = 'https://oagkenya.go.ke/audit-reports/auditor-generals-simplified-report-on-county-government-2024-2025/view';
 

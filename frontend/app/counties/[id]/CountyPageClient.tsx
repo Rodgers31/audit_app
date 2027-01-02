@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { Page, PageHeader, PageTabs } from '@/components/kit';
 import { COUNTY_NAMES, whole } from '@/lib/counties/figures';
 import { rememberCounty } from '../lastViewedCounty';
@@ -23,7 +24,7 @@ export default function CountyPageClient({ id }: { id: string }) {
   const path = usePathname();
   const tab = tabFrom(useSearchParams().get('tab'));
   const name = COUNTY_NAMES[id];
-  const budget = useQuery(countyQueries.budget(id));
+  const budget = useQuery(countyQueries.budget(id, useYears()));
   const about = useQuery(countyQueries.about(id));
   useEffect(() => rememberCounty(name), [name]);
 

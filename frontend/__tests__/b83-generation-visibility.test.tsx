@@ -19,10 +19,10 @@ beforeEach(() => {jest.clearAllMocks();
 
 test('unsupported source explains its absent contract without asking for IDs or mutating',async()=>{
   render(<QueryClientProvider client={new QueryClient()}><GenerationPreview /></QueryClientProvider>);
-  await screen.findByRole('option',{name:'OpenData'});
+  await screen.findByRole('option',{name:'Economic Survey'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:'opendata'}});
-  expect(screen.getByRole('button',{name:'2. Preview without saving'})).toBeDisabled();
-  expect(screen.getByText(/does not support the selected content/)).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeDisabled();
+  expect(screen.getByText(/can’t give that kind of draft/)).toBeInTheDocument();
   expect(generationApi.preview).not.toHaveBeenCalled();
 });
 
@@ -65,13 +65,13 @@ test('native report preview resolves extraction IDs from the selected completed 
   (generationApi.capabilities as jest.Mock).mockResolvedValue([{domain:'revenue_by_source',financial:false,reports:true,reason:'financial_adapter_unavailable'}]);
   (generationApi.preview as jest.Mock).mockResolvedValue({drafts_enabled:false,results:[{record_id:12,status:'baseline',reason:'first_observation',source_document_id:3}]});
   render(<QueryClientProvider client={new QueryClient()}><GenerationPreview /></QueryClientProvider>);
-  await screen.findByRole('option',{name:'KRA revenue collections'});
+  await screen.findByRole('option',{name:'Taxes by type'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:'revenue_by_source'}});
-  fireEvent.change(screen.getByLabelText('Content to check'),{target:{value:'report'}});
-  await screen.findByRole('option',{name:/job #42/});
-  fireEvent.change(screen.getByLabelText('Completed live job'),{target:{value:'42'}});
-  const button=screen.getByRole('button',{name:'2. Preview without saving'});
+  fireEvent.change(screen.getByLabelText('What to look for'),{target:{value:'report'}});
+  await screen.findByRole('option',{name:/load 42/});
+  fireEvent.change(screen.getByLabelText('Load'),{target:{value:'42'}});
+  const button=screen.getByRole('button',{name:'2. Look, and save nothing'});
   await waitFor(()=>expect(button).toBeEnabled());fireEvent.click(button);
-  await screen.findByRole('heading',{name:'Preview outcome'});
+  await screen.findByRole('heading',{name:'What it found'});
   expect(generationApi.preview).toHaveBeenCalledWith({domain:'revenue_by_source',record_ids:[12],ingestion_id:42,reports:true,backfill:false});
 });

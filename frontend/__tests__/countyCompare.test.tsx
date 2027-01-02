@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { TYPED_YEARS } from '@/lib/years';
 import ComparePage, { generateMetadata } from '@/app/counties/compare/page';
 import ComparePageClient from '@/app/counties/compare/ComparePageClient';
 import { difference, idsFrom } from '@/app/counties/compare/compareView';
@@ -9,13 +10,17 @@ import { countyQueries } from '@/app/counties/[id]/countyQueries';
 import { countiesQueries } from '@/app/counties/countiesQueries';
 import type { AuditFinding } from '@/lib/api/auditRecords';
 import { apiClient } from '@/lib/api/axios';
-import { AUDIT_YEAR, countyFigures } from '@/lib/counties/figures';
+import { countyFigures } from '@/lib/counties/figures';
 import { sharedSubjects } from '@/lib/counties/subjects';
 import { fill } from '@/lib/counties/words';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import { COUNTY_COMPARE_WORDS } from '@/lib/i18n/messages/countyCompare';
 import { allCounties } from '@/test-support/allCounties';
 
+// On the server every read has its own client. This test runs the server's part in a browser, where they'd share one.
+jest.mock('@/lib/react-query/getQueryClient', () => ({
+  getQueryClient: () => new (jest.requireActual('@tanstack/react-query').QueryClient)({ defaultOptions: { queries: { retry: false } } }),
+}));
 jest.mock('@/lib/api/axios', () => ({ apiClient: { get: jest.fn() } }));
 jest.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }));
 jest.mock('next/server', () => ({ connection: jest.fn() }));
@@ -28,7 +33,7 @@ jest.mock('next/navigation', () => {
 /** The newest findings of three counties, as our server sent them on 23 December 2026, with only what a match needs. */
 const found: Record<string, AuditFinding[]> = JSON.parse(readFileSync(join(__dirname, 'fixtures/records/s7-newest-findings.json'), 'utf8'));
 const data = allCounties();
-const rows = countyFigures(data.budget, data.verdicts, data.counts);
+const rows = countyFigures(data.budget, data.verdicts, data.counts, TYPED_YEARS.county_audit);
 const row = (id: string) => rows.find(item => item.id === id)!;
 const say = (word: keyof typeof COUNTY_COMPARE_WORDS, values?: Record<string, string | number>) => fill(COUNTY_COMPARE_WORDS[word].en, values);
 const get = apiClient.get as jest.Mock;
@@ -37,10 +42,10 @@ const list = (id: string) => ({ findings: found[id], total: found[id].length, co
 function open(address: string, ids = ['nairobi', 'kiambu', 'makueni']) {
   window.history.replaceState(null, '', address);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(countiesQueries.budget().queryKey, data.budget);
+  client.setQueryData(countiesQueries.budget(TYPED_YEARS).queryKey, data.budget);
   client.setQueryData(countiesQueries.verdicts().queryKey, data.verdicts);
   client.setQueryData(countiesQueries.counts().queryKey, data.counts);
-  for (const id of ids) client.setQueryData(countyQueries.findings(id, AUDIT_YEAR).queryKey, list(id));
+  for (const id of ids) client.setQueryData(countyQueries.findings(id, TYPED_YEARS.county_audit).queryKey, list(id));
   return render(<QueryClientProvider client={client}><LangProvider><ComparePageClient /></LangProvider></QueryClientProvider>);
 }
 const tell = () => window.dispatchEvent(new Event('address'));
@@ -191,7 +196,7 @@ describe('the page', () => {
       if (address.includes('/verdicts')) return Promise.resolve({ data: data.verdicts });
       if (address.includes('/counts')) return Promise.resolve({ data: data.counts });
       const all = found[asked.get('county')!], page = Number(asked.get('page'));
-      return Promise.resolve({ data: { scope: 'county', county: asked.get('county'), group: null, office: null, year: AUDIT_YEAR, level: null, q: null, sort: 'level',
+      return Promise.resolve({ data: { scope: 'county', county: asked.get('county'), group: null, office: null, year: TYPED_YEARS.county_audit, level: null, q: null, sort: 'level',
         page, limit: 50, total: all.length, pages: Math.ceil(all.length / 50), counts: { serious: 0, warning: 0, note: 0, total: all.length }, findings: all.slice((page - 1) * 50, page * 50), absent_reason: null } });
     });
     const page = await ComparePage({ searchParams: Promise.resolve({ ids: 'nairobi,kiambu' }) });

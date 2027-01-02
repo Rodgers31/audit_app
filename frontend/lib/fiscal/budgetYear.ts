@@ -1,5 +1,6 @@
 import type { BudgetPeriods, BudgetYear } from '@/lib/api/budgetRecords';
 import type { FiscalYears } from '@/lib/api/fiscalYears';
+import { periodOf } from '@/lib/years';
 
 /** The year in the address, as `2025-26`. Anything that is not a budget year is ignored. */
 export function askedYear(value: string | string[] | null | undefined): string | null {
@@ -16,7 +17,5 @@ export function yearToShow(asked: string | null, years: FiscalYears | undefined)
 
 /** The Controller of Budget's report for a year: the whole year, or the months so far. Null when we hold none. */
 export function ministryReport(year: string, periods: BudgetPeriods): BudgetYear | null {
-  const reports = periods.national.filter(report => report.year === year);
-  const report = reports.find(({ is_full_year }) => is_full_year) ?? reports[0];
-  return report ? { year, part: report.part ?? undefined } : null;
+  return periodOf(periods.national, year);
 }

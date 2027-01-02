@@ -5,7 +5,7 @@ import styles from '@/components/admin/admin.module.css';
 export default function GenerationOutcomes({ metadata, domain, jobId }: { metadata: Record<string, unknown>; domain?:string; jobId?:number }) {
   const selection=domain&&jobId?`?domain=${encodeURIComponent(domain)}&job=${jobId}`:'';
   return <section aria-label='Generation outcomes' className={styles.panel}>
-    <div className={styles.sectionHeading}><h2>Draft outcome</h2><Link className={styles.button} href='/admin/social'>Inspect saved drafts</Link></div>
+    <div className={styles.sectionHeading}><h2>Draft outcome</h2><Link className={styles.button} href='/admin/posts'>See the drafts</Link></div>
     <p>Ingestion completion and draft creation are separate. Publishing and uploads require their own authorization.</p>
     {(['post_commit_generation', 'post_commit_report_generation'] as const).map(key => {
       const value = metadata[key] as Record<string, unknown> | undefined;

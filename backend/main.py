@@ -1719,10 +1719,12 @@ async def _app_lifespan(app_: "FastAPI"):
 
     async with installed_native_runtime(app_, social_engine):
         startup_task = asyncio.create_task(_startup_sequence())
+        await admin_site.start()
         try:
             yield
         finally:
             _reset_readiness("stopped")
+            await admin_site.stop()
             await asyncio.to_thread(_peer_worker.close)
             startup_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -2022,6 +2024,11 @@ try:
     logger.info("Admin audit-log router registered at /api/v1/admin/audit-log")
 except Exception as e:
     logger.warning(f"Could not register admin audit-log router: {e}")
+
+# The redesigned admin: every router it has, or will have, is plugged in there.
+from routers import admin_site
+
+app.include_router(admin_site.router)
 
 # Newsletter endpoints (welcome email, token-verified unsubscribe) are active.
 # Auth & watchlist are still handled by Supabase (frontend → Supabase direct).

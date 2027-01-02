@@ -6,6 +6,8 @@
 import type { Metadata } from 'next';
 import { HydrationBoundary } from '@tanstack/react-query';
 import { countySnapshot } from '@/lib/counties/snapshot';
+import { YearsProvider } from '@/components/YearsProvider';
+import { yearsIn } from '@/lib/fiscal/pageSnapshot';
 import { ISR_REVALIDATE_SECONDS } from '@/lib/react-query/isr';
 import { askedYear, figuresQueries, moneyQueries } from './moneyView';
 import MoneyPageClient from './MoneyPageClient';
@@ -21,9 +23,10 @@ export const metadata: Metadata = {
   twitter: { title, description },
 };
 
-const readSnapshot = countySnapshot(() => moneyQueries(), (client, year) => figuresQueries(client, year), ISR_REVALIDATE_SECONDS);
+const readSnapshot = countySnapshot((_year: string) => moneyQueries(), (client, year: string) => figuresQueries(client, year), ISR_REVALIDATE_SECONDS);
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<{ year?: string | string[] }> }) {
   const { year } = await searchParams;
-  return <HydrationBoundary state={await readSnapshot(askedYear(Array.isArray(year) ? year[0] : year))}><MoneyPageClient /></HydrationBoundary>;
+  const state = await readSnapshot(askedYear(Array.isArray(year) ? year[0] : year));
+  return <HydrationBoundary state={state}><YearsProvider years={yearsIn(state)}><MoneyPageClient /></YearsProvider></HydrationBoundary>;
 }

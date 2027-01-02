@@ -1,4 +1,5 @@
 """Resolve the exact selected accounts and inspected assets; no network fetches."""
+import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from collections.abc import Mapping
@@ -72,6 +73,34 @@ def resolve_fields(document, target):
     return result
 
 
+#: The name the site gives a picture it made from a figure, and the words it saves with it:
+#: the figure's sentence, then where the figure is from. ``lib/admin/pictureMatch.ts`` holds the same rule.
+_MADE_FROM_A_FIGURE = re.compile(r'auditgava-.+-(?:big|note|receipt|stamp|bar)\.jpg')
+_SENTENCE_AND_SOURCE = re.compile(r'(.*)\. (?!\d)[^.]+(?:, p\. \d+)?(?:, early figure)?\.', re.S)
+_SCALE = {'trillion': 't', 'tn': 't', 't': 't', 'billion': 'b', 'bn': 'b', 'b': 'b', 'million': 'm', 'mn': 'm', 'm': 'm', 'thousand': 'k', 'k': 'k'}
+_AMOUNT = re.compile(r'(\d(?:[\d,.]*\d)?)(?:\s?(' + '|'.join(_SCALE) + r')\b)?', re.I)
+#: They say nothing about which place or office it is
+_NOT_A_NAME = frozenset({'KES', 'Kenya', 'County', 'City', 'Only', 'Largest', 'The'})
+
+
+def _amounts(words):
+    return {number.replace(',', '') + _SCALE.get(scale.lower(), '') for number, scale in _AMOUNT.findall(words)}
+
+
+def _still_shows(words, sentence):
+    """Do the words still say every amount of the figure, and the place or office it is about?"""
+    names = set(re.findall(r'\b[A-Z]\w+', sentence)) - _NOT_A_NAME
+    return _amounts(sentence) <= _amounts(words) and (not names or any(re.search(rf'\b{name}\b', words, re.I) for name in names))
+
+
+def _out_of_date(asset, words):
+    """A picture with a number drawn into it, beside words that no longer say that number."""
+    if not _MADE_FROM_A_FIGURE.fullmatch(asset.original_filename or ''):
+        return False
+    said = _SENTENCE_AND_SOURCE.fullmatch(asset.default_alt_text or '')
+    return said is not None and not _still_shows(words, said[1])
+
+
 def all_asset_ids(document):
     ids = set()
     for media in [document.master.media, *(t.overrides.media.value for t in document.targets if t.overrides.media is not None)]:
@@ -137,6 +166,8 @@ def validate_document(db: Session, document: PostDocument, evidence, available_a
                 continue
             if target.format == "image" and not (asset.mime_type or "").startswith("image/"):
                 errors.append(issue("FORMAT_MEDIA_MISMATCH", path, "Image format requires an inspected image."))
+            if _out_of_date(asset, fields["text"]):
+                errors.append(issue("PICTURE_OUT_OF_DATE", path, "The picture shows a figure that the words no longer say. Make the picture again, or leave it out."))
             if target.format in {"video", "reel"} and not (asset.mime_type or "").startswith("video/"):
                 errors.append(issue("FORMAT_MEDIA_MISMATCH", path, "Video format requires an inspected video."))
             caption_id = UUID(reference["caption_asset_id"]) if reference.get("caption_asset_id") else None

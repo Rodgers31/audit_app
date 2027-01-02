@@ -1,5 +1,5 @@
 import type { Lang } from '@/lib/i18n/messages';
-import { COMMON_PROBLEMS_SW, LISTED_BY_HAND, RAISED_BY_HAND } from './ministryFacts';
+import { COMMON_PROBLEMS_SW, FACTS_YEAR, LISTED_BY_HAND, RAISED_BY_HAND } from './ministryFacts';
 
 /**
  * Does a finding this year name the same problem as an old heading? The same
@@ -31,10 +31,10 @@ const IN_KISWAHILI = new Map(COMMON_PROBLEMS_SW.flatMap(({ sw, headings }) => he
 /** One old problem, ready to print. `finding` is the paragraph that raises it again, when it was matched by hand. */
 export interface OldProblemLine { title: string; again: boolean; finding?: string; heading?: string }
 
-/** The old problems of one account, in the server's plain words, or the auditor's where it has none. The ones raised again come first. */
-export function oldProblems(account: string, issues: readonly { title: string; raised_again: boolean | null; plain: string | null }[], lang: Lang): OldProblemLine[] {
-  if (!issues.length) return (LISTED_BY_HAND[account] ?? []).map(({ plain, again }) => ({ title: plain, again: !!again, finding: again }));
-  const byHand = Object.entries(RAISED_BY_HAND[account] ?? {});
+/** The old problems of one account, in the server's plain words, or the auditor's where it has none. The ones raised again come first. What was matched by hand is about one year's report. */
+export function oldProblems(account: string, issues: readonly { title: string; raised_again: boolean | null; plain: string | null }[], lang: Lang, year: string = FACTS_YEAR): OldProblemLine[] {
+  if (!issues.length) return ((year === FACTS_YEAR && LISTED_BY_HAND[account]) || []).map(({ plain, again }) => ({ title: plain, again: !!again, finding: again }));
+  const byHand = Object.entries((year === FACTS_YEAR && RAISED_BY_HAND[account]) || {});
   const lines = issues.map(({ title, plain, raised_again }): OldProblemLine => {
     const key = plainKey(title);
     const finding = byHand.find(([heading]) => key.includes(plainKey(heading)))?.[1];

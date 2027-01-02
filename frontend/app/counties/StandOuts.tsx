@@ -1,8 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { useYears } from '@/components/YearsProvider';
 import { PaperPile, TornStrip, VerdictFile } from '@/components/kit';
-import { amount, AUDIT_YEAR, hasFigure, inOrder, share, spentTone, type CountyFigures, type Question } from '@/lib/counties/figures';
+import { amount, hasFigure, inOrder, share, spentTone, type CountyFigures, type Question } from '@/lib/counties/figures';
 import { useSay } from '@/lib/counties/words';
 import { COUNTIES_WORDS } from '@/lib/i18n/messages/countyExplorer';
 import styles from './Counties.module.css';
@@ -10,6 +11,7 @@ import styles from './Counties.module.css';
 /** The first and last of the lists above. Tapping one opens it on the map with its question. */
 export default function StandOuts({ rows, mark, onPick }: { rows: readonly CountyFigures[]; mark: boolean; onPick: (id: string, question: Question) => void }) {
   const say = useSay(COUNTIES_WORDS);
+  const { county_audit: auditYear } = useYears();
   const cards: { id: string; question: Question; label: string; says: string; art: ReactNode }[] = [];
 
   const [least] = inOrder('spent', rows);
@@ -34,7 +36,7 @@ export default function StandOuts({ rows, mark, onPick }: { rows: readonly Count
   }
 
   const ranked = inOrder('verdict', rows).filter(row => hasFigure('verdict', row));
-  const file = (row: CountyFigures) => <div className={styles.artFile}><VerdictFile verdict={row.verdict!.is} above={say('accountsOf')} name={row.name} year={AUDIT_YEAR} size='small' /></div>;
+  const file = (row: CountyFigures) => <div className={styles.artFile}><VerdictFile verdict={row.verdict!.is} above={say('accountsOf')} name={row.name} year={auditYear} size='small' /></div>;
   const [worst] = ranked;
   if (worst?.verdict?.is === 'wrong') {
     const others = ranked.filter(row => row !== worst && row.verdict!.is === 'wrong');

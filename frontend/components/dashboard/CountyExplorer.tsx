@@ -1,5 +1,6 @@
 'use client';
 
+import { useYears } from '@/components/YearsProvider';
 import { Box, Choices, DidNotLoad, SearchField, SourceLine } from '@/components/kit';
 import CountyMap, { type MapTone } from '@/components/kit/CountyMap';
 import { COUNTY_SHAPES } from '@/components/kit/countyShapes';
@@ -41,7 +42,7 @@ export default function CountyExplorer() {
   /** Read out only when the reader chose it, never while it moves by itself. */
   const [told, setTold] = useState('');
 
-  const budgetsQuery = useQuery(homeQueries.budgets());
+  const budgetsQuery = useQuery(homeQueries.budgets(useYears()));
   const verdictsQuery = useQuery(homeQueries.verdicts());
   const countsQuery = useQuery(homeQueries.counts());
   const data: HomeData = useMemo(() => ({ budgets: budgetsQuery.data, verdicts: verdictsQuery.data, counts: countsQuery.data }),

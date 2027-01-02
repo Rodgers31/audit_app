@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from seeding.freshness import is_curated_reference
+from seeding.night_switches import switched_off
 from seeding.publisher_outage import KEY
 from seeding.refresh_completion import REQUIRED_DOMAINS
 from seeding.source_plan import LEGACY_DOMAINS
@@ -35,8 +36,8 @@ def was_read(meta: dict, status: str, domain: str) -> bool:
     return KEY not in meta and meta.get("source_mode") in ("live", "partial")
 
 
-def unread_sources(jobs, today) -> list[str]:
-    """``jobs``: (domain, started_at, status, metadata), in any order."""
+def unread_sources(jobs, today, off=()) -> list[str]:
+    """``jobs``: (domain, started_at, status, metadata), in any order. ``off``: the ones the owner switched off."""
     runs: dict[str, list] = {domain: [] for domain in LEGACY_DOMAINS}
     for domain, started, status, meta in sorted(jobs, key=lambda job: job[1]):
         meta = meta if isinstance(meta, dict) else {}
@@ -45,6 +46,8 @@ def unread_sources(jobs, today) -> list[str]:
             runs.setdefault(domain, []).append((started, getattr(status, "value", status), meta))
     problems = []
     for domain, history in sorted(runs.items()):
+        if domain in off:
+            continue
         if history and is_curated_reference(domain, history[-1][2].get("source_mode"),
                                             history[-1][2].get("source_fallback_reason")):
             continue
@@ -64,4 +67,4 @@ def run(session) -> list[str]:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     jobs = session.query(IngestionJob.domain, IngestionJob.started_at, IngestionJob.status, IngestionJob.meta).filter(
         IngestionJob.dry_run.is_(False), IngestionJob.started_at >= now - timedelta(days=_LOOK_BACK)).all()
-    return unread_sources([tuple(job) for job in jobs], now.date())
+    return unread_sources([tuple(job) for job in jobs], now.date(), switched_off(session))

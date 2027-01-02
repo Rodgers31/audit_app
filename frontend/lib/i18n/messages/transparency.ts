@@ -96,7 +96,7 @@ export const MONEY_WORDS = {
   notReported: same('Not reported', 'Haikuripotiwa'),
   since: same('Audit findings are every one since {first}.', 'Hoja za ukaguzi ni zote tangu {first}.'),
 
-  gapEarlier: same('Spending before 2024/25', 'Matumizi kabla ya 2024/25'),
+  gapEarlier: same('Spending before {year}', 'Matumizi kabla ya {year}'),
   gapEarlierWhy: same('We have not loaded the earlier county reports yet.', 'Bado hatujapakia ripoti za awali za kaunti.'),
 
   law: same('What the Constitution says', 'Katiba inasema nini'),
