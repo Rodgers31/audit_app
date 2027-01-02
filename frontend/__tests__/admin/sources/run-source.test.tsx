@@ -76,7 +76,7 @@ test('it says "started" only when GitHub does, and shows each figure that would 
   expect(screen.getByRole('status')).toHaveTextContent('GitHub is reading it now.');
   await wait(5_100);
   expect(slip()).toHaveTextContent(/Tried at/);
-  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures on the site would change.`);
+  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures we hold would change.`);
   const changes = screen.getByRole('region', { name: 'What would change' });
   expect(within(changes).getAllByRole('listitem')).toHaveLength(20);
   expect(within(changes).getAllByRole('listitem')[0]).toHaveTextContent('now KES 14,628,000,000→new KES 14,928,000,000');
@@ -92,7 +92,7 @@ test('"Load it" asks first, with the number that will change, and loads that ver
   await open({ last: found('counties_budget') });
   fireEvent.click(within(slip()).getByRole('button', { name: 'Load it' }));
   const dialog = screen.getByRole('dialog', { name: 'Load County budgets for real?' });
-  expect(dialog).toHaveTextContent(`${CHANGES.length} figures on the site will change.`);
+  expect(dialog).toHaveTextContent(`${CHANGES.length} figures we hold will change. What readers see doesn’t change.`);
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   await wait(10);
   expect(posts()).toEqual([]);
@@ -101,10 +101,26 @@ test('"Load it" asks first, with the number that will change, and loads that ver
   await wait(10);
   expect(posts()).toEqual([['POST', '/admin/runs/counties_budget', { kind: 'load', of: found('counties_budget').id }]]);
   await wait(10_200);
-  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures changed. The pages are being refreshed now.`);
+  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures we hold changed. What readers see didn’t change.`);
   await wait(5_100);
-  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures changed. The pages show them now.`);
+  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures we hold changed. What readers see didn’t change.`);
   expect(screen.getByRole('region', { name: 'What changed' })).toBeInTheDocument();
+});
+
+test.each([
+  ['county_officials', 'figures on the site will change. You can', 'figures changed. The pages show them now.'],
+  ['fiscal_summary', 'figures we hold will change. Only the quiz’s debt question changes for readers.', 'figures we hold changed. Only the quiz’s debt question changed for readers.'],
+  ['national_budget', 'figures we hold will change. What readers see doesn’t change.', 'figures we hold changed. What readers see didn’t change.'],
+  ['national_gdp', 'figures we hold will change. What readers see doesn’t change.', 'figures we hold changed. What readers see didn’t change.'],
+])('a load of %s says only what it does to the pages', async (source, before, after) => {
+  mockSource = source;
+  await open({ can_load: true, can_run: true, why_not: null, last: found(source) });
+  fireEvent.click(within(slip()).getByRole('button', { name: 'Load it' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent(before);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Load it' }));
+  for (let i = 0; i < 4; i++) await wait(5_100);
+  expect(screen.getByRole('status')).toHaveTextContent(after);
 });
 
 test('with part of the report refused, no change never reads as an unchanged report', async () => {
@@ -118,7 +134,7 @@ test('with part of the report refused, no change never reads as an unchanged rep
 test('and with something to change it says that part of it was refused', async () => {
   const last = found('counties_budget');
   await open({ last: { ...last, result: { ...last.result!, same: null, refused: 3 } } });
-  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures on the site would change. We refused part of the report.`);
+  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures we hold would change. We refused part of the report.`);
   expect(within(slip()).getByRole('button', { name: 'Load it' })).toBeEnabled();
 });
 
@@ -131,7 +147,7 @@ const putBack = () => screen.getByRole('dialog', { name: 'Put the old figures of
 test('the question before a load says that the old ones can be put back', async () => {
   await open({ last: found('counties_budget') });
   fireEvent.click(within(slip()).getByRole('button', { name: 'Load it' }));
-  expect(screen.getByRole('dialog')).toHaveTextContent(`${CHANGES.length} figures on the site will change. You can put the old ones back.`);
+  expect(screen.getByRole('dialog')).toHaveTextContent(`${CHANGES.length} figures we hold will change. What readers see doesn’t change. You can put the old ones back.`);
 });
 
 test('and doesn’t for one of the last two the night reads, where it wouldn’t be true', async () => {
@@ -150,7 +166,7 @@ test('it says what that does to the night before you agree, then puts them back'
   await open({ back: LOADED });
   expect(way()).toHaveTextContent(/The load at \d+:20 [ap]m changed 31 figures\./);
   fireEvent.click(within(way()).getByRole('button', { name: 'Put them back' }));
-  expect(putBack()).toHaveTextContent('31 figures on the site go back to what they were before that load. The next night would load the new ones again, so we also stop reading this source every night. You can turn that on again later.');
+  expect(putBack()).toHaveTextContent('31 figures we hold go back to what they were before that load. The next night would load the new ones again, so we also stop reading this source every night. You can turn that on again later.');
   fireEvent.click(within(putBack()).getByRole('button', { name: 'Cancel' }));
   await wait(10);
   expect(posts()).toEqual([]);
@@ -165,7 +181,7 @@ test('it says what that does to the night before you agree, then puts them back'
   await wait(10_200);
   expect(slip()).toHaveTextContent(/Put back at/); expect(slip()).toHaveTextContent(/Figures put back\s*31/);
   expect(slip()).not.toHaveTextContent(/Refused|Figures read/);
-  expect(screen.getByRole('status')).toHaveTextContent('31 figures are what they were before that load. The pages show them now. This source isn’t read every night any more.');
+  expect(screen.getByRole('status')).toHaveTextContent('31 figures are what they were before that load. What readers see didn’t change. This source isn’t read every night any more.');
   expect(screen.getByRole('region', { name: 'What changed' })).toHaveTextContent('The figure before, and the figure now.');
   expect(screen.queryByRole('region', { name: 'Put the old figures back' })).not.toBeInTheDocument();
 });

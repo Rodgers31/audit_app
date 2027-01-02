@@ -44,6 +44,6 @@ export const sampleNight = (date: string, loaded: number, over: Partial<Night> =
 export const NIGHTS: Night[] = LOADED.map((loaded, i) => sampleNight(new Date(Date.UTC(2026, 11, 19 + i)).toISOString().slice(0, 10), loaded)).reverse();
 
 export const WAITING: Waiting = {
-  posts_to_check: { count: 3, oldest_at: '2026-11-01T07:00:00Z' }, findings_held_back: { count: 2 },
+  posts_to_check: { count: 3, oldest_at: '2026-11-01T07:00:00Z' }, new_reports: { count: 2 }, findings_held_back: { count: 2 },
   mistakes: { on: false, count: null }, github: { state: 'ok', url: null, asked_at: '2027-01-01T14:00:00Z' },
 };

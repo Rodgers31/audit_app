@@ -1,0 +1,111 @@
+/* New reports. Colors come from the --kit-* and --c-* settings in app/globals.css. */
+.twoBoxes, .reportBoxes { display: grid; grid-template-columns: minmax(0, 650fr) minmax(0, 542fr); gap: 24px; }
+.reportBoxes { grid-template-columns: minmax(0, 674fr) minmax(0, 518fr); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wrong { color: var(--kit-red-text); text-wrap: pretty; }
+.small { font-size: 13px; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
+.words { max-width: 56em; text-wrap: pretty; }
+.body { display: flex; flex-direction: column; gap: 24px; min-width: 0; outline: none; }
+.body > div[role='status']:empty { display: none; }
+/* A link in a line of words is as easy to press as a button, and takes no more room than it did. */
+:is(button, a).press, .pressInside a { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-width: 44px; min-height: 44px; margin-block: -10px; }
+.pressInside > span { align-items: center; }
+.pressInside > span a { padding-block: 0; }
+.allCounties { color: rgb(var(--c-neutral-text)); }
+.fold:empty { display: none; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.onPhone, .footOnPhone { display: none; }
+
+.going { display: block; width: 18px; height: 18px; border: 3px solid var(--kit-empty); border-top-color: var(--kit-green-text); border-radius: 50%; animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .going { animation: none; } }
+
+/* ── Adding one ── */
+.add { display: flex; flex-direction: column; gap: 16px; }
+.zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 165px; padding: 24px 16px; border: 2px dashed var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); text-align: center; }
+.zone[data-over] { border-style: solid; border-color: var(--kit-green); }
+.zone b { font-weight: 600; }
+.zone span { font-size: 13px; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
+.zone button { margin-top: 12px; }
+.zone progress { width: 100%; max-width: 20em; height: 8px; margin-top: 16px; accent-color: var(--kit-green); }
+.address { display: flex; flex-direction: column; gap: 16px; }
+.address > p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; overflow-wrap: anywhere; }
+.address > p b { font-weight: 600; }
+.address > p span { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.onItsWay { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+/* ── Old beside new. Cards on a phone. ── */
+.table { width: 100%; border-collapse: collapse; }
+.table th { font-weight: 600; text-align: left; }
+.table :is(th, td) { padding: 10px 24px; line-height: 22px; }
+.table :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.table :is(th, td):not(:last-child):not(:first-child) { padding-right: 0; }
+.table thead th { padding-block: 8px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.table tbody tr { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.table .new { font-weight: 600; }
+.counties { padding: 0 12px 20px; }
+.counties > button.press { margin: 0 12px -10px; }
+.page { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 44px; min-height: 44px; margin-block: -11px; font-size: 13px; font-weight: 600; color: rgb(var(--c-neutral-muted)); }
+.page::before { content: ''; flex: none; width: 8px; height: 8px; background: currentColor; }
+.page i { font-style: normal; }
+.page > span { text-decoration: underline; text-underline-offset: 4px; }
+.page:hover { color: rgb(var(--c-neutral-text)); }
+
+/* ── What to look at first, and what to check ── */
+.items { margin: -14px 0; padding: 0; list-style: none; }
+.items > li { padding: 14px 0; }
+.items > li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.item > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.item > :last-child { flex: none; }
+.item b { font-weight: 600; }
+.name { display: block; }
+.note { margin-top: 12px; padding: 12px 14px; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 4px; background: rgb(var(--c-surface-elevated)); overflow-wrap: anywhere; }
+.noteFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-bottom: -10px; }
+.noteFoot button.press { font-size: 13px; margin-block: 0; }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form label { display: block; font-weight: 600; }
+.form textarea { display: block; width: 100%; min-height: 72px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; resize: vertical; }
+.form textarea:focus-visible { outline: 2px solid rgb(var(--c-neutral-text)); outline-offset: 2px; }
+.pageField { width: 110px; }
+.pageField label { white-space: nowrap; }
+.quote { margin: 8px 0 0; padding: 0 0 0 12px; border-left: 3px solid rgb(var(--c-neutral-border)); font-size: 13px; line-height: 20px; color: rgb(var(--c-neutral-muted)); }
+.quote q { margin-right: 8px; }
+.answered { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.answered button { margin-left: 2px; font-size: 13px; }
+button.more { margin-block: -10px -17px; }
+.opened { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+
+/* ── The one button ── */
+.decide { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.decide > :first-child { display: flex; gap: 14px; min-width: 0; outline: none; }
+.decide > :last-child { flex: none; }
+.decide h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.decide[data-big] h2 { font-size: 16px; }
+
+@media (max-width: 1000px) { .twoBoxes, .reportBoxes { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
+@media (max-width: 700px) {
+  .body, .twoBoxes, .reportBoxes { gap: 16px; }
+  .onPhone { display: inline; }
+  .footOnPhone { display: block; padding: 11px 16px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+  .onWide { display: none; }
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tbody { padding: 0 16px; }
+  .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; }
+  .table tbody tr:first-child { border-top: 0; }
+  .table tbody :is(th, td), .table tbody :is(th, td):not(:first-child) { padding: 0; text-align: left; }
+  .table tbody th { grid-column: 1 / -1; }
+  .table td > .onPhone { display: block; font-size: 13px; font-weight: 400; line-height: 20px; color: rgb(var(--c-neutral-muted)); }
+  .counties { padding: 0 0 16px; }
+  .counties > button.press { margin: -6px 16px -10px; }
+  .counties tbody th { grid-column: 1; }
+  .counties tbody tr > .pageCell { grid-area: 1 / 2; justify-self: end; }
+  .item, .decide { flex-wrap: wrap; }
+  /* "Open page 335" goes under the words, so they keep the width of the phone. */
+  .checks li:has(a) { flex-wrap: wrap; }
+  .checks li:has(a) > :last-child { flex-basis: 100%; }
+  button.more { margin-block: -6px -10px; }
+  .item > :last-child, .decide > :last-child { flex: 0 1 auto; }
+  .item > :first-child, .decide > :first-child { flex-basis: 100%; }
+}

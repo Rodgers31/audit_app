@@ -61,7 +61,7 @@ test('it says what it is before anything starts, and offers no try', async () =>
 test('it asks first, and only a yes starts it', async () => {
   await open();
   fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-  expect(dialog()).toHaveTextContent('It reads 15 sources with the same checks as every night, and puts the new figures on the site. It usually takes 47 to 61 minutes.');
+  expect(dialog()).toHaveTextContent('It reads 15 sources with the same checks as every night, and saves the new figures. Budget figures change only when you put a report on the site. It usually takes 47 to 61 minutes.');
   fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
   await wait(10);
   expect(posts()).toEqual([]);
@@ -85,15 +85,15 @@ test('it is followed source by source, and a source that didn’t load is never 
   expect(within(list()).getAllByText('Waiting')).toHaveLength(8);
   await wait(5_100); await wait(5_100);
   expect(slip()).toHaveTextContent('14 of 15');
-  expect(screen.getByRole('status')).toHaveTextContent('1 source didn’t load, and keeps the figures it had. The pages show the new ones now.');
+  expect(screen.getByRole('status')).toHaveTextContent('1 source didn’t load, and keeps the figures it had. The pages show the new findings, governors and loans now. Budget figures change only when you put a report on the site.');
   const bills = within(list()).getByText('Unpaid bills').closest('li')!;
   expect(bills).toHaveTextContent('Site didn’t answer'); expect(bills).toHaveTextContent('Their site was too slow. We stopped after 10 minutes.');
 });
 
 test.each([
-  ['everything loaded', { ...whole(15, { pages_refreshed: true }, ['pending_bills']) }, 'All 14 sources loaded. The pages show the new figures now.'],
-  ['a check failed', { ...whole(15, { pages_refreshed: false }, ['pending_bills']) }, 'All 14 sources loaded. The pages weren’t refreshed, so they can be up to a day behind.'],
-  ['nobody can tell', { ...whole(15, { pages_refreshed: null }, ['pending_bills']) }, 'All 14 sources loaded. We can’t tell right now whether the pages were refreshed.'],
+  ['everything loaded', { ...whole(15, { pages_refreshed: true }, ['pending_bills']) }, 'All 14 sources loaded. The pages show the new findings, governors and loans now. Budget figures change only when you put a report on the site.'],
+  ['a check failed', { ...whole(15, { pages_refreshed: false }, ['pending_bills']) }, 'All 14 sources loaded. The pages weren’t refreshed, so they can be up to a day behind. Budget figures change only when you put a report on the site.'],
+  ['nobody can tell', { ...whole(15, { pages_refreshed: null }, ['pending_bills']) }, 'All 14 sources loaded. We can’t tell right now whether the pages were refreshed. Budget figures change only when you put a report on the site.'],
   ['it stopped halfway', { ...whole(3, { state: 'failed', reason: { code: 'stopped_on_github', text: 'It was stopped on GitHub.' } }) }, 'It was stopped on GitHub. 3 of 15 sources had loaded by then.'],
   ['nothing began', { ...whole(0, { state: 'not_started', reason: { code: 'github_billing_lock', text: 'GitHub has locked the account.' } }) }, 'GitHub has locked the account. Nothing on the site moved.'],
 ])('%s', async (_, last, words) => {

@@ -146,10 +146,15 @@ def admin_addresses() -> list[str]:
 
 # ── What to say ──────────────────────────────────────────────────────────────
 
+def _what_waits(db: Session) -> dict:
+    """The counts of the morning note, the same ones as on Today. ``None`` when one can't be told."""
+    waiting = read_waiting(db)
+    return {name: part and part["count"] for name, part in (("posts", waiting["posts_to_check"]), ("new_reports", waiting["new_reports"]))}
+
+
 def morning_note(db: Session, *, website: Optional[str], zone: ZoneInfo, now: Optional[datetime] = None) -> dict:
-    posts = read_waiting(db)["posts_to_check"]
-    return words.morning_note(read_nights(db, 14, now=now)["nights"], website=website,
-                              posts=posts and posts["count"], zone=zone)
+    waits = _what_waits(db)
+    return words.morning_note(read_nights(db, 14, now=now)["nights"], website=website, zone=zone, **waits)
 
 
 class Alerts:
@@ -325,9 +330,9 @@ class Alerts:
         if nights[0]["github"] != "ok" and there.time() < MORNING_WAITS_UNTIL:
             return
         with self._session() as db:
-            posts = read_waiting(db)["posts_to_check"]
+            waits = _what_waits(db)
         self._tell_once("morning", f"morning:{there.date().isoformat()}",
-                        words.morning_note(nights, website=website["state"], posts=posts and posts["count"], zone=zone))
+                        words.morning_note(nights, website=website["state"], zone=zone, **waits))
 
     @staticmethod
     def _untold(event: str, now_true: dict) -> Callable[[Session], list[str]]:

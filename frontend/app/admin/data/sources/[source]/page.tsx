@@ -5,9 +5,9 @@ import { Fragment, type ReactNode } from 'react';
 import { AdminPage, Empty, Facts, LoadingShape, MarkKey, NoServer, Row, Rows, StateMark, Switch, markOf, marksOf, type Night, type NightSource } from '@/components/admin/kit';
 import { Box, ButtonLink, SourceLine } from '@/components/kit';
 import { clock, nightDate, nightDay, useNights } from '@/lib/admin/nights';
-import { takesFile, useReports, type Reports } from '@/lib/admin/reports';
+import { addPage, canBeAdded, useNewReports, type NewReports } from '@/lib/admin/newReports';
 import { useNightSwitch, useRunPlace, whyRefused, type Nightly as Switched } from '@/lib/admin/runs';
-import { ended, isNightly, isOurs, isSource, publicPage, saidOf, sourceLine, useSource, type SourceAnswer } from '@/lib/admin/sources';
+import { ended, isNightly, isOurs, isSource, publicPage, reachOf, saidOf, sourceLine, useSource, type SourceAnswer } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import { Out, UNKNOWN } from '../../parts';
 import { RecordDetails } from '../../Record';
@@ -64,22 +64,18 @@ function WhatWeHold({ answer }: { answer: SourceAnswer }) {
 /** "25 September 2026". A publisher's date is a day, and not a moment in somebody's own time. */
 const nightFull = (day: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(day));
 
-/** A report can be handed in only for some sources, and for national spending only for part of a year. */
-function HandItIn({ source, reports }: { source: string; reports: Reports | undefined }) {
-  const uses = reports?.uses.filter(use => use.source === source) ?? [];
-  if (!uses.length) return null;
-  const not = uses.find(use => !use.ready);
+/** Only when a newer report is out and their site keeps it from us. */
+function HandItIn({ source, reports }: { source: string; reports: NewReports | undefined }) {
+  if (!canBeAdded(reports, source)) return null;
   return (
     <div className={styles.handIn}>
-      {takesFile(reports, source) ? <>
-        <p>You can hand us the report. Open it in your own browser, save it, then add it here. It goes through the same checks as the nightly load.{not && ` We can’t take ${not.full_year ? 'the full-year report' : 'every report'} yet.`}</p>
-        <ButtonLink kind='main' href='/admin/data/add'>Add this report</ButtonLink>
-      </> : <p>You can’t hand us this report yet.</p>}
+      <p>You can hand us the report. Open it in your own browser, save it, then add it here. It goes through the same checks as the nightly load.</p>
+      <ButtonLink kind='main' href={addPage()}>Add this report</ButtonLink>
     </div>
   );
 }
 
-function KeepsMissing({ source, nightly, reports }: { source: string; nightly: Switched | null; reports: Reports | undefined }) {
+function KeepsMissing({ source, nightly, reports }: { source: string; nightly: Switched | null; reports: NewReports | undefined }) {
   const change = useNightSwitch(source);
   const on = change.isPending ? change.variables : nightly?.on;
   return (
@@ -99,7 +95,7 @@ function KeepsMissing({ source, nightly, reports }: { source: string; nightly: S
 }
 
 /** One that is read every night: how long each took, and why it missed. */
-function Nightly({ answer, nights: { data, isFetching, refetch }, nightly, reports }: { answer: SourceAnswer; nights: ReturnType<typeof useNights>; nightly: Switched | null; reports: Reports | undefined }) {
+function Nightly({ answer, nights: { data, isFetching, refetch }, nightly, reports }: { answer: SourceAnswer; nights: ReturnType<typeof useNights>; nightly: Switched | null; reports: NewReports | undefined }) {
   const { source } = answer;
   if (!data) {
     return (
@@ -137,7 +133,7 @@ function Nightly({ answer, nights: { data, isFetching, refetch }, nightly, repor
 
 /** All the answers are asked for at once, and the page is drawn once. */
 function NightlyPage({ source }: { source: string }) {
-  const held = useSource(source), nights = useNights(), place = useRunPlace(source), reports = useReports();
+  const held = useSource(source), nights = useNights(), place = useRunPlace(source), reports = useNewReports(reachOf(source) === 'report');
   return <SourcePage source={source} held={held} waiting={nights.isPending || place.isPending || reports.isLoading} canRun={place.data?.can_run}>{answer => <Nightly answer={answer} nights={nights} nightly={place.data?.nightly ?? null} reports={reports.data} />}</SourcePage>;
 }
 
@@ -162,8 +158,9 @@ function SourcePage({ source, held: { data, error, isFetching, refetch }, waitin
 }) {
   const seen = publicPage(source);
   return (
-    <AdminPage at='/admin/data/sources/[source]' title={sourceLabel(source)} line={sourceLine(source, data?.report?.counties)} actions={<>
+    <AdminPage at='/admin/data/sources/[source]' title={sourceLabel(source)} line={sourceLine(source)} actions={<>
       {seen && <Out href={seen}>See it on the site</Out>}
+      {reachOf(source) === 'report' && <ButtonLink href='/admin/data/new-reports'>New reports</ButtonLink>}
       {canRun && <ButtonLink kind='main' href={`/admin/data/run/${source}`}>Run it now</ButtonLink>}
     </>}>
       {data && !waiting ? <Fragment key='ready'>{children(data)}</Fragment> : (

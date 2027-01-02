@@ -17,6 +17,7 @@ export interface AdminAddress {
 }
 
 const DATA = [{ label: 'Data', href: '/admin/data' }];
+const NEW_REPORTS = [...DATA, { label: 'New reports', href: '/admin/data/new-reports' }];
 const POSTS = [{ label: 'Posts', href: '/admin/posts' }];
 const READERS = [{ label: 'Readers', href: '/admin/readers' }];
 
@@ -29,7 +30,9 @@ export const ADDRESSES = [
 
   { path: '/admin/data', section: 'data', title: 'Data', tabs: true, line: 'All our sources, read every night. This is what loaded and what didn’t.' },
   { path: '/admin/data/needs-a-look', section: 'data', title: 'Needs a look', tabs: true },
-  { path: '/admin/data/add', section: 'data', title: 'Add a report', tabs: true, line: 'For when a publisher’s site won’t let our computer in. You open the report, we do the rest.' },
+  { path: '/admin/data/new-reports', section: 'data', title: 'New reports', tabs: true, line: 'We read each one as soon as it comes out. Readers see it when you say so.' },
+  { path: '/admin/data/new-reports/[report]', section: 'data', title: null, line: LINE_TO_COME, crumbs: NEW_REPORTS },
+  { path: '/admin/data/new-reports/[report]/counties', section: 'data', title: 'All 47 counties, old and new', line: LINE_TO_COME, crumbs: NEW_REPORTS },
   { path: '/admin/data/sources/[source]', section: 'data', title: null, crumbs: DATA },
   { path: '/admin/data/nights/[night]', section: 'data', title: null, crumbs: DATA },
   { path: '/admin/data/run/[source]', section: 'data', title: null, crumbs: DATA },

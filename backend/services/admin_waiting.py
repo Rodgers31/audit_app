@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from routers.corrections import corrections_enabled
 from services.corrections import corrections
 from services.github_runs import GitHubRuns, github_runs
+from services.new_reports import how_many_wait
 from services.nights import due_at, last_due
 from services.publication_gate import count_findings_to_decide
 from social.models import SocialPost
@@ -35,6 +36,10 @@ def _posts_to_check(db: Session) -> dict:
 
 def _findings_held_back(db: Session) -> dict:
     return {"count": count_findings_to_decide(db)}
+
+
+def _new_reports(db: Session) -> dict:
+    return {"count": how_many_wait(db)}
 
 
 def _mistakes(db: Session) -> dict:
@@ -70,6 +75,7 @@ def read_waiting(db: Session, *, github: GitHubRuns = github_runs) -> dict:
     return {
         "posts_to_check": part("posts", _posts_to_check, db),
         "findings_held_back": part("findings", _findings_held_back, db),
+        "new_reports": part("new reports", _new_reports, db),
         "mistakes": part("mistakes", _mistakes, db),
         "github": part("github", _github, github),
     }

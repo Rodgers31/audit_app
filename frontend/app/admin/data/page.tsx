@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { AdminPage, LoadingShape, MarkKey, NoServer, StateMark, markOf, marksOf } from '@/components/admin/kit';
 import { Box, ButtonLink } from '@/components/kit';
 import { nightDate, nightDay, useNights } from '@/lib/admin/nights';
-import { takesFile, useReports, type Reports } from '@/lib/admin/reports';
+import { addPage, canBeAdded, useNewReports, type NewReports } from '@/lib/admin/newReports';
 import { useRunPlace, WHOLE_LOAD } from '@/lib/admin/runs';
 import { inOrder, missed, oneSite, publisherOf, saidOf, useSources, usualTime, type Held } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
@@ -13,11 +13,11 @@ import { UNKNOWN } from './parts';
 import styles from './data.module.css';
 
 /** "19 of 37 misses came from one site." Worked out from the nights, and only when one site is behind most of them. */
-function OneSite({ nights, reports }: { nights: readonly Night[]; reports: Reports | undefined }) {
+function OneSite({ nights, reports }: { nights: readonly Night[]; reports: NewReports | undefined }) {
   const found = oneSite(nights);
   if (!found) return null;
-  // Only when a source that missed there really takes a file.
-  const canAdd = nights.some(night => night.sources.some(row => missed(row) && publisherOf(row.source) === found.publisher && takesFile(reports, row.source)));
+  // Only when a newer report than ours is out there. Adding the one we hold again would do nothing.
+  const canAdd = nights.some(night => night.sources.some(row => missed(row) && publisherOf(row.source) === found.publisher && canBeAdded(reports, row.source)));
   return (
     <Box caption='Where the misses came from'>
       <div className={styles.misses}>
@@ -27,7 +27,7 @@ function OneSite({ nights, reports }: { nights: readonly Night[]; reports: Repor
           {found.slowAndHuman ? <p>It is often slow, or asks visitors to prove they are human. Our computer never gets past that.{canAdd && ' You can: open the report in your browser, save it, and add it here.'}</p>
             : canAdd && <p>You can open the report in your browser, save it, and add it here.</p>}
         </div>
-        {canAdd && <ButtonLink kind='main' href='/admin/data/add'>Add a report</ButtonLink>}
+        {canAdd && <ButtonLink kind='main' href={addPage()}>Add a report</ButtonLink>}
       </div>
     </Box>
   );
@@ -87,7 +87,7 @@ export default function Page() {
   const { data, error, isFetching, refetch } = useNights();
   const nights = data?.nights;
   // Its answer decides how tall the first box is, so the page is drawn once it is known, or can't be.
-  const reports = useReports();
+  const reports = useNewReports();
   const { data: load, isPending } = useRunPlace(WHOLE_LOAD);
   return (
     <AdminPage at='/admin/data' actions={load?.can_run ? <ButtonLink href='/admin/data/run/all'>Run the load now</ButtonLink> : isPending && <span className={styles.room} />} line={nights?.length ? `${nights[0].sources_total} sources, read every night at ${usualTime(nights)}. This is what loaded and what didn’t.` : undefined}>

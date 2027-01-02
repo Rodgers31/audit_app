@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Today from '@/app/admin/page';
 import Layout from '@/app/admin/layout';
+import { county, MadeUpNewReports, national, out, stuck } from '@/browser-fixtures/admin-redesign/newReports';
 import { due, HEALTH, idle, LOCKED, MORNINGS, night, nightsOf, WAITING } from '@/browser-fixtures/admin-redesign/today';
 import api from '@/lib/api/axios';
 import { nightDate } from '@/lib/admin/nights';
@@ -14,13 +15,14 @@ jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(
 jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: mockIsAdmin, isLoading: false }), AdminGuard: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: mockActor }, signOut: jest.fn() }) }));
 
-type Answers = Partial<Record<'nights' | 'waiting' | 'health', unknown>>;
+type Answers = Partial<Record<'nights' | 'waiting' | 'health' | 'reports', unknown>>;
+const one = () => new MadeUpNewReports([county()]).list();
 const get = api.get as jest.Mock;
 const wire = (health: object) => ({ server: { state: 'up' }, ...health });
 /** An `Error` refuses, anything else is the answer. */
-function answers({ nights = MORNINGS.Main.nights, waiting = MORNINGS.Main.waiting, health = wire(MORNINGS.Main.health) }: Answers = {}) {
+function answers({ nights = MORNINGS.Main.nights, waiting = MORNINGS.Main.waiting, health = wire(MORNINGS.Main.health), reports = one() }: Answers = {}) {
   get.mockImplementation(async (path: string) => {
-    const given = { '/admin/nights': nights, '/admin/waiting': waiting, '/admin/health': health }[path];
+    const given = { '/admin/nights': nights, '/admin/waiting': waiting, '/admin/health': health, '/admin/new-reports': reports }[path];
     if (given === undefined || given instanceof Error) throw given ?? Error(`Nobody should ask for ${path}`);
     return { data: given };
   });
@@ -50,7 +52,9 @@ test('the title is the answer, and every box is filled from its own question', a
   expect(night.getAllByRole('listitem')).toHaveLength(14);
   expect(night.getByRole('link', { name: `${nightDate('2026-12-30T02:00:00Z')}: 12 of 15 loaded` })).toHaveAttribute('href', '/admin/data/nights/2026-12-30');
   const waits = box('Waiting for you');
-  await waitFor(() => expect(waits.getAllByRole('listitem')).toHaveLength(4));
+  await waitFor(() => expect(waits.getAllByRole('listitem')).toHaveLength(5));
+  const rows = waits.getAllByRole('listitem').map(row => row.textContent);
+  expect(rows[1]).toBe('1New reportThe counties’ report, 2025/26. Readers don’t see it yetLook at it, new report');
   expect(waits.getByText('GitHub bill to fix')).toBeVisible();
   expect(waits.getByText('The oldest has waited since 1 November')).toBeVisible();
   expect(waits.getByText('Readers can’t report any yet. It is switched off')).toBeVisible();
@@ -67,7 +71,7 @@ test('a good morning has no bill to fix', async () => {
   jest.setSystemTime(new Date(MORNINGS.TodayGood.now));
   mount(<Today />);
   await waitFor(() => expect(title()).toHaveTextContent('Everything loaded last night'));
-  await waitFor(() => expect(box('Waiting for you').getAllByRole('listitem')).toHaveLength(3));
+  await waitFor(() => expect(box('Waiting for you').getAllByRole('listitem')).toHaveLength(4));
   expect(box('Last night’s load').getByRole('link', { name: 'See the whole night' })).toHaveAttribute('href', '/admin/data/nights/2026-12-31');
   expect(box('Is the site OK?').getByText('Started on time')).toBeVisible();
 });
@@ -87,13 +91,13 @@ test('with no server it says so, keeps the boxes that did answer, and tries agai
 
 test('what can’t be read is never 0 and never "up"', async () => {
   answers({
-    waiting: { posts_to_check: null, findings_held_back: null, mistakes: null, github: null },
+    waiting: { posts_to_check: null, findings_held_back: null, new_reports: null, mistakes: null, github: null },
     health: wire({ ...HEALTH, website: { state: 'unknown', addresses: [] }, github: null, errors: { state: 'not_connected', found: null }, posts: null, readers: null }),
   });
   mount(<Today />);
   await waitFor(() => expect(screen.getByText(/We can’t tell right now if the site is up\./)).toBeVisible());
   const waits = box('Waiting for you');
-  await waitFor(() => expect(waits.getAllByText('–')).toHaveLength(3));
+  await waitFor(() => expect(waits.getAllByText('–')).toHaveLength(4));
   expect(waits.queryByText('0')).not.toBeInTheDocument();
   const ok = box('Is the site OK?');
   expect(ok.getAllByText('Can’t tell')).toHaveLength(2);
@@ -112,16 +116,16 @@ test('an answer in the wrong shape is refused, not shown', async () => {
   expect(box('Is the site OK?').getByRole('alert')).toBeVisible();
 });
 
-test('"Check again" asks all three again, and has the server look again', async () => {
+test('"Check again" asks all of it again, and has the server look again', async () => {
   mount(<Today />);
   const button = await screen.findByRole('button', { name: 'Check again' });
-  await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(4));
   get.mockClear();
   fireEvent.click(button);
   expect(button).toBeDisabled();
   await waitFor(() => expect(button).toBeEnabled());
   expect(get.mock.calls.map(([path, options]) => [path, options.params]).sort()).toEqual([
-    ['/admin/health', { again: true }], ['/admin/nights', { count: 14 }], ['/admin/waiting', undefined]]);
+    ['/admin/health', { again: true }], ['/admin/new-reports', undefined], ['/admin/nights', { count: 14 }], ['/admin/waiting', undefined]]);
 });
 
 test('a load that is due or running is asked about again by itself', async () => {
@@ -176,4 +180,28 @@ test('somebody who is not an admin asks for nothing', () => {
   mockIsAdmin = false;
   mount(<Today />);
   expect(get).not.toHaveBeenCalled();
+});
+
+/* ── New reports ── */
+
+const made = (...those: ReturnType<typeof county>[]) => new MadeUpNewReports(those);
+const left = (more: object) => Object.assign(made(), more).list();
+test.each([
+  ['none', made().list(), '0New reportsNone are waitingLook at the new reports', '/admin/data/new-reports'],
+  ['one that is ready', made(county()).list(), '1New reportThe counties’ report, 2025/26. Readers don’t see it yetLook at it, new report', `/admin/data/new-reports/${county().id}`],
+  ['two that are ready: the newest is named', made(national({ year: '2024-25', name: 'The national report, 2024/25' }), county()).list(), '2New reportsThe counties’ report, 2025/26. Readers don’t see it yetLook at it, new report', `/admin/data/new-reports/${county().id}`],
+  ['one we couldn’t read', made(stuck()).list(), '1New reportOne table couldn’t be readSee why, new report', `/admin/data/new-reports/${stuck().id}`],
+  ['one that is out', left({ out: [out({ came: 'turned_away' })] }), '1New reportA new national report is out. Their site turned us away. You can save it in your browser and add itAdd it, new report', `/admin/data/new-reports?add=${out().id}#add`],
+])('the row for new reports: %s', async (_, list, words, to) => {
+  answers({ waiting: { ...WAITING, new_reports: { count: list.count } }, reports: list });
+  mount(<Today />);
+  const row = await waitFor(() => box('Waiting for you').getAllByRole('listitem')[0]);
+  expect(row).toHaveTextContent(words);
+  expect(within(row).getByRole('link')).toHaveAttribute('href', to);
+});
+
+test('the number stands, also when the list behind it can’t be read', async () => {
+  answers({ waiting: { ...WAITING, new_reports: { count: 2 } }, reports: Error('down') });
+  mount(<Today />);
+  await waitFor(() => expect(box('Waiting for you').getAllByRole('listitem')[0]).toHaveTextContent('2New reportsReaders don’t see them yetLook at the new reports'));
 });

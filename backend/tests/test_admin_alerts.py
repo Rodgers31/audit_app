@@ -420,8 +420,8 @@ def test_the_note_gives_github_half_an_hour_to_answer(make):
     assert copy.at("2027-01-01T13:30:00").subjects == ["Last night’s load didn’t start"]
 
 
-def note(nights, website="up", posts=3):
-    return words.morning_note(nights, website=website, posts=posts, zone=CENTRAL)
+def note(nights, website="up", posts=3, new_reports=0):
+    return words.morning_note(nights, website=website, posts=posts, new_reports=new_reports, zone=CENTRAL)
 
 
 def test_the_drawn_note_word_for_word():
@@ -455,6 +455,19 @@ def test_the_note_says_what_it_cant_tell():
     assert note(GOOD, website="down", posts=1)["lines"][1] == "1 post is waiting for you."
     assert "The site didn’t open for us just now." in note(GOOD, website="down")["lines"][0]
     assert note(GOOD, posts=0)["lines"][1] == "No posts are waiting for you."
+
+
+@pytest.mark.parametrize("count, line", [
+    (1, "1 new report is waiting for you. Readers don’t see it yet."),
+    (2, "2 new reports are waiting for you. Readers don’t see them yet."),
+    (None, "We can’t tell if a new report is waiting for you."),
+])
+def test_the_note_says_after_the_posts_if_a_new_report_waits(count, line):
+    assert note(GOOD, new_reports=count)["lines"][1:] == ["3 posts are waiting for you.", line]
+
+
+def test_the_note_says_nothing_of_new_reports_when_none_waits():
+    assert note(GOOD, new_reports=0)["lines"][1:] == ["3 posts are waiting for you."]
 
 
 def test_figures_from_long_ago_have_a_date_not_a_weekday():
@@ -523,7 +536,8 @@ def test_everything_is_ticked_until_somebody_unticks_it(site):
     assert answer["choices"] == {name: True for name in
                                  ("load_not_started", "site_down", "three_nights", "post_not_out", "mistake_reported", "post_waiting", "morning")}
     assert answer["time_zone"] == "America/Chicago" and answer["off"] is None
-    assert answer["note"]["lines"][-1] == "No posts are waiting for you."
+    # This database has no table for new reports, and that is never told as "none".
+    assert answer["note"]["lines"][-2:] == ["No posts are waiting for you.", "We can’t tell if a new report is waiting for you."]
 
 
 def test_one_change_is_saved_at_once_and_written_in_the_history(site, make):

@@ -17,6 +17,8 @@ export function readWaiting(value: unknown): Waiting {
       return { count: count(posts.count), oldest_at: orNull(posts.oldest_at, words) };
     }),
     findings_held_back: orNull(answer.findings_held_back, part => ({ count: count(object(part).count) })),
+    // An older server doesn't send it, and then it can't be told.
+    new_reports: orNull(answer.new_reports ?? null, part => ({ count: count(object(part).count) })),
     mistakes: orNull(answer.mistakes, part => {
       const mistakes = object(part);
       if (typeof mistakes.on !== 'boolean') throw new Error('Invalid admin answer');

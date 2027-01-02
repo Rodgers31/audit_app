@@ -13,7 +13,7 @@ import { TABS, type AdminTab, type Section } from './tabs';
 import type { Waiting } from './types';
 import styles from './kit.module.css';
 
-const TAB_COUNT_WORDS = { posts_to_check: 'to check', findings_held_back: 'held back' } as const;
+const TAB_COUNT_WORDS = { posts_to_check: 'to check', findings_held_back: 'held back', new_reports: 'waiting' } as const;
 
 /** The section's tabs. The open one is scrolled into view on a phone. */
 function Tabs({ items, current, label, waiting, still = false }: {

@@ -55,6 +55,8 @@ export interface Nights {
 export interface Waiting {
   posts_to_check: { count: number; oldest_at: string | null } | null;
   findings_held_back: { count: number } | null;
+  /** Ready, couldn't be read, or kept from us by their site. The same count on the tab, on Today and in the morning email. */
+  new_reports: { count: number } | null;
   mistakes: { on: boolean; count: number | null } | null;
   github: { state: 'ok' | 'locked' | 'unreadable'; url: string | null; asked_at: string | null } | null;
 }

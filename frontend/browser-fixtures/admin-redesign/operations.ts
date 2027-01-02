@@ -4,6 +4,7 @@ import { dataFixture } from './data';
 import { mistakes } from './mistakes';
 import { runsFixture } from './runs';
 import { reports } from './reports';
+import { newReportsFixture } from './newReports';
 import { today } from './today';
 import { postFigures } from './posts';
 import { answer as posting } from './posting.cjs';
@@ -28,6 +29,7 @@ export async function GET(req:Request){
  if(path.startsWith('/admin/sources'))return dataFixture(u);
  if(path.startsWith('/admin/runs/'))return runsFixture(path);
  if(path==='/admin/reports')return respond(reports());
+ if(path.startsWith('/admin/new-reports'))return newReportsFixture(path);
  const mine=today(path);if(mine)return mine;
  const reported=mistakes(u);if(reported)return respond(reported);
  if(path.startsWith('/admin/post-figures'))return postFigures(u);

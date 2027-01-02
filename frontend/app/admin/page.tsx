@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { askHealth, errorsLine, githubLine, healthKey, number, serverLine, useHealth, websiteLine, type Health, type Told } from '@/lib/admin/health';
 import { nightDate, useNights, zoneName } from '@/lib/admin/nights';
 import { GITHUB_BILLING, monthsOf, nightAnswer, outOf, postsLine, serverUnread, today, type Answer } from '@/lib/admin/overview';
+import { addPage, todaysReport, useNewReports, type NewReports } from '@/lib/admin/newReports';
 import { useReports } from '@/lib/admin/reports';
 import { useWaiting } from '@/lib/admin/waiting';
 import type { Night, Waiting } from '@/components/admin/kit/types';
@@ -21,7 +22,7 @@ function LastNight({ answer, nights, onAgain, looking }: { answer: Answer; night
   const buttons: Record<Answer['buttons'][number], (main: boolean) => ReactNode> = {
     billing: main => <ButtonLink key='billing' kind={main ? 'main' : 'other'} href={GITHUB_BILLING}>Open GitHub billing<Icon name='out' size={15} /></ButtonLink>,
     night: main => <ButtonLink key='night' kind={main && answer.slip.stamp.tone !== 'good' ? 'main' : 'other'} href={wholeNight(nights[0])}>See the whole night</ButtonLink>,
-    report: () => <ButtonLink key='report' href='/admin/data/add'>Add a report</ButtonLink>,
+    report: () => <ButtonLink key='report' href={addPage()}>Add a report</ButtonLink>,
     again: () => <Button key='again' onClick={onAgain} disabled={looking}>Check again</Button>,
   };
   return (
@@ -41,7 +42,17 @@ function LastNight({ answer, nights, onAgain, looking }: { answer: Answer; night
   );
 }
 
-function WaitingForYou({ waiting }: { waiting: Waiting }) {
+function NewReportRow({ count, reports }: { count: number | null; reports?: NewReports }) {
+  const line = count ? reports && todaysReport(reports) : null;
+  return (
+    <Row start={<RowNumber value={count} tone={count === 0 ? 'quiet' : undefined} />} title={count === 1 ? 'New report' : 'New reports'}
+      note={count === null ? 'We can’t tell right now' : line?.note ?? (count ? `Readers don’t see ${count === 1 ? 'it' : 'them'} yet` : 'None are waiting')}>
+      <ButtonLink kind={line?.button.main ? 'main' : 'other'} href={line?.button.href ?? '/admin/data/new-reports'}>{line?.button.label ?? 'Look'}<span className='sr-only'>{line ? ', new report' : ' at the new reports'}</span></ButtonLink>
+    </Row>
+  );
+}
+
+function WaitingForYou({ waiting, reports }: { waiting: Waiting; reports?: NewReports }) {
   const { posts_to_check: posts, findings_held_back: held, mistakes, github } = waiting;
   const quiet = (count: number | null | undefined) => count === 0 ? 'quiet' as const : undefined;
   const unknown = 'We can’t tell right now';
@@ -50,6 +61,7 @@ function WaitingForYou({ waiting }: { waiting: Waiting }) {
       {github?.state === 'locked' && <Row start={<RowNumber value={1} tone='wrong' />} title='GitHub bill to fix' note='It is stopping the nightly load'>
         <ButtonLink href={GITHUB_BILLING}>Open<span className='sr-only'> GitHub billing</span></ButtonLink>
       </Row>}
+      <NewReportRow count={waiting.new_reports?.count ?? null} reports={reports} />
       <Row start={<RowNumber value={posts?.count ?? null} tone={quiet(posts?.count)} />} title='Posts to check'
         note={!posts ? unknown : posts.oldest_at ? `${posts.count === 1 ? 'It has' : 'The oldest has'} waited since ${nightDate(posts.oldest_at)}` : 'None are waiting'}>
         <ButtonLink href='/admin/posts'>Check<span className='sr-only'> the posts</span></ButtonLink>
@@ -92,19 +104,21 @@ export default function TodayPage() {
   const [looking, setLooking] = useState(false);
   // Only after a night that ended and missed something. Any other morning has no use for it.
   const reports = useReports(['partly', 'failed'].includes(nights.data?.nights[0]?.state ?? ''));
+  // Which one to name, and only when one waits. The number is the same one the tab and the morning email have.
+  const newReports = useNewReports(!!waiting.data?.new_reports?.count);
   const now = new Date();
 
   /** One press asks for everything, so a server that is back fills every box. */
   async function again() {
     setLooking(true);
     const ask = askHealth(true).then(found => client.setQueryData(healthKey(user?.id), found), () => undefined);
-    await Promise.allSettled([nights.refetch(), waiting.refetch(), ask]);
+    await Promise.allSettled([nights.refetch(), waiting.refetch().then(({ data }) => data?.new_reports?.count ? newReports.refetch() : undefined), ask]);
     setLooking(false);
   }
 
   // The line under the title needs both, so it is written once and nothing below it moves.
-  const settled = (nights.data || nights.isError) && (health.data || health.isError) && !reports.isLoading;
-  const answer = settled && nights.data?.nights.length ? nightAnswer({ nights: nights.data, health: health.data, waiting: waiting.data, reports: reports.data, now }) : null;
+  const settled = (nights.data || nights.isError) && (health.data || health.isError) && (waiting.data || waiting.isError) && !reports.isLoading && !newReports.isLoading;
+  const answer = settled && nights.data?.nights.length ? nightAnswer({ nights: nights.data, health: health.data, waiting: waiting.data, reports: reports.data, newReports: newReports.data, now }) : null;
   const unread = settled && !answer;
   const title = answer ? answer.title : unread ? serverUnread.title : null;
   const line = settled ? [`${today(now)}.`, answer?.line].filter(Boolean).join(' ') : undefined;
@@ -120,7 +134,7 @@ export default function TodayPage() {
         </Box>
         <div className={styles.side}>
           <Box title='Waiting for you'>
-            {waiting.data ? <WaitingForYou waiting={waiting.data} />
+            {waiting.data && !newReports.isLoading ? <WaitingForYou waiting={waiting.data} reports={newReports.data} />
               : waiting.isError ? <NoServer unknown='what is waiting' onRetry={() => void again()} retrying={looking} />
                 : <div className={styles.waitingShape}><LoadingShape lines={4} /></div>}
           </Box>

@@ -1,5 +1,7 @@
 import { allLoaded, didNotStart, GITHUB_BILLING, githubUnread, mostMissed, monthsOf, outOf, NAMED_SOURCES, nightAnswer, notBegunYet, postsLine, runningNow, serverUnread, someMissed, today, type Answer, type Facts } from '@/lib/admin/overview';
+import { out } from '@/browser-fixtures/admin-redesign/newReports';
 import { reports } from '@/browser-fixtures/admin-redesign/reports';
+import type { NewReports } from '@/lib/admin/newReports';
 import type { Night } from '@/components/admin/kit/types';
 import { due, HEALTH, idle, LOCKED, NAMES, night, nightsOf, NO_TIME, SLOW, TEN, WAITING, why } from '@/browser-fixtures/admin-redesign/today';
 
@@ -25,7 +27,7 @@ describe('the eight cases', () => {
     expect(read(allLoaded(given))).toEqual({
       title: 'Everything loaded last night', line: 'The site is up to date.', box: 'Last night’s load',
       slip: ['Night of 30 December', 'Started: 8:10 pm', 'Finished: 9:05 pm', 'Sources loaded: 15 of 15', 'Checks passed: 11 of 11', 'Pages: Refreshed', '[All loaded]'],
-      happened: 'Every source was read and every check passed.', readers: 'The figures from last night’s load.',
+      happened: 'Every source was read and every check passed.', readers: 'The findings, governors and loans from last night’s load. Budget figures change only when you put a report on the site.',
       todo: 'Nothing. The next load starts tonight at 8 pm.', buttons: ['night'],
     });
   });
@@ -42,23 +44,25 @@ describe('the eight cases', () => {
     });
   });
 
-  describe('with what we know about handing in a report', () => {
+  describe('with what we know about new reports', () => {
     const MORNING = '2026-12-30T14:00:00Z', HUMAN = why('publisher_asked_human', 'Their site asked us to prove we are human, so we left.');
     const todo = (missed: object, more: Partial<ReturnType<typeof reports>> = {}, rest: Partial<Facts> = {}) => {
       const { todo, buttons } = read(someMissed(facts(night('2026-12-30', some(missed)), MORNING, { reports: reports(more), ...rest })));
       return [todo, buttons];
     };
-    const all = reports().uses.map(use => ({ ...use, ready: true }));
+    /** A newer report than ours is out, and their site keeps it from us. */
+    const kept = (kind: 'county' | 'national') => ({ newReports: { out: [out({ kind })] } as unknown as Pick<NewReports, 'out'> });
 
-    test('the drawn words, once those sources take a file', () =>
-      expect(todo({ counties_budget: ['failed', SLOW], pending_bills: ['failed', SLOW], fiscal_summary: ['cut_off', NO_TIME] }, { uses: all }))
+    test('the drawn words, while a newer report is kept from us', () =>
+      expect(todo({ counties_budget: ['failed', SLOW], pending_bills: ['failed', SLOW], fiscal_summary: ['cut_off', NO_TIME] }, {}, kept('county')))
         .toEqual(['Nothing yet. We try all three again tonight. If the site stays slow, add the report yourself.', ['night', 'report']]));
-    test('no button for a source that takes none, or one its site didn’t keep out', () => {
+    test('no button when the newest is the one we hold, when it is the other kind, or when its site didn’t keep us out', () => {
       expect(todo({ counties_budget: ['failed', SLOW], pending_bills: ['failed', SLOW] })).toEqual(['Nothing yet. We try both again tonight.', ['night']]);
-      expect(todo({ stalled_projects: ['failed', NO_TIME] })).toEqual(['Nothing yet. We try it again tonight.', ['night']]);
+      expect(todo({ counties_budget: ['failed', SLOW] }, {}, kept('national'))).toEqual(['Nothing yet. We try it again tonight.', ['night']]);
+      expect(todo({ stalled_projects: ['failed', NO_TIME] }, {}, kept('county'))).toEqual(['Nothing yet. We try it again tonight.', ['night']]);
     });
     test('a site that asks for a human isn’t called slow', () =>
-      expect(todo({ stalled_projects: ['no_answer', HUMAN] })).toEqual(['Nothing yet. We try it again tonight. If the site keeps asking that, add the report yourself.', ['night', 'report']]));
+      expect(todo({ stalled_projects: ['no_answer', HUMAN] }, {}, kept('county'))).toEqual(['Nothing yet. We try it again tonight. If the site keeps asking that, add the report yourself.', ['night', 'report']]));
     test('only what the next load reads is promised', () => {
       const three = { counties_budget: ['failed', TEN], pending_bills: ['failed', TEN], fiscal_summary: ['cut_off', NO_TIME] };
       expect(todo(three, { switched_off: ['counties_budget'] })[0]).toBe('Nothing yet. We try yearly budget totals and unpaid bills again tonight. You switched the rest off.');
@@ -228,7 +232,7 @@ describe('time, where the reader is', () => {
 
   test('after this evening’s load the next one is tomorrow night', () => {
     const given = facts(night('2027-01-01'), '2027-01-01T04:30:00Z');
-    expect(read(allLoaded(given))).toMatchObject({ title: 'Everything loaded tonight', box: 'Tonight’s load', todo: 'Nothing. The next load starts tomorrow night at 8 pm.', readers: 'The figures from tonight’s load.' });
+    expect(read(allLoaded(given))).toMatchObject({ title: 'Everything loaded tonight', box: 'Tonight’s load', todo: 'Nothing. The next load starts tomorrow night at 8 pm.', readers: 'The findings, governors and loans from tonight’s load. Budget figures change only when you put a report on the site.' });
   });
 
   test('figures from more than a week ago have a date', () => {

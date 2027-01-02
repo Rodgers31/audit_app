@@ -10,54 +10,73 @@ import { sourceLabel } from './sourceLabels';
 
 /* ── Who publishes each source, and where readers see it ── */
 
+/**
+ * What a load of this source does to the public pages.
+ * - `site`: its figures come from the database, so the pages change with it.
+ * - `quiz`: only the quiz's question on debt reads it.
+ * - `report`: readers get these from a report the owner puts on the site.
+ * - `held`: no page reads it. We keep the figures.
+ */
+export type Reach = 'site' | 'quiz' | 'report' | 'held';
 interface Place {
   /** The one office behind it, as it stands under the name */
   publisher: string;
   /** "From …" on the source's own page, when that isn't "the" and the publisher */
   from?: string;
-  /** The public page that shows these figures, and its name in a sentence. Left out where no page shows them by themselves. */
+  /** `held` when left out */
+  reach?: Reach;
+  /** What readers see of it, in a sentence. Left out where there is nothing to say. */
+  seen?: string;
+  /** The public page that changes with its load */
   page?: string;
-  seenOn?: string;
+  /** What is new on that page after a load */
+  brings?: string;
 }
 
-const COUNTY_PAGES = { page: '/counties', seenOn: 'the county pages' };
-const BUDGET = { page: '/budget', seenOn: 'the Budget page' };
-const DEBT = { page: '/debt', seenOn: 'the Debt page' };
+const COUNTY_REPORT = { reach: 'report', seen: 'Readers get these from the counties’ report you put on the site.' } as const;
 
 /** In the order the page lists them. The first fifteen are read every night. */
 const PLACES: Record<string, Place> = {
-  counties_budget: { publisher: 'Controller of Budget', ...COUNTY_PAGES },
-  pending_bills: { publisher: 'Controller of Budget', ...COUNTY_PAGES },
-  national_budget: { publisher: 'Controller of Budget', ...BUDGET },
-  stalled_projects: { publisher: 'Controller of Budget', ...COUNTY_PAGES },
-  audits: { publisher: 'Auditor-General', page: '/audits', seenOn: 'the Audits page' },
-  fiscal_summary: { publisher: 'National Treasury', ...BUDGET },
-  national_debt: { publisher: 'National Treasury', ...DEBT },
-  debt_timeline: { publisher: 'Central Bank', ...DEBT },
+  counties_budget: { publisher: 'Controller of Budget', ...COUNTY_REPORT },
+  pending_bills: { publisher: 'Controller of Budget', ...COUNTY_REPORT },
+  national_budget: { publisher: 'Controller of Budget', reach: 'report', seen: 'Readers get these from the national report you put on the site.' },
+  stalled_projects: { publisher: 'Controller of Budget', ...COUNTY_REPORT },
+  audits: { publisher: 'Auditor-General', reach: 'site', seen: 'Readers see its findings on the Audits page.', page: '/audits', brings: 'findings' },
+  fiscal_summary: { publisher: 'National Treasury', reach: 'quiz', seen: 'Readers see its debt figure in the quiz. The Budget page keeps the figures from our last release.' },
+  national_debt: { publisher: 'National Treasury', reach: 'site', seen: 'Readers see its list of loans on the Debt page.', page: '/debt', brings: 'loans' },
+  debt_timeline: { publisher: 'Central Bank', seen: 'The Debt page keeps the figures from our last release.' },
   revenue_by_source: { publisher: 'Revenue Authority' },
   economic_indicators: { publisher: 'Central Bank, World Bank', from: 'the Central Bank and the World Bank' },
   national_gdp: { publisher: 'World Bank' },
   imf_weo: { publisher: 'IMF' },
   population: { publisher: 'KNBS, World Bank', from: 'KNBS and the World Bank' },
-  county_officials: { publisher: 'Council of Governors', ...COUNTY_PAGES },
+  county_officials: { publisher: 'Council of Governors', reach: 'site', seen: 'Readers see each governor on all 47 county pages.', page: '/counties', brings: 'governors' },
   learning_hub: { publisher: 'Ours' },
-  county_borrowing: { publisher: 'Controller of Budget', ...COUNTY_PAGES },
+  county_borrowing: { publisher: 'Controller of Budget', reach: 'site', seen: 'Readers see a county’s loans on its page.', page: '/counties' },
   cra: { publisher: 'Commission on Revenue Allocation' },
   opendata: { publisher: 'KNBS', from: 'KNBS' },
 };
+export const ALL_SOURCES = Object.keys(PLACES);
 
 export const isSource = (source: string) => Object.hasOwn(PLACES, source);
 export const isOurs = (source: string) => PLACES[source]?.publisher === 'Ours';
 export const publisherOf = (source: string): string | null => isSource(source) ? PLACES[source].publisher : null;
 export const publicPage = (source: string) => isSource(source) ? PLACES[source].page : undefined;
+export const reachOf = (source: string): Reach => isSource(source) ? PLACES[source].reach ?? 'held' : 'held';
 
-/** "From the Controller of Budget. Readers see it on the county pages." */
-export function sourceLine(source: string, counties?: number | null): string {
-  const { publisher, from, page, seenOn } = PLACES[source];
+/** "From the Auditor-General. Readers see its findings on the Audits page." */
+export function sourceLine(source: string): string {
+  const { publisher, from, seen } = PLACES[source];
   const start = isOurs(source) ? 'Ours.' : `From ${from ?? `the ${publisher}`}.`;
-  const seen = page === '/counties' && counties === 47 ? 'all 47 county pages' : seenOn;
-  return seen ? `${start} Readers see it on ${seen}.` : start;
+  return seen ? `${start} ${seen}` : start;
 }
+
+/** "findings, governors and loans": what a load of these brought to the pages. Nothing when none of them reaches one. */
+export function broughtToReaders(rows: readonly { source: string; state: string | null }[]): string | null {
+  const names = ['audits', 'county_officials', 'national_debt'].filter(source => rows.some(row => row.source === source && row.state === 'loaded')).map(source => PLACES[source].brings!);
+  return names.length < 2 ? names[0] ?? null : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+export const BUDGET_WAITS = 'Budget figures change only when you put a report on the site.';
 
 const ORDER = Object.keys(PLACES);
 export const isNightly = (source: string) => ORDER.indexOf(source) < 15;

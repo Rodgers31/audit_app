@@ -46,7 +46,7 @@ export const HEALTH: Health = {
   readers: { sign_ups: 3, confirmed: 0, newsletters_sent: 0 }, emails: { site_down: true, load_not_started: true },
 };
 export const WAITING: Waiting = {
-  posts_to_check: { count: 3, oldest_at: '2026-11-01T18:00:00Z' }, findings_held_back: { count: 2 }, mistakes: { on: false, count: null },
+  posts_to_check: { count: 3, oldest_at: '2026-11-01T18:00:00Z' }, findings_held_back: { count: 2 }, new_reports: { count: 1 }, mistakes: { on: false, count: null },
   github: { state: 'ok', url: null, asked_at: '2027-01-01T13:55:00Z' },
 };
 export const LOCKED: Waiting = { ...WAITING, github: { state: 'locked', url: null, asked_at: '2027-01-01T13:55:00Z' } };

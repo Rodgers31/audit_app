@@ -119,7 +119,8 @@ for (const { width, height, by } of [
 }
 
 const NEW = [
-  ['/admin/health', 'Is the site OK?'], ['/admin/data', 'Data'], ['/admin/data/needs-a-look', 'Needs a look'], ['/admin/data/add', 'Add a report'],
+  ['/admin/health', 'Is the site OK?'], ['/admin/data', 'Data'], ['/admin/data/needs-a-look', 'Needs a look'], ['/admin/data/new-reports', 'New reports'], ['/admin/data/new-reports/68994e21-250a-4333-920e-0b6dec126732', 'The counties’ report, 2025/26'],
+  ['/admin/data/new-reports/68994e21-250a-4333-920e-0b6dec126732/counties', /counties/i],
   ['/admin/data/sources/counties_budget', 'County budgets'], ['/admin/data/nights/2026-12-30', /^The night of \d+ December$/], ['/admin/data/run/counties_budget', 'Run county budgets now'],
   ['/admin/posts', 'Posts'], ['/admin/posts/new', 'Write a post'], ['/admin/posts/00000000-0000-4000-8000-000000000011', /^Mombasa County pending bills/],
   ['/admin/posts/scheduled', 'Scheduled'], ['/admin/posts/posted', 'Posted'], ['/admin/posts/pictures', 'Pictures'],
@@ -128,7 +129,7 @@ const NEW = [
   ['/admin/settings/people', 'Settings'], ['/admin/settings/privacy', 'Settings'], ['/admin/settings/history', 'Settings'],
 ] as const;
 const OLD = [
-  ['/admin', 'Today'], ['/admin/etl', 'Data', '/admin/data'],
+  ['/admin', 'Today'], ['/admin/etl', 'Data', '/admin/data'], ['/admin/data/add', 'Data', '/admin/data/new-reports'],
   ['/admin/etl/commands/00000000-0000-4000-8000-000000000001', 'Settings', '/admin/settings/history'], ['/admin/social', 'Posts', '/admin/posts'], ['/admin/social/new', 'Posts', '/admin/posts/new'],
   ['/admin/social/00000000-0000-4000-8000-000000000011', 'Posts', '/admin/posts/00000000-0000-4000-8000-000000000011'],
   ['/admin/social/privacy', 'Settings', '/admin/settings/privacy'],

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Reason } from '@/components/admin/kit';
 import api from '@/lib/api/axios';
 import { useAdmin } from '@/lib/auth/admin';
@@ -19,23 +19,13 @@ export interface AddedFile {
   asked_at: string; kind: (typeof KINDS)[number]; year: string; part: Part;
   /** One of the files a fix of its own waits for. It never goes on the site from here. */
   wanted: boolean;
-  /** The sources that read this report. Not `ready`: they can't take a file yet. */
-  uses: { source: string; ready: boolean; loaded: boolean }[];
-  /** Its newest check or load, unless that was put back since */
-  run: { id: string; source: string } | null;
 }
-export interface WaitedFor {
-  /** The fingerprint of a file a fix waits for, or else the source that keeps missing */
-  wanted: string | null; source: string | null;
-  year: string | null; part: Part | null; page: string;
-  /** How many of the last seven nights it missed */
-  missed: number | null; ready: boolean; have: boolean;
-}
-export interface Use { source: string; /** `null`: a full year or a part of one */ full_year: boolean | null; ready: boolean }
+/** The fingerprint of a file a fix of its own waits for. It is known by that when it is added. */
+export interface WaitedFor { wanted: string | null }
 export interface Reports {
   /** Why nothing can be added now */
   why_not: Reason | null;
-  most_bytes: number; waiting: WaitedFor[]; files: AddedFile[]; uses: Use[];
+  most_bytes: number; waiting: WaitedFor[]; files: AddedFile[];
   /** The sources the next night won't read. `null` when that can't be told. */
   switched_off: string[] | null;
 }
@@ -55,8 +45,6 @@ export function readFile(value: unknown): AddedFile {
   return {
     id: words(row.id), sha256: words(row.sha256), bytes: count(row.bytes), address: https(row.address), state: oneOf(STATES)(row.state), reason: orNull(row.reason, readReason),
     asked_at: words(row.asked_at), kind: oneOf(KINDS)(row.kind), year: words(row.year), part: oneOf(PARTS)(row.part), wanted: yes(row.wanted),
-    uses: list(row.uses, one => { const use = object(one); return { source: words(use.source), ready: yes(use.ready), loaded: yes(use.loaded) }; }),
-    run: orNull(row.run, one => { const run = object(one); return { id: words(run.id), source: words(run.source) }; }),
   };
 }
 
@@ -64,11 +52,7 @@ export function readReports(value: unknown): Reports {
   const row = object(value);
   return {
     why_not: orNull(row.why_not, readReason), most_bytes: count(row.most_bytes), files: list(row.files, readFile), switched_off: orNull(row.switched_off, given => list(given, words)),
-    waiting: list(row.waiting, one => {
-      const item = object(one);
-      return { wanted: orNull(item.wanted, words), source: orNull(item.source, words), year: orNull(item.year, words), part: orNull(item.part, oneOf(PARTS)), page: https(item.page), missed: orNull(item.missed, count), ready: yes(item.ready), have: yes(item.have) };
-    }),
-    uses: list(row.uses, one => { const use = object(one); return { source: words(use.source), full_year: orNull(use.full_year, yes), ready: yes(use.ready) }; }),
+    waiting: list(row.waiting, one => ({ wanted: orNull(object(one).wanted, words) })),
   };
 }
 
@@ -80,14 +64,11 @@ export function useReports(enabled = true) {
   const { user } = useAuth();
   return useQuery({
     queryKey: [...KEY, user?.id], enabled: enabled && isAdmin && !!user?.id,
-    // Data, a source and Today wait for it before they draw, so a failure is told at once.
+    // Pages wait for it before they draw, so a failure is told at once.
     retry: false,
     queryFn: async ({ signal }) => readReports((await api.get('/admin/reports', { signal })).data),
   });
 }
-
-/** Can the owner hand in a report for this source today? */
-export const takesFile = (reports: Pick<Reports, 'uses'> | undefined, source: string) => !!reports?.uses.some(use => use.source === source && use.ready);
 
 /* ── Sending one ── */
 
@@ -125,6 +106,9 @@ function readUpload(value: unknown): Upload {
   return { url: https(row.url), headers: Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, words(value)])), until: words(row.until) };
 }
 
+/** A file came or went, and with it a row of the new reports and what is counted. */
+const filesMoved = (queries: QueryClient) => Promise.all([KEY, ['admin', 'new-reports'], ['admin', 'waiting']].map(queryKey => queries.invalidateQueries({ queryKey })));
+
 /** Ask for a link, send the file, and have the server look at what arrived. */
 export function useAddReport(onSent: (part: number) => void) {
   const queries = useQueryClient();
@@ -136,7 +120,7 @@ export function useAddReport(onSent: (part: number) => void) {
       await send(upload, file, onSent);
       return arrived(asked.id);
     },
-    onSettled: () => queries.invalidateQueries({ queryKey: KEY }),
+    onSettled: () => filesMoved(queries),
   });
 }
 
@@ -150,7 +134,7 @@ async function arrived(id: string): Promise<AddedFile> {
 /** For one that was being sent when its page was closed. */
 export function useArrived() {
   const queries = useQueryClient();
-  return useMutation({ mutationFn: arrived, onSettled: () => queries.invalidateQueries({ queryKey: KEY }) });
+  return useMutation({ mutationFn: arrived, onSettled: () => filesMoved(queries) });
 }
 
 /** It is really deleted. */
@@ -158,7 +142,7 @@ export function useThrowAway() {
   const queries = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => readFile((await api.post(at(id, 'throw-away'), {})).data),
-    onSettled: () => queries.invalidateQueries({ queryKey: KEY }),
+    onSettled: () => filesMoved(queries),
   });
 }
 

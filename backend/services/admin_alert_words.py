@@ -96,8 +96,9 @@ def site_line(website: Optional[str], rest: Optional[str] = None) -> str:
     return "We can’t tell right now if the site is up."
 
 
-def morning_note(nights: Sequence[dict], *, website: Optional[str], posts: Optional[int], zone: ZoneInfo) -> dict:
-    """The note at 7:00 am, good news or bad. ``nights`` is newest first."""
+def morning_note(nights: Sequence[dict], *, website: Optional[str], posts: Optional[int], new_reports: Optional[int],
+                 zone: ZoneInfo) -> dict:
+    """The note at 7:00 am, good news or bad. ``nights`` is newest first, and a count that can't be told is ``None``."""
     night = nights[0]
     lines = []
     if night["state"] == "not_started":
@@ -127,6 +128,11 @@ def morning_note(nights: Sequence[dict], *, website: Optional[str], posts: Optio
         lines.append(f"{posts} post{' is' if posts == 1 else 's are'} waiting for you.")
     else:
         lines.append("No posts are waiting for you.")
+    if new_reports is None:
+        lines.append("We can’t tell if a new report is waiting for you.")
+    elif new_reports:
+        lines.append("1 new report is waiting for you. Readers don’t see it yet." if new_reports == 1
+                     else f"{new_reports} new reports are waiting for you. Readers don’t see them yet.")
     return {"subject": last_night(night), "lines": lines}
 
 

@@ -140,13 +140,14 @@ def waiting(site):
 
 def test_only_posts_sent_for_a_check_are_counted(site, db_session, monkeypatch):
     monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 2)
+    monkeypatch.setattr(admin_waiting, "how_many_wait", lambda db: 1)
     db_session.add_all([post("pending_review", "2026-11-01T08:00:00"), post("pending_review", "2026-12-01T08:00:00"),
                         post("draft", "2026-10-01T08:00:00"), post("approved", "2026-10-01T08:00:00"),
                         post("archived", "2026-10-01T08:00:00")])
     db_session.commit()
     assert waiting(site) == {
         "posts_to_check": {"count": 2, "oldest_at": "2026-11-01T08:00:00Z"}, "findings_held_back": {"count": 2},
-        "mistakes": {"on": False, "count": None}, "github": {"state": "unreadable", "url": None, "asked_at": None}}
+        "new_reports": {"count": 1}, "mistakes": {"on": False, "count": None}, "github": {"state": "unreadable", "url": None, "asked_at": None}}
 
 
 def test_nothing_waiting_is_a_zero_and_not_a_blank(site, monkeypatch):
@@ -155,15 +156,23 @@ def test_nothing_waiting_is_a_zero_and_not_a_blank(site, monkeypatch):
     assert answer["posts_to_check"] == {"count": 0, "oldest_at": None} and answer["findings_held_back"] == {"count": 0}
 
 
-@pytest.mark.parametrize("broken, part", [("count_findings_to_decide", "findings_held_back"), ("SocialPost", "posts_to_check")])
+@pytest.mark.parametrize("broken, part", [("count_findings_to_decide", "findings_held_back"), ("SocialPost", "posts_to_check"),
+                                          ("how_many_wait", "new_reports")])
 def test_a_part_that_fails_is_blank_and_the_rest_answers(site, monkeypatch, broken, part, caplog):
     def fail(*args):
         raise RuntimeError("postgresql://owner:hunter2@db.example.com")
     monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 2)
-    monkeypatch.setattr(admin_waiting, broken, fail if broken.startswith("count") else object())
+    monkeypatch.setattr(admin_waiting, "how_many_wait", lambda db: 0)
+    monkeypatch.setattr(admin_waiting, broken, object() if broken == "SocialPost" else fail)
     answer = waiting(site)
-    assert answer[part] is None and sum(value is not None for value in answer.values()) == 3
+    assert answer[part] is None and sum(value is not None for value in answer.values()) == 4
     assert "hunter2" not in caplog.text
+
+
+def test_new_reports_cant_be_told_before_their_table_is_there(site):
+    """The live database has no such table yet. That isn't the same as none waiting."""
+    answer = waiting(site)
+    assert answer["new_reports"] is None and answer["posts_to_check"] == {"count": 0, "oldest_at": None}
 
 
 def test_reported_mistakes_work_without_their_table(site, monkeypatch):

@@ -2,7 +2,9 @@ import type { Night, NightSource, Nights, Waiting } from '@/components/admin/kit
 import type { StampTone } from '@/components/kit';
 import type { Health } from './health';
 import { clock, nightDate } from './nights';
-import { takesFile, type Reports } from './reports';
+import { canBeAdded, type NewReports } from './newReports';
+import type { Reports } from './reports';
+import { broughtToReaders, BUDGET_WAITS } from './sources';
 
 /**
  * How did last night go? One function for each case, and each only says what
@@ -30,8 +32,10 @@ export interface Facts {
   /** `undefined` while it loads or when it can't be read */
   health?: Health;
   waiting?: Waiting;
-  /** Which sources can take a report the owner hands in, and which the next night won't read. Left out when it isn't known. */
-  reports?: Pick<Reports, 'uses' | 'switched_off'>;
+  /** Which sources the next night won't read. Left out when it isn't known. */
+  reports?: Pick<Reports, 'switched_off'>;
+  /** The reports that are out while their site keeps them from us. Left out when that isn't known. */
+  newReports?: Pick<NewReports, 'out'>;
   now: Date;
   /** Only for tests. Left out, it is the reader's own. */
   timeZone?: string;
@@ -207,6 +211,7 @@ export function allLoaded(facts: Facts): Answer {
   const [night] = facts.nights.nights, { timeZone } = facts;
   const checks = night.checks?.state, tonight = isTonight(night, facts.now, timeZone);
   const fine = checks === 'passed' && night.pages_refreshed === true;
+  const brought = broughtToReaders(night.sources);
   const every = night.sources.some(row => row.state === 'switched_off') ? 'Every source that is switched on' : 'Every source';
   return {
     title: checks === 'failed' ? 'Everything loaded, but a check failed' : `Everything loaded ${tonight ? 'tonight' : 'last night'}`,
@@ -223,7 +228,7 @@ export function allLoaded(facts: Facts): Answer {
       { label: 'What happened', text: checks === 'passed' ? `${every} was read and every check passed.`
         : checks === 'failed' ? `${every} was read, but a check found a problem.`
           : checks === 'not_run' ? `${every} was read, but the checks didn’t run.` : `${every} was read. We can’t tell right now if the checks passed.` },
-      { label: 'What readers see', text: night.pages_refreshed === true ? `The figures from ${tonight ? 'tonight’s' : 'last night’s'} load.`
+      { label: 'What readers see', text: night.pages_refreshed === true ? `${brought ? `The ${brought} from ${tonight ? 'tonight’s' : 'last night’s'} load.` : 'The figures we already had.'} ${BUDGET_WAITS}`
         : night.pages_refreshed === false ? 'The pages weren’t refreshed, so they could be up to a day behind.' : 'We can’t tell if the pages were refreshed, so they could be up to a day behind.' },
       { label: 'What to do', text: fixOr(facts, checks === 'failed' ? 'Look at the whole night to see what the check found.' : `Nothing. The next load starts ${nextLoad(facts)}.`) },
     ],
@@ -233,18 +238,18 @@ export function allLoaded(facts: Facts): Answer {
 
 const missedOf = (night: Night) => night.sources.filter(row => row.state !== 'loaded' && row.state !== 'switched_off');
 /** What the next night does about the ones that missed, and what the owner can do meanwhile. */
-function nextFor({ reports, ...facts }: Facts, missed: readonly NightSource[]): string {
+function nextFor({ reports, newReports, ...facts }: Facts, missed: readonly NightSource[]): string {
   const many = missed.length, all = many === 1 ? 'it' : many === 2 ? 'both' : `all ${inWords(many)}`;
   // One that was switched off since isn't tried again, so it isn't promised.
   const again = missed.filter(row => !reports?.switched_off?.includes(row.source));
   const next = again.length === many ? `Nothing yet. We try ${all} again ${againWhen(facts)}.`
     : again.length ? `Nothing yet. We try ${names(again)} again ${againWhen(facts)}. You switched the rest off.` : `Nothing. You switched ${all} off, so the next load leaves ${many === 1 ? 'it' : 'them'} out.`;
-  const kept = keptOut({ reports }, missed);
+  const kept = keptOut({ newReports }, missed);
   return !kept.length ? next : `${next} ${kept.some(row => row.reason!.code !== 'publisher_asked_human') ? 'If the site stays slow' : 'If the site keeps asking that'}, add the report yourself.`;
 }
-/** The ones whose site kept our computer out, and that take a report from the owner. */
-const keptOut = ({ reports }: Pick<Facts, 'reports'>, missed: readonly NightSource[]) =>
-  missed.filter(row => ['publisher_too_slow', 'publisher_asked_human'].includes(row.reason?.code ?? '') && takesFile(reports, row.source));
+/** The ones whose site kept our computer out, while a newer report than ours is there to get. */
+const keptOut = ({ newReports }: Pick<Facts, 'newReports'>, missed: readonly NightSource[]) =>
+  missed.filter(row => ['publisher_too_slow', 'publisher_asked_human'].includes(row.reason?.code ?? '') && canBeAdded(newReports, row.source));
 
 function partly(facts: Facts, line: string, see: string): Answer {
   const [night] = facts.nights.nights, { timeZone } = facts, missed = missedOf(night), many = missed.length;

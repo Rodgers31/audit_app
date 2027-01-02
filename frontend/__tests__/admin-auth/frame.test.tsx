@@ -148,8 +148,8 @@ describe('the answers', () => {
   });
 
   test('a part that failed stays unknown, never 0', () => {
-    expect(readWaiting({ posts_to_check: null, findings_held_back: null, mistakes: null, github: null }))
-      .toEqual({ posts_to_check: null, findings_held_back: null, mistakes: null, github: null });
+    expect(readWaiting({ posts_to_check: null, findings_held_back: null, new_reports: null, mistakes: null, github: null }))
+      .toEqual({ posts_to_check: null, findings_held_back: null, new_reports: null, mistakes: null, github: null });
     const night = { ...NIGHTS[1], checks: null, pages_refreshed: null, github: 'unreadable', github_asked_at: null };
     expect(readNight(night)).toMatchObject({ checks: null, pages_refreshed: null });
   });

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DECEMBER, NEEDS_A_LOOK, SOURCES, source } from '@/browser-fixtures/admin-redesign/data';
-import { reports } from '@/browser-fixtures/admin-redesign/reports';
+import { NOTHING, out } from '@/browser-fixtures/admin-redesign/newReports';
 import Data from '@/app/admin/data/page';
 import OneSource from '@/app/admin/data/sources/[source]/page';
 import OneNight from '@/app/admin/data/nights/[night]/page';
@@ -86,40 +86,44 @@ test('the misses line is worked out, and is there only when one site is behind m
   expect(oneSite([night('2027-01-01')])).toBeNull();
 });
 
-test('the way to add a report shows only for a source that missed there and takes one', async () => {
+/** A newer report of each kind than ours, that their site keeps from us */
+const county = out({ kind: 'county', name: 'The counties’ report, first 3 months of 2026/27' }), national = out({ id: '5b0c9c1e-58a3-4a53-9d05-0f8b6d1f7e77', kind: 'national' });
+const news = (...those: object[]) => ({ '/admin/new-reports': { ...NOTHING, count: those.length, out: those } });
+
+test('the way to add a report shows only while a newer one than ours is kept from us', async () => {
   const words = 'You can open the report in your browser, save it, and add it here.';
-  serve({ '/admin/reports': reports() });
+  serve(news(county));
   const view = open(<Data />);
   const line = await box('Where the misses came from');
-  expect(await within(line).findByRole('link', { name: 'Add a report' })).toHaveAttribute('href', '/admin/data/add');
+  expect(await within(line).findByRole('link', { name: 'Add a report' })).toHaveAttribute('href', '/admin/data/new-reports#add');
   expect(line).toHaveTextContent(words);
   view.unmount();
-  // None of those that missed takes one.
-  serve({ '/admin/reports': reports({ uses: reports().uses.map(use => ({ ...use, ready: false })) }) });
-  const second = open(<Data />);
-  await waitFor(() => expect(get).toHaveBeenCalledWith('/admin/reports', expect.anything()));
+  // The newest is the one we hold. Adding it again would do nothing.
+  serve(news());
+  open(<Data />);
+  await waitFor(() => expect(get).toHaveBeenCalledWith('/admin/new-reports', expect.anything()));
   await screen.findByRole('table');
   expect(screen.queryByRole('link', { name: 'Add a report' })).toBeNull(); expect(document.body).not.toHaveTextContent(words);
-  second.unmount();
 });
 
-test('a source says if its report can be handed in, and which one can’t', async () => {
-  for (const [name, words, link] of [
-    ['stalled_projects', 'You can hand us the report. Open it in your own browser, save it, then add it here. It goes through the same checks as the nightly load.', true],
-    ['national_budget', 'We can’t take the full-year report yet.', true], ['counties_budget', 'You can’t hand us this report yet.', false], ['imf_weo', null, false],
+test('a source offers it only for its own kind of report, and leads to the new reports', async () => {
+  const words = 'You can hand us the report. Open it in your own browser, save it, then add it here. It goes through the same checks as the nightly load.';
+  for (const [name, those, offers] of [
+    ['counties_budget', [county], true], ['pending_bills', [county], true], ['stalled_projects', [county], true], ['national_budget', [county], false], ['national_budget', [national], true],
+    ['counties_budget', [national], false], ['counties_budget', [], false], ['imf_weo', [county, national], false],
   ] as const) {
-    serve({ '/admin/reports': reports(), [`/admin/sources/${name}`]: { ...source('counties_budget'), source: name } });
+    serve({ ...news(...those), [`/admin/sources/${name}`]: { ...source('counties_budget'), source: name } });
     const view = open(<OneSource />, { source: name });
     const missing = await box('If it keeps missing');
-    if (words) await waitFor(() => expect(missing).toHaveTextContent(words));
-    expect(!!within(missing).queryByRole('link', { name: 'Add this report' })).toBe(link);
-    if (!words) expect(missing).not.toHaveTextContent('hand us');
-    expect(missing).toHaveTextContent('Read it every night');
+    if (offers) await waitFor(() => expect(missing).toHaveTextContent(words));
+    else { await act(async () => { await new Promise(done => setTimeout(done, 30)); }); expect(missing).not.toHaveTextContent('hand us'); }
+    expect(within(missing).queryByRole('link', { name: 'Add this report' })?.getAttribute('href')).toBe(offers ? '/admin/data/new-reports#add' : undefined);
+    expect(screen.queryAllByRole('link', { name: 'New reports' }).some(link => link.getAttribute('href') === '/admin/data/new-reports' && !link.closest('nav'))).toBe(name !== 'imf_weo');
     view.unmount();
   }
 });
 
-test('when nobody can say which reports we take, both pages still show, and ask once', async () => {
+test('when nobody can say which reports are out, both pages still show, and ask once', async () => {
   serve({ '/admin/sources/counties_budget': source('counties_budget') });
   for (const [page, name] of [[<Data key='data' />, 'The last 14 nights'], [<OneSource key='source' />, 'If it keeps missing']] as const) {
     jest.clearAllMocks();
@@ -127,7 +131,7 @@ test('when nobody can say which reports we take, both pages still show, and ask 
     expect(await box(name)).toBeInTheDocument();
     await act(async () => { await new Promise(done => setTimeout(done, 100)); });
     expect(await box(name)).not.toHaveTextContent('hand us');
-    expect(get.mock.calls.filter(([path]) => path === '/admin/reports')).toHaveLength(1);
+    expect(get.mock.calls.filter(([path]) => path === '/admin/new-reports')).toHaveLength(1);
     view.unmount();
   }
 });
@@ -175,8 +179,9 @@ test('one source shows how long each night took, what we hold, and why it missed
   const held = await box('What we hold');
   for (const value of ['Yearly county report, 2025/26', '25 September 2026', '421, for 47 counties', 'Every three months']) expect(held).toHaveTextContent(value);
   expect(within(held).getByRole('link')).toHaveAttribute('href', expect.stringContaining('cob.go.ke'));
-  expect(screen.getByText('From the Controller of Budget. Readers see it on all 47 county pages.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /See it on the site/ })).toHaveAttribute('href', '/counties');
+  expect(screen.getByText('From the Controller of Budget. Readers get these from the counties’ report you put on the site.')).toBeInTheDocument();
+  // Its load changes no page, so there is none to see it on.
+  expect(screen.queryByRole('link', { name: /See it on the site/ })).toBeNull();
 });
 
 test('a source that never missed says so, and a date we don’t have is not made up', async () => {

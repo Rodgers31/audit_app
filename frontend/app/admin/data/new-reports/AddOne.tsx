@@ -1,29 +1,13 @@
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { DoneMessage } from '@/components/admin/kit';
 import { Box, Button, Field } from '@/components/kit';
-import { CantAdd, choose, partSaid, useAddReport, useArrived, type AddedFile, type Chosen, type Reports, type Use } from '@/lib/admin/reports';
+import { CantAdd, choose, partSaid, useAddReport, useArrived, type AddedFile, type Chosen, type Reports } from '@/lib/admin/reports';
 import { whyRefused } from '@/lib/admin/runs';
-import { sourceLabel } from '@/lib/admin/sourceLabels';
 import { useNow, when } from '../run/[source]/shared';
-import styles from './add.module.css';
+import styles from './reports.module.css';
 
 const megabytes = (bytes: number) => bytes < 1024 * 1024 ? 'less than 1 MB' : `${Math.round(bytes / 1024 / 1024)} MB`;
 const said = (error: unknown) => error instanceof CantAdd ? error.message : whyRefused(error) ?? 'We can’t reach the server, so we don’t know if it was added.';
-
-/* ── Which sources can take one ── */
-
-const nameOf = ({ source, full_year }: Use) => source !== 'national_budget' ? sourceLabel(source) : full_year === null ? 'the national report' : full_year ? 'the full-year national report' : 'the national report for part of a year';
-const joined = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-function Takes({ uses }: { uses: readonly Use[] }) {
-  const names = (ready: boolean) => joined(uses.filter(use => use.ready === ready).map(nameOf));
-  const yes = names(true), no = names(false);
-  return (
-    <div className={styles.takes}>
-      {yes && <p>You can add a report for {yes}.</p>}
-      {no && <p>We can’t take a file yet for {no}.</p>}
-    </div>
-  );
-}
 
 /** One that was on its way when its page was closed. */
 function OnItsWay({ file, onAdded }: { file: AddedFile; onAdded: (file: AddedFile) => void }) {
@@ -37,16 +21,22 @@ function OnItsWay({ file, onAdded }: { file: AddedFile; onAdded: (file: AddedFil
   );
 }
 
-export function AddOne({ reports, onAdded }: { reports: Reports; onAdded: (file: AddedFile) => void }) {
+export function AddOne({ reports, known = '', onAdded }: {
+  reports: Reports;
+  /** The address of the report the owner came here to add, when we know it */
+  known?: string;
+  onAdded: (file: AddedFile) => void;
+}) {
   const input = useRef<HTMLInputElement>(null), why = useId();
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState(known);
   const [part, setPart] = useState(0);
   const [looking, setLooking] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [kept, setKept] = useState<AddedFile | null>(null);
   const [over, setOver] = useState(false);
   const add = useAddReport(setPart);
+  useEffect(() => { if (known) setAddress(known); }, [known]);
   const off = reports.why_not?.text, busy = looking || add.isPending;
 
   function put(what: Chosen, at?: string) {
@@ -73,7 +63,7 @@ export function AddOne({ reports, onAdded }: { reports: Reports; onAdded: (file:
   const left = add.isPending ? undefined : reports.files.find(file => file.state === 'asked');
 
   return (
-    <Box title='Add one'>
+    <Box id='add' title='Add one yourself' line='For when their site won’t let our computer in.'>
       <div className={styles.add}>
         {add.isPending ? (
           <div className={styles.zone}>
@@ -99,11 +89,10 @@ export function AddOne({ reports, onAdded }: { reports: Reports; onAdded: (file:
           </div>
         )}
         <input ref={input} type='file' accept='application/pdf,.pdf' hidden aria-label='The PDF' onChange={event => { void take(event.target.files); event.target.value = ''; }} />
-        {off && <p id={why} className={styles.takes}>{off}</p>}
+        {off && <p id={why} className={styles.small}>{off}</p>}
         {wrong && !chosen && <p role='alert' className={styles.wrong}>{wrong}</p>}
         {kept && <DoneMessage>We have it: the national report for {kept.year}, {partSaid(kept.part)}. It stays private until the fix reads it.</DoneMessage>}
         {left && !chosen && <OnItsWay key={left.id} file={left} onAdded={file => file.wanted ? setKept(file) : onAdded(file)} />}
-        {!chosen && !add.isPending && <Takes uses={reports.uses} />}
       </div>
     </Box>
   );

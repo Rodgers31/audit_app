@@ -13,13 +13,13 @@ export interface AdminTab {
   label: string;
   href: string;
   /** The gold count beside the word: what waits behind this tab */
-  waits?: 'posts_to_check' | 'findings_held_back';
+  waits?: 'posts_to_check' | 'findings_held_back' | 'new_reports';
 }
 
 export const TABS: Record<Exclude<Section, 'today'>, readonly AdminTab[]> = {
   data: [
     { label: 'Sources', href: '/admin/data' },
-    { label: 'Reports to add', href: '/admin/data/add' },
+    { label: 'New reports', href: '/admin/data/new-reports', waits: 'new_reports' },
     { label: 'Needs a look', href: '/admin/data/needs-a-look', waits: 'findings_held_back' },
   ],
   posts: [

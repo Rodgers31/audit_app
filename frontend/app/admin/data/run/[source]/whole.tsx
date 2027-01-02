@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog, Row, Rows, StateMark, markOf, type NightSource } from '@/components/admin/kit';
 import { Box, Button, ButtonLink, TillSlip } from '@/components/kit';
 import { goesOn, useRun, WHOLE_LOAD, type Run, type RunPlace } from '@/lib/admin/runs';
-import { capital, saidOf } from '@/lib/admin/sources';
+import { broughtToReaders, BUDGET_WAITS, capital, saidOf } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import { Out, UNKNOWN } from '../../parts';
 import { Begin, number, pagesSaid, slipTitle, useAsk, useNow, usually } from './shared';
@@ -28,10 +28,11 @@ function said(run: Run): string {
   const why = reason?.text ?? `${UNKNOWN} why.`;
   if (state === 'not_started') return `${why} Nothing on the site moved.`;
   if (state === 'failed') return `${why} ${loaded} of ${total} sources had loaded by then.`;
-  if (loaded === total) return `All ${total} sources loaded. ${pagesSaid(run, 'the new figures')}`;
+  const brought = broughtToReaders(run.sources!), pages = `${brought ? pagesSaid(run, `the new ${brought}`) : 'None of them changes a page.'} ${BUDGET_WAITS}`;
+  if (loaded === total) return `All ${total} sources loaded. ${pages}`;
   if (!loaded) return 'No source loaded. Every figure on the site is the one we had.';
   const not = total! - loaded!;
-  return `${sources(not)} didn’t load, and ${not === 1 ? 'keeps the figures it' : 'keep the figures they'} had. ${pagesSaid(run, 'the new ones')}`;
+  return `${sources(not)} didn’t load, and ${not === 1 ? 'keeps the figures it' : 'keep the figures they'} had. ${pages}`;
 }
 
 function Slip({ run, now }: { run: Run | null; now: number }) {
@@ -78,7 +79,7 @@ export function RunWholeLoad({ place }: { place: RunPlace }) {
     <div className={styles.twoBoxes}>
       <Box title='What it does'>
         <div className={styles.ask}>
-          <p>Reads every source that is switched on, runs the checks and puts the figures on the site. It is the nightly load, started now, so it can’t be tried first.</p>
+          <p>Reads every source that is switched on, runs the checks and saves the figures. {BUDGET_WAITS} It is the nightly load, started now, so it can’t be tried first.</p>
           <Begin facts={{ label: 'Sources', value: !many ? UNKNOWN : many.on === many.of ? `${many.on}, all of them` : `${many.on}. You switched ${many.of - many.on} off` }} place={place} now={now}
             still='It still runs' off={off} asking={asking} refused={refused} main going={going} back='/admin/data' onStart={() => setSure(true)} />
         </div>
@@ -100,7 +101,7 @@ export function RunWholeLoad({ place }: { place: RunPlace }) {
       <Button kind='main' onClick={() => { setSure(false); ask({ kind: 'load' }); }}>Run it</Button>
       <Button onClick={() => setSure(false)}>Cancel</Button>
     </>}>
-      <p>It reads {many ? sources(many.on) : 'every source that is switched on'} with the same checks as every night, and puts the new figures on the site.
+      <p>It reads {many ? sources(many.on) : 'every source that is switched on'} with the same checks as every night, and saves the new figures. {BUDGET_WAITS}
         {' '}{place.usual_minutes ? `It usually takes ${usually(place.usual_minutes)}.` : 'It takes about an hour.'}</p>
     </Dialog>
   </>;
