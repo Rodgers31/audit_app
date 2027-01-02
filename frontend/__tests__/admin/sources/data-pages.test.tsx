@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DECEMBER, NEEDS_A_LOOK, SOURCES, source } from '@/browser-fixtures/admin-redesign/data';
+import { reports } from '@/browser-fixtures/admin-redesign/reports';
 import Data from '@/app/admin/data/page';
 import OneSource from '@/app/admin/data/sources/[source]/page';
 import OneNight from '@/app/admin/data/nights/[night]/page';
@@ -83,6 +84,52 @@ test('the misses line is worked out, and is there only when one site is behind m
   expect(oneSite(some([...half, 'population']))).toBeNull();
   // A night that didn't start is nobody's miss.
   expect(oneSite([night('2027-01-01')])).toBeNull();
+});
+
+test('the way to add a report shows only for a source that missed there and takes one', async () => {
+  const words = 'You can open the report in your browser, save it, and add it here.';
+  serve({ '/admin/reports': reports() });
+  const view = open(<Data />);
+  const line = await box('Where the misses came from');
+  expect(await within(line).findByRole('link', { name: 'Add a report' })).toHaveAttribute('href', '/admin/data/add');
+  expect(line).toHaveTextContent(words);
+  view.unmount();
+  // None of those that missed takes one.
+  serve({ '/admin/reports': reports({ uses: reports().uses.map(use => ({ ...use, ready: false })) }) });
+  const second = open(<Data />);
+  await waitFor(() => expect(get).toHaveBeenCalledWith('/admin/reports', expect.anything()));
+  await screen.findByRole('table');
+  expect(screen.queryByRole('link', { name: 'Add a report' })).toBeNull(); expect(document.body).not.toHaveTextContent(words);
+  second.unmount();
+});
+
+test('a source says if its report can be handed in, and which one can’t', async () => {
+  for (const [name, words, link] of [
+    ['stalled_projects', 'You can hand us the report. Open it in your own browser, save it, then add it here. It goes through the same checks as the nightly load.', true],
+    ['national_budget', 'We can’t take the full-year report yet.', true], ['counties_budget', 'You can’t hand us this report yet.', false], ['imf_weo', null, false],
+  ] as const) {
+    serve({ '/admin/reports': reports(), [`/admin/sources/${name}`]: { ...source('counties_budget'), source: name } });
+    const view = open(<OneSource />, { source: name });
+    const missing = await box('If it keeps missing');
+    if (words) await waitFor(() => expect(missing).toHaveTextContent(words));
+    expect(!!within(missing).queryByRole('link', { name: 'Add this report' })).toBe(link);
+    if (!words) expect(missing).not.toHaveTextContent('hand us');
+    expect(missing).toHaveTextContent('Read it every night');
+    view.unmount();
+  }
+});
+
+test('when nobody can say which reports we take, both pages still show, and ask once', async () => {
+  serve({ '/admin/sources/counties_budget': source('counties_budget') });
+  for (const [page, name] of [[<Data key='data' />, 'The last 14 nights'], [<OneSource key='source' />, 'If it keeps missing']] as const) {
+    jest.clearAllMocks();
+    const view = open(page, { source: 'counties_budget' });
+    expect(await box(name)).toBeInTheDocument();
+    await act(async () => { await new Promise(done => setTimeout(done, 100)); });
+    expect(await box(name)).not.toHaveTextContent('hand us');
+    expect(get.mock.calls.filter(([path]) => path === '/admin/reports')).toHaveLength(1);
+    view.unmount();
+  }
 });
 
 test('a report we can’t read says so, and the nights still show', async () => {
@@ -257,16 +304,16 @@ test('each finding held back says why and opens its report, and the files are co
   const files = await box('Old files we couldn’t read');
   expect(files).toHaveTextContent('113Auditor-GeneralAdded October 2025 to September 2026');
   expect(files).toHaveTextContent('2Treasury and Central BankAdded February 2026');
-  expect(files).toHaveTextContent('No finding on the site uses any of them.');
-  expect(screen.getByText('9,539 findings are on the site. 2 are held back.')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Delete|Clear|Add|again/ })).not.toBeInTheDocument();
+  expect(files).toHaveTextContent('No finding on the site uses any of them. You can clear them from the list.');
+  expect(screen.getByText('9,539 findings are on the site. 2 are held back until you decide.')).toBeInTheDocument();
 });
 
 test('a part that can’t be read is never a 0, and files a finding uses are not called unused', async () => {
-  serve({ '/admin/sources/needs-a-look': { on_the_site: null, held_back: null, files: { ...NEEDS_A_LOOK.files, used_by_findings: 3 } } });
+  serve({ '/admin/sources/needs-a-look': { on_the_site: null, held_back: null, deleted: null, files: { ...NEEDS_A_LOOK.files, used_by_findings: 3 } } });
   open(<NeedsALook />);
   expect(await box('Findings held back')).toHaveTextContent('We can’t tell right now.');
   expect(screen.queryByText(/No finding/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Delete|Clear|Add/ })).not.toBeInTheDocument();
   expect(screen.queryByText(/^0/)).not.toBeInTheDocument();
 });
 

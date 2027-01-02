@@ -21,7 +21,7 @@ import admin_users_provider as supabase_admin
 from admin_users_provider import record_admin_action
 from supabase_auth import AdminUser, require_admin
 from models import NewsletterSubscriber
-from services import data_requests
+from services import corrections, data_requests
 from services.account_export import AccountExport, export_account
 from services.admin_audit_storage import get_audit_db
 from services.county_follow_erasure import CountyErasureDeferred, coordinate_account_erasure, resume_confirmed_erasure
@@ -352,10 +352,13 @@ def _still_admin(actor: AdminUser) -> None:
 # The steps themselves are in services/data_requests.py. These come before
 # /{user_id}, which would otherwise read "requests" as an account's number.
 
+Covers = Literal['account', 'sign_up', 'messages']
+
+
 class NewDataRequest(BaseModel):
     email: EmailStr
     kind: Literal['see', 'delete']
-    covers: List[Literal['account', 'sign_up']] = Field(min_length=1, max_length=2)
+    covers: List[Covers] = Field(min_length=1, max_length=3)
     asked_on: date
 
 
@@ -366,7 +369,7 @@ class CloseDataRequest(BaseModel):
 class DataRequestRow(BaseModel):
     id: UUID
     kind: Literal['see', 'delete']
-    covers: List[Literal['account', 'sign_up']]
+    covers: List[Covers]
     state: Literal['needs_second', 'unfinished', 'to_answer', 'done', 'answered', 'dropped']
     asked_on: Optional[date]
     added_at: datetime
@@ -382,6 +385,7 @@ class DataRequestDetail(DataRequestRow):
 
 class DataRequestList(BaseModel):
     requests: List[DataRequestRow]
+    messages: bool  # Can we hold messages from readers yet?
 
 
 class HeldSignUp(BaseModel):
@@ -390,11 +394,22 @@ class HeldSignUp(BaseModel):
     left_at: Optional[datetime]
 
 
+class HeldMessage(BaseModel):
+    """What they sent through "Report a mistake", and what we answered."""
+    sent_at: Optional[datetime]
+    page: str
+    message: str
+    link: Optional[str]
+    office: Optional[str]
+    our_answer: Optional[str]
+
+
 class HeldData(BaseModel):
     """What we hold about the person who asked, to send to them."""
     address: Optional[str]
     account: Optional[AccountExport]
     newsletter_sign_ups: List[HeldSignUp]
+    messages: List[HeldMessage]
 
 
 def _address(db: Session, request: DataRequest) -> Optional[str]:
@@ -403,6 +418,9 @@ def _address(db: Session, request: DataRequest) -> Optional[str]:
         email = db.scalar(select(NewsletterSubscriber.email).where(NewsletterSubscriber.id.in_(request.sign_up_ids)).limit(1))
         if email:
             return email
+    for row in corrections.messages_held(db, request.message_ids):
+        if row.email:
+            return row.email
     if request.account_id:
         try:
             return _auth_user(_provider(supabase_admin.get_user, request.account_id), request.account_id).get('email')
@@ -438,9 +456,12 @@ def _write_step(db: Session, actor: AdminUser, action: str, request_id, payload=
 
 
 def _delete_what_it_covers(db: Session, actor: AdminUser, request: DataRequest) -> None:
-    """Safe to run again: whatever is already gone is skipped. The sign-up goes first, while we still know the address."""
+    """Safe to run again: whatever is already gone is skipped. The account goes last, while we still know the address."""
+    address = _address(db, request) if 'sign_up' in request.covers else None
+    if 'messages' in request.covers:
+        corrections.delete_messages(db, request.message_ids, datetime.now(timezone.utc))
+        db.commit()
     if 'sign_up' in request.covers:
-        address = _address(db, request)
         db.execute(delete(NewsletterSubscriber).where(NewsletterSubscriber.id.in_(request.sign_up_ids)))
         bind = db.get_bind()
         # Production doesn't have this table yet.
@@ -460,7 +481,8 @@ def _delete_what_it_covers(db: Session, actor: AdminUser, request: DataRequest) 
 @router.get('/requests', response_model=DataRequestList, summary="Requests to see or delete a person's data")
 def list_data_requests(actor: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
                        audit: Session = Depends(get_audit_db)):
-    return {'requests': [_row(one, actor, None if one.outcome else _address(db, one)) for one in read_requests(audit)]}
+    return {'requests': [_row(one, actor, None if one.outcome else _address(db, one)) for one in read_requests(audit)],
+            'messages': corrections.tables_ready(db)}
 
 
 @router.post('/requests', response_model=DataRequestDetail, status_code=201, summary='Add a request that came by email')
@@ -473,7 +495,8 @@ def add_data_request(body: NewDataRequest, actor: AdminUser = Depends(require_ad
                    None) if 'account' in body.covers else None
     sign_ups = list(db.scalars(select(NewsletterSubscriber.id).where(
         func.lower(NewsletterSubscriber.email) == email).order_by(NewsletterSubscriber.id).limit(20))) if 'sign_up' in body.covers else []
-    covers = [part for part, held in (('account', account), ('sign_up', sign_ups)) if held]
+    messages = corrections.messages_from(db, email) if 'messages' in body.covers else []
+    covers = [part for part, held in (('account', account), ('sign_up', sign_ups), ('messages', messages)) if held]
     if not covers:
         raise HTTPException(404, 'We hold nothing under that address.')
     account_id = account['id'] if account else None
@@ -483,12 +506,13 @@ def add_data_request(body: NewDataRequest, actor: AdminUser = Depends(require_ad
     with CHANGING:
         for one in read_requests(audit):
             if not one.outcome and one.kind == body.kind and (
-                    (account_id and one.account_id == account_id) or set(sign_ups) & set(one.sign_up_ids)):
+                    (account_id and one.account_id == account_id) or set(sign_ups) & set(one.sign_up_ids)
+                    or set(messages) & set(one.message_ids)):
                 raise HTTPException(409, 'This person already has a request like this one.')
-        payload = {'kind': body.kind, 'covers': covers, 'asked_on': body.asked_on.isoformat(), 'sign_up_ids': sign_ups}
+        payload = {'kind': body.kind, 'covers': covers, 'asked_on': body.asked_on.isoformat(), 'sign_up_ids': sign_ups, 'message_ids': messages}
         _write_step(db, actor, data_requests.ADDED, request_id, {**payload, 'account_id': account_id} if account_id else payload)
     added = DataRequest(id=request_id, kind=body.kind, covers=covers, asked_on=body.asked_on.isoformat(), account_id=account_id,
-                        sign_up_ids=sign_ups, added_at=datetime.now(timezone.utc), added_by=actor.id)
+                        sign_up_ids=sign_ups, message_ids=messages, added_at=datetime.now(timezone.utc), added_by=actor.id)
     return _row(added, actor, body.email)
 
 
@@ -535,7 +559,10 @@ def copy_held_data(request_id: UUID, actor: AdminUser = Depends(require_admin), 
         address=_address(db, request),
         account=_provider(export_account, request.account_id, db) if request.account_id else None,
         newsletter_sign_ups=[HeldSignUp(signed_up_at=_parse_iso(row.subscribed_at), confirmed=bool(row.confirmed),
-                                        left_at=_parse_iso(row.unsubscribed_at)) for row in rows])
+                                        left_at=_parse_iso(row.unsubscribed_at)) for row in rows],
+        messages=[HeldMessage(sent_at=_parse_iso(row.received_at), page=row.page, message=row.message, link=row.evidence,
+                              office=row.organisation, our_answer=row.answer)
+                  for row in corrections.messages_held(db, request.message_ids)])
 
 
 @router.post('/requests/{request_id}/close', summary='Mark a request as answered, or drop it')

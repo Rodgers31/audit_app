@@ -5,12 +5,13 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { object, text } from './audit';
 import { healthKey } from './health';
 
-/** The boxes, in the drawn order. "A reader reports a mistake" comes with the mistakes page. */
+/** The boxes, in the drawn order. */
 export const ALERTS = [
   { choice: 'load_not_started', label: 'The night’s load didn’t start' },
   { choice: 'site_down', label: 'The site is down' },
   { choice: 'three_nights', label: 'A source misses three nights in a row', note: 'One bad night fixes itself, so it only goes in the morning note' },
   { choice: 'post_not_out', label: 'A post didn’t go out' },
+  { choice: 'mistake_reported', label: 'A reader reports a mistake' },
   { choice: 'post_waiting', label: 'A post has waited a week' },
 ] as const satisfies readonly { choice: string; label: string; note?: string }[];
 export type Choice = (typeof ALERTS)[number]['choice'] | 'morning';

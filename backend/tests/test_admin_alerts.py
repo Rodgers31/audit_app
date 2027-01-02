@@ -521,7 +521,7 @@ def test_who_may_read_and_change_them(site, make):
 def test_everything_is_ticked_until_somebody_unticks_it(site):
     answer = site.get(ALERTS, headers=bearer("admin")).json()
     assert answer["choices"] == {name: True for name in
-                                 ("load_not_started", "site_down", "three_nights", "post_not_out", "post_waiting", "morning")}
+                                 ("load_not_started", "site_down", "three_nights", "post_not_out", "mistake_reported", "post_waiting", "morning")}
     assert answer["time_zone"] == "America/Chicago" and answer["off"] is None
     assert answer["note"]["lines"][-1] == "No posts are waiting for you."
 
@@ -564,3 +564,62 @@ def test_two_admins_ticking_at_once_both_keep_their_change(make):
 def test_the_page_says_when_emails_are_off(site, monkeypatch):
     monkeypatch.setenv("ADMIN_ALERTS_ENABLED", "false")
     assert site.get(ALERTS, headers=bearer("admin")).json()["off"] == "switched_off"
+
+
+# ── A source somebody switched off ───────────────────────────────────────────
+
+def switched_off(one, source="pending_bills"):
+    """The same night, with one source switched off: it isn't in the count, and nobody missed it."""
+    rows = [dict(row, state="switched_off", reason={"code": "switched_off", "text": "You switched it off."})
+            if row["source"] == source else row for row in one["sources"]]
+    return dict(one, sources=rows, sources_total=sum(row["state"] != "switched_off" for row in rows),
+                sources_loaded=sum(row["state"] == "loaded" for row in rows))
+
+
+OFF = [switched_off(night(f"2026-12-{day}")) for day in (31, 30, 29, 28, 27, 26, 25)]
+
+
+def test_a_source_that_is_off_for_a_week_sends_nothing(make):
+    assert Copy(make, now="2026-12-31T18:00:00", nights=OFF).at().box == []
+    # Nor when it had been missing before somebody switched it off.
+    before = [night(f"2026-12-{day}", "pending_bills") for day in (24, 23, 22)]
+    assert Copy(make, now="2026-12-31T18:00:00", nights=[*OFF, *before]).at().box == []
+
+
+def test_a_night_it_was_off_says_nothing_either_way(make):
+    """Off and on again: two misses, a night off, and a miss are three in a row, and two are not."""
+    off = switched_off(night("2026-12-30"))
+    two = [night("2026-12-31", "pending_bills"), off, night("2026-12-29", "pending_bills"), night("2026-12-28")]
+    copy = Copy(make, now="2026-12-31T18:00:00", nights=two)
+    assert copy.at().box == []
+    three = [night("2026-12-31", "pending_bills"), off, *(night(f"2026-12-{day}", "pending_bills") for day in (29, 28)),
+             night("2026-12-27")]
+    assert copy.at(shown=three).subjects == ["Unpaid bills missed three nights in a row"]
+    # The first night it missed is found right across the skip, so the next night isn't told again.
+    assert len(copy.at("2027-01-01T18:00:00", shown=[night("2027-01-01", "pending_bills"), *three]).box) == 1
+
+
+def test_loading_again_after_it_was_off_ends_the_misses(make):
+    shown = [night("2026-12-31", "pending_bills"), night("2026-12-30"), switched_off(night("2026-12-29")),
+             *(night(f"2026-12-{day}", "pending_bills") for day in (28, 27))]
+    assert Copy(make, now="2026-12-31T18:00:00", nights=shown).at().box == []
+
+
+def test_one_off_and_one_failed_is_one_miss():
+    shown = switched_off(night("2026-12-31", "population"))
+    assert note([shown])["subject"] == "1 of 14 sources didn’t load"
+
+
+def test_the_note_never_says_a_switched_off_source_did_not_load():
+    partly = switched_off(night("2026-12-31", "population"))
+    lines = note([partly])["lines"]
+    assert lines[0].startswith("Population didn’t load. The site shows the figures we already had for it.")
+    assert "npaid bills" not in lines[0]
+
+
+def test_the_note_does_not_say_every_source_was_read_when_one_is_off():
+    assert note([switched_off(GOOD[0])])["lines"][0].startswith("Every source that is switched on was read and every check passed.")
+
+
+def test_the_morning_email_says_all_is_well_with_one_off_and_the_rest_loaded():
+    assert note([switched_off(GOOD[0])])["subject"] == "Everything loaded last night"

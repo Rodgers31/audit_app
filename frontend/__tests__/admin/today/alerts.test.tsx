@@ -24,16 +24,15 @@ async function show(more: object = {}) {
 const box = (name: string) => within(screen.getByRole('region', { name }));
 beforeEach(() => { get.mockReset(); patch.mockReset(); });
 
-test('five things to tick, and the note as it would read now', async () => {
+test('six things to tick, and the note as it would read now', async () => {
   await show();
   expect(box('Alerts').getAllByRole('checkbox').map(tick => tick.closest('label')!.textContent)).toEqual([
     'The night’s load didn’t start', 'The site is down', 'A source misses three nights in a rowOne bad night fixes itself, so it only goes in the morning note',
-    'A post didn’t go out', 'A post has waited a week']);
+    'A post didn’t go out', 'A reader reports a mistake', 'A post has waited a week']);
   for (const tick of box('Alerts').getAllByRole('checkbox')) expect(tick).toBeChecked();
   const morning = box('A note every morning');
   for (const words of ['At 7:00 am, good news or bad', 'From AuditGava, 7:00 am', ALERT_SETTINGS.note.subject, ...ALERT_SETTINGS.note.lines]) expect(morning.getByText(words)).toBeVisible();
   expect(morning.getByRole('switch', { name: 'A note every morning' })).toBeChecked();
-  expect(screen.queryByText(/A reader reports a mistake/)).not.toBeInTheDocument();
   expect(screen.queryByText('Emails are off.')).not.toBeInTheDocument();
 });
 

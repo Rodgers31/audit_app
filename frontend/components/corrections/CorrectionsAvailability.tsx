@@ -1,29 +1,24 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { readCorrectionsAvailability, type CorrectionsTransport } from '@/lib/api/corrections';
+import { readCorrectionsAvailability } from '@/lib/api/corrections';
 
-const Availability = createContext<CorrectionsTransport | null>(null);
+const Availability = createContext(false);
 
-export function CorrectionsAvailability({ transport, children }: {
-  transport: CorrectionsTransport | null;
-  children: ReactNode;
-}) {
-  const [admitted, setAdmitted] = useState<CorrectionsTransport | null>(null);
+/** Tells every page whether "Report a mistake" is open. `transport` is `null` when the website was built without it. */
+export function CorrectionsAvailability({ transport, children }: { transport: 'live' | null; children: ReactNode }) {
+  const built = transport !== null;
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (transport === 'fixture') {
-      setAdmitted(window.location.hostname === '127.0.0.1' ? transport : null);
-      return;
-    }
-    if (transport !== 'live') return;
+    if (!built) return;
     let previous: AbortController | undefined;
     function check() {
       previous?.abort();
       const request = new AbortController();
       previous = request;
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(3500)]);
-      void readCorrectionsAvailability(signal).then(ready => {
-        if (!request.signal.aborted) setAdmitted(ready ? 'live' : null);
+      void readCorrectionsAvailability(signal).then(form => {
+        if (!request.signal.aborted) setOpen(form !== null);
       });
     }
     check();
@@ -32,15 +27,9 @@ export function CorrectionsAvailability({ transport, children }: {
       previous?.abort();
       window.removeEventListener('focus', check);
     };
-  }, [transport]);
+  }, [built]);
 
-  return <Availability.Provider value={admitted === transport ? admitted : null}>{children}</Availability.Provider>;
+  return <Availability.Provider value={built && open}>{children}</Availability.Provider>;
 }
 
-export function useCorrectionsTransport() {
-  return useContext(Availability);
-}
-
-export function useCorrectionsAvailable() {
-  return useCorrectionsTransport() !== null;
-}
+export const useCorrectionsAvailable = () => useContext(Availability);

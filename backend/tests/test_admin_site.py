@@ -16,7 +16,6 @@ from services import admin_waiting
 from services.github_runs import Snapshot, Start, github_runs
 from social.models import SocialPost
 
-LATER = ("admin_reports",)
 NIGHTS, WAITING = "/api/v1/admin/nights", "/api/v1/admin/waiting"
 
 
@@ -114,13 +113,6 @@ def test_the_live_app_has_them_and_they_are_closed_there_too(client, login):
         assert client.get(path, headers=bearer("x")).status_code == 401
 
 
-@pytest.mark.parametrize("name", LATER)
-def test_the_empty_files_for_later_cards_check_for_an_admin(name):
-    part = getattr(admin_site, name)
-    assert part.router.routes == [] and part.router.prefix.startswith("/api/v1/admin/")
-    assert [given.dependency for given in part.router.dependencies] == [supabase_auth.require_admin]
-
-
 def test_bad_requests_say_little(site):
     for path, status in ((NIGHTS + "?count=0", 422), (NIGHTS + "?count=32", 422), (NIGHTS + "/yesterday", 422),
                          (NIGHTS + "/2026-09-06", 404), (NIGHTS + "/2999-01-01", 404)):
@@ -147,7 +139,7 @@ def waiting(site):
 
 
 def test_only_posts_sent_for_a_check_are_counted(site, db_session, monkeypatch):
-    monkeypatch.setattr(admin_waiting, "count_withheld_audits", lambda db: 2)
+    monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 2)
     db_session.add_all([post("pending_review", "2026-11-01T08:00:00"), post("pending_review", "2026-12-01T08:00:00"),
                         post("draft", "2026-10-01T08:00:00"), post("approved", "2026-10-01T08:00:00"),
                         post("archived", "2026-10-01T08:00:00")])
@@ -158,16 +150,16 @@ def test_only_posts_sent_for_a_check_are_counted(site, db_session, monkeypatch):
 
 
 def test_nothing_waiting_is_a_zero_and_not_a_blank(site, monkeypatch):
-    monkeypatch.setattr(admin_waiting, "count_withheld_audits", lambda db: 0)
+    monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 0)
     answer = waiting(site)
     assert answer["posts_to_check"] == {"count": 0, "oldest_at": None} and answer["findings_held_back"] == {"count": 0}
 
 
-@pytest.mark.parametrize("broken, part", [("count_withheld_audits", "findings_held_back"), ("SocialPost", "posts_to_check")])
+@pytest.mark.parametrize("broken, part", [("count_findings_to_decide", "findings_held_back"), ("SocialPost", "posts_to_check")])
 def test_a_part_that_fails_is_blank_and_the_rest_answers(site, monkeypatch, broken, part, caplog):
     def fail(*args):
         raise RuntimeError("postgresql://owner:hunter2@db.example.com")
-    monkeypatch.setattr(admin_waiting, "count_withheld_audits", lambda db: 2)
+    monkeypatch.setattr(admin_waiting, "count_findings_to_decide", lambda db: 2)
     monkeypatch.setattr(admin_waiting, broken, fail if broken.startswith("count") else object())
     answer = waiting(site)
     assert answer[part] is None and sum(value is not None for value in answer.values()) == 3

@@ -1,0 +1,30 @@
+{
+  "about": "Addresses the report form accepts, as the browser writes them and as the server reads them. Read by tests/test_correction_pages.py and frontend/__tests__/corrections/contracts.test.ts.",
+  "kept": {
+    "/": "/",
+    "https://auditgava.com/debt/": "/debt",
+    "https://www.auditgava.org/debt?utm_source=x#total": "/debt",
+    "/counties/nairobi-county": "/counties/nairobi-county",
+    "/counties/nairobi-county?tab=auditor&finding=oag%3A033e2aa26aa7%3Ap391%3A792&contact=sample#findings": "/counties/nairobi-county?tab=auditor&finding=oag%3A033e2aa26aa7%3Ap391%3A792",
+    "/counties/nairobi-county?finding=oag%3A033e2aa26aa7%3Ap391%3A792&year=2023-24&tab=auditor": "/counties/nairobi-county?tab=auditor&year=2023-24&finding=oag%3A033e2aa26aa7%3Ap391%3A792",
+    "/counties/001?tab=audit": "/counties/001?tab=auditor",
+    "/counties/001?tab=budget": "/counties/001?tab=money",
+    "/counties/001?tab=accountability": "/counties/001?tab=scores",
+    "/counties/001?tab=private": "/counties/001",
+    "/counties/compare?ids=nairobi%2Ckiambu": "/counties/compare?ids=nairobi%2Ckiambu",
+    "/audits?q=somebody%27s+name&place=nairobi&year=2023%2F24": "/audits?place=nairobi&year=2023%2F24",
+    "/audits/ministries/health?office=1081&finding=oag%3Ad8c72b4fbda2%3Ap745%3A2319": "/audits/ministries/health?office=1081&finding=oag%3Ad8c72b4fbda2%3Ap745%3A2319",
+    "/audits/ministries": "/audits/ministries",
+    "/budget?year=2025-26&group=health": "/budget?year=2025-26",
+    "/transparency?year=2024-25": "/transparency?year=2024-25",
+    "/learn/budget-guide": "/learn/budget-guide",
+    "/sources/figures/loans/12?x=1": "/sources/figures/loans/12"
+  },
+  "refused": [
+    "", "//other.example/audits", "/\\other.example/audits", "https://other.example/audits",
+    "https://auditgava.com.other.example/audits", "https://test@auditgava.com/audits", "https:///auditgava.com/audits",
+    "http://auditgava.com/audits", "/admin/readers", "/auth/callback", "/account", "/api/v1/audits", "/audits/something",
+    "/county/../audits", "/account/%2e%2e/audits", "/audit%73", "/sources/figures/audits/12", "/reset-password",
+    "/newsletter/unsubscribe?token=private"
+  ]
+}

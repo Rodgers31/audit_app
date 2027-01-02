@@ -14,7 +14,7 @@ from routers.corrections import corrections_enabled
 from services.corrections import corrections
 from services.github_runs import GitHubRuns, github_runs
 from services.nights import due_at, last_due
-from services.publication_gate import count_withheld_audits
+from services.publication_gate import count_findings_to_decide
 from social.models import SocialPost
 
 logger = logging.getLogger(__name__)
@@ -34,15 +34,14 @@ def _posts_to_check(db: Session) -> dict:
 
 
 def _findings_held_back(db: Session) -> dict:
-    return {"count": count_withheld_audits(db)}
+    return {"count": count_findings_to_decide(db)}
 
 
 def _mistakes(db: Session) -> dict:
     if not corrections_enabled():
         return {"on": False, "count": None}
-    # The same rows as the list of reports the owner works through.
-    waiting = corrections.c.status.in_(("received", "accepted"))
-    return {"on": True, "count": db.query(func.count(corrections.c.id)).filter(waiting).scalar()}
+    # The same rows as "New" in the list the owner works through.
+    return {"on": True, "count": db.query(func.count(corrections.c.id)).filter(corrections.c.done_at.is_(None)).scalar()}
 
 
 def _github(github: GitHubRuns, now: Optional[datetime] = None) -> dict:

@@ -353,9 +353,11 @@ export const NEEDS_A_LOOK = {
       }
     ]
   },
+  "deleted": 0,
   "files": {
     "total": 209,
     "used_by_findings": 0,
+    "ids": Array.from({ length: 209 }, (_, i) => i + 1),
     "groups": [
       {
         "publisher": "Auditor-General",
@@ -378,6 +380,9 @@ export const NEEDS_A_LOOK = {
     ]
   }
 };
+/** After the first finding was deleted. */
+export const DELETED = { total: 1, page: 1, page_size: 20, has_more: false, items: [{
+  id: 3, place: 'Homa Bay County', year: '2021/22', words: NEEDS_A_LOOK.held_back.items[0].words, deleted_at: '2027-01-01T13:30:00Z' }] };
 const files = (page: number) => {
   const start = (page - 1) * 25, items = Array.from({ length: Math.max(0, Math.min(25, 209 - start)) }, (_, i) => {
     const number = 209 - start - i;
@@ -391,7 +396,7 @@ const respond = (data: unknown) => Response.json(data ?? { detail: 'Nothing here
 export function dataFixture(url: URL): Response {
   const [first, second] = url.pathname.replace(/^.*\/admin\/sources\/?/, '').split('/');
   if (!first) return respond(SOURCES);
-  if (first === 'needs-a-look') return respond(second ? files(Number(url.searchParams.get('page') ?? 1)) : NEEDS_A_LOOK);
+  if (first === 'needs-a-look') return respond(second === 'deleted' ? DELETED : second ? files(Number(url.searchParams.get('page') ?? 1)) : NEEDS_A_LOOK);
   const night = DECEMBER.find(one => first === 'records' ? one.sources.some(row => row.job_id === Number(second)) : one.night === second);
   if (first === 'records') return respond(night ? { source: night.sources.find(row => row.job_id === Number(second))!.source, night: night.night } : null);
   if (first === 'nights') return respond(night && { night: night.night, records: night.sources.filter(row => row.job_id).map(record) });

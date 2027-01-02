@@ -45,9 +45,9 @@ describe('the address list', () => {
     for (const { href } of [...MENU, ...Object.values(TABS).flat(), ...ADDRESSES.flatMap(entry => ('crumbs' in entry ? [...entry.crumbs] : []))]) expect(pages).toContain(href);
   });
 
-  test('a page that shows its section’s tabs is one of them, but for the page card 7 adds the tab for', () => {
+  test('a page that shows its section’s tabs is one of them', () => {
     const tabs = Object.values(TABS).flat().map(tab => tab.href);
-    expect(ADDRESSES.filter(entry => 'tabs' in entry && !tabs.includes(entry.path)).map(entry => entry.path)).toEqual(['/admin/data/add']);
+    expect(ADDRESSES.filter(entry => 'tabs' in entry && !tabs.includes(entry.path)).map(entry => entry.path)).toEqual([]);
   });
 
   test('a page names the address it is at', () => {
@@ -127,7 +127,7 @@ describe('a page in the frame', () => {
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
   });
 
-  test.each(['/admin/posts', '/admin/settings/privacy', '/admin/etl'])('while we check who is asking, %s has its title and tabs, no link, and asks for nothing', path => {
+  test.each(['/admin/posts', '/admin/settings/privacy', '/admin/data'])('while we check who is asking, %s has its title and tabs, no link, and asks for nothing', path => {
     mockPath = path; mockAccess = { isAdmin: false, isLoading: true };
     mount(<Layout><p>Private</p></Layout>);
     const address = addressOf(path);

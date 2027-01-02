@@ -2,6 +2,7 @@ import type { Night, NightSource, Nights, Waiting } from '@/components/admin/kit
 import type { StampTone } from '@/components/kit';
 import type { Health } from './health';
 import { clock, nightDate } from './nights';
+import { takesFile, type Reports } from './reports';
 
 /**
  * How did last night go? One function for each case, and each only says what
@@ -21,7 +22,7 @@ export interface Answer {
   };
   says: { label: 'What happened' | 'What readers see' | 'What to do'; text: string }[];
   /** The buttons, the main one first */
-  buttons: ('billing' | 'night' | 'again')[];
+  buttons: ('billing' | 'night' | 'again' | 'report')[];
 }
 
 export interface Facts {
@@ -29,6 +30,8 @@ export interface Facts {
   /** `undefined` while it loads or when it can't be read */
   health?: Health;
   waiting?: Waiting;
+  /** Which sources can take a report the owner hands in, and which the next night won't read. Left out when it isn't known. */
+  reports?: Pick<Reports, 'uses' | 'switched_off'>;
   now: Date;
   /** Only for tests. Left out, it is the reader's own. */
   timeZone?: string;
@@ -85,6 +88,12 @@ export const today = (now: Date, timeZone?: string) =>
 export function monthsOf(nights: readonly Night[], timeZone?: string): string {
   const month = (night: Night) => nightDate(night.due_at, timeZone).replace(/^\d+ /, '');
   return Array.from(new Set([...nights].reverse().map(month))).join(' and ');
+}
+
+/** How many sources a night had, true for all of them: "15", or "14 or 15" once one was switched off or on. */
+export function outOf(nights: readonly Night[]): string {
+  const totals = nights.map(night => night.sources_total), fewest = Math.min(...totals), most = Math.max(...totals);
+  return fewest === most ? `${most}` : `${fewest} ${most - fewest === 1 ? 'or' : 'to'} ${most}`;
 }
 
 /** Is the newest night this evening's? In Nairobi the load is due in the morning, and that is still "last night". */
@@ -198,6 +207,7 @@ export function allLoaded(facts: Facts): Answer {
   const [night] = facts.nights.nights, { timeZone } = facts;
   const checks = night.checks?.state, tonight = isTonight(night, facts.now, timeZone);
   const fine = checks === 'passed' && night.pages_refreshed === true;
+  const every = night.sources.some(row => row.state === 'switched_off') ? 'Every source that is switched on' : 'Every source';
   return {
     title: checks === 'failed' ? 'Everything loaded, but a check failed' : `Everything loaded ${tonight ? 'tonight' : 'last night'}`,
     line: fine && facts.health?.website.state === 'up' ? 'The site is up to date.' : siteLine(facts),
@@ -210,9 +220,9 @@ export function allLoaded(facts: Facts): Answer {
       stamp: checks === 'failed' ? { text: 'Check failed', tone: 'bad' } : { text: 'All loaded', tone: 'good' },
     },
     says: [
-      { label: 'What happened', text: checks === 'passed' ? 'Every source was read and every check passed.'
-        : checks === 'failed' ? 'Every source was read, but a check found a problem.'
-          : checks === 'not_run' ? 'Every source was read, but the checks didn’t run.' : 'Every source was read. We can’t tell right now if the checks passed.' },
+      { label: 'What happened', text: checks === 'passed' ? `${every} was read and every check passed.`
+        : checks === 'failed' ? `${every} was read, but a check found a problem.`
+          : checks === 'not_run' ? `${every} was read, but the checks didn’t run.` : `${every} was read. We can’t tell right now if the checks passed.` },
       { label: 'What readers see', text: night.pages_refreshed === true ? `The figures from ${tonight ? 'tonight’s' : 'last night’s'} load.`
         : night.pages_refreshed === false ? 'The pages weren’t refreshed, so they could be up to a day behind.' : 'We can’t tell if the pages were refreshed, so they could be up to a day behind.' },
       { label: 'What to do', text: fixOr(facts, checks === 'failed' ? 'Look at the whole night to see what the check found.' : `Nothing. The next load starts ${nextLoad(facts)}.`) },
@@ -221,10 +231,23 @@ export function allLoaded(facts: Facts): Answer {
   };
 }
 
-const missedOf = (night: Night) => night.sources.filter(row => row.state !== 'loaded');
+const missedOf = (night: Night) => night.sources.filter(row => row.state !== 'loaded' && row.state !== 'switched_off');
+/** What the next night does about the ones that missed, and what the owner can do meanwhile. */
+function nextFor({ reports, ...facts }: Facts, missed: readonly NightSource[]): string {
+  const many = missed.length, all = many === 1 ? 'it' : many === 2 ? 'both' : `all ${inWords(many)}`;
+  // One that was switched off since isn't tried again, so it isn't promised.
+  const again = missed.filter(row => !reports?.switched_off?.includes(row.source));
+  const next = again.length === many ? `Nothing yet. We try ${all} again ${againWhen(facts)}.`
+    : again.length ? `Nothing yet. We try ${names(again)} again ${againWhen(facts)}. You switched the rest off.` : `Nothing. You switched ${all} off, so the next load leaves ${many === 1 ? 'it' : 'them'} out.`;
+  const kept = keptOut({ reports }, missed);
+  return !kept.length ? next : `${next} ${kept.some(row => row.reason!.code !== 'publisher_asked_human') ? 'If the site stays slow' : 'If the site keeps asking that'}, add the report yourself.`;
+}
+/** The ones whose site kept our computer out, and that take a report from the owner. */
+const keptOut = ({ reports }: Pick<Facts, 'reports'>, missed: readonly NightSource[]) =>
+  missed.filter(row => ['publisher_too_slow', 'publisher_asked_human'].includes(row.reason?.code ?? '') && takesFile(reports, row.source));
+
 function partly(facts: Facts, line: string, see: string): Answer {
   const [night] = facts.nights.nights, { timeZone } = facts, missed = missedOf(night), many = missed.length;
-  const all = many === 1 ? 'it' : many === 2 ? 'both' : `all ${inWords(many)}`;
   return {
     title: night.sources_loaded ? `${many} of ${night.sources_total} sources didn’t load` : `None of the ${night.sources_total} sources loaded`,
     line, box: box(facts),
@@ -238,9 +261,9 @@ function partly(facts: Facts, line: string, see: string): Answer {
     says: [
       { label: 'What happened', text: whyMissed(missed) },
       { label: 'What readers see', text: see },
-      { label: 'What to do', text: fixOr(facts, `Nothing yet. We try ${all} again ${againWhen(facts)}.`) },
+      { label: 'What to do', text: fixOr(facts, nextFor(facts, missed)) },
     ],
-    buttons: fixFirst(facts, 'night'),
+    buttons: fixFirst(facts, 'night', ...(!locked(facts) && keptOut(facts, missed).length ? ['report' as const] : [])),
   };
 }
 

@@ -2,8 +2,8 @@
 
 A request is a few entries in the admin's own history, which can only be added
 to. Each step is one entry, and a request is what its entries add up to, so
-there is no table of its own. An entry holds the account's and the sign-up's
-numbers, never the address: once those are gone, nothing here says who it was.
+there is no table of its own. An entry holds the numbers of the account, the
+sign-ups and the messages, never the address: once those are gone, nothing here says who it was.
 
 A deletion needs two people. The rule is checked when the second one agrees,
 and again each time the entries are read: an agreement by the person who added
@@ -32,10 +32,11 @@ CHANGING = Lock()
 class DataRequest:
     id: str
     kind: str  # "see" or "delete"
-    covers: list[str]  # "account", "sign_up"
+    covers: list[str]  # "account", "sign_up", "messages"
     asked_on: str | None
     account_id: str | None
     sign_up_ids: list[int]
+    message_ids: list[str]
     added_at: datetime
     added_by: str
     agreed_at: datetime | None = None
@@ -65,6 +66,7 @@ def read_requests(audit: Session) -> list[DataRequest]:
                 found[row.target_id] = DataRequest(
                     id=row.target_id, kind=entry["kind"], covers=entry.get("covers", []), asked_on=entry.get("asked_on"),
                     account_id=entry.get("account_id"), sign_up_ids=entry.get("sign_up_ids", []),
+                    message_ids=entry.get("message_ids", []),
                     added_at=row.created_at, added_by=row.actor_id)
         elif request is None or request.outcome:
             continue

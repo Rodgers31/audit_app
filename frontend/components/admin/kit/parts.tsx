@@ -28,13 +28,13 @@ export function AdminTag({ tone = 'grey', children }: { tone?: TagTone; children
   return <span className={`${styles.tag} ${styles[`tag_${tone}`]}`}>{children}</span>;
 }
 
-export type Mark = 'done' | 'late' | 'failed' | 'not_started';
+export type Mark = 'done' | 'late' | 'failed' | 'not_started' | 'off';
 
-const MARK_WORDS: Record<Mark, string> = { done: 'Loaded', late: 'Site didn’t answer', failed: 'Failed', not_started: 'Didn’t start' };
+const MARK_WORDS: Record<Mark, string> = { done: 'Loaded', late: 'Site didn’t answer', failed: 'Failed', not_started: 'Didn’t start', off: 'Switched off' };
 
 /** The mark for what came of one source. */
 export const markOf = (state: SourceState): Mark =>
-  state === 'loaded' ? 'done' : state === 'no_answer' ? 'late' : state === 'not_started' ? 'not_started' : 'failed';
+  state === 'loaded' ? 'done' : state === 'no_answer' ? 'late' : state === 'not_started' ? 'not_started' : state === 'switched_off' ? 'off' : 'failed';
 
 /** What came of something. The shape changes with the color, and the word is read out. */
 export function StateMark({ mark, size = 16, label = MARK_WORDS[mark] }: {
@@ -47,7 +47,8 @@ export function StateMark({ mark, size = 16, label = MARK_WORDS[mark] }: {
       aria-hidden={label ? undefined : true} focusable='false' data-mark={mark} className={styles.mark}>
       {mark === 'not_started'
         ? <rect x='1' y='1' width='14' height='14' rx='2' fill='none' strokeWidth='1.5' strokeDasharray='3 2.2' />
-        : <rect width='16' height='16' rx='2' />}
+        : mark === 'off' ? <path d='M2.5 1h11A1.5 1.5 0 0 1 15 2.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 13.5v-11A1.5 1.5 0 0 1 2.5 1zM4.5 11.5l7-7' fill='none' strokeWidth='1.5' />
+          : <rect width='16' height='16' rx='2' />}
       {mark === 'done' && <path d='M4 8.3l2.8 2.8L12 5.6' fill='none' strokeWidth='1.8' />}
       {mark === 'late' && <path d='M4.2 8h7.6' strokeWidth='2' />}
       {mark === 'failed' && <path d='M5 5l6 6M11 5l-6 6' strokeWidth='1.8' />}
@@ -55,8 +56,12 @@ export function StateMark({ mark, size = 16, label = MARK_WORDS[mark] }: {
   );
 }
 
+const USUAL: readonly Mark[] = ['done', 'late', 'failed', 'not_started'];
+/** The marks a page needs to explain: the usual four, and "Switched off" only when one is. */
+export const marksOf = (rows: readonly { state: SourceState | null }[]): readonly Mark[] => rows.some(row => row.state === 'switched_off') ? [...USUAL, 'off'] : USUAL;
+
 /** What each mark means. */
-export function MarkKey({ marks = ['done', 'late', 'failed', 'not_started'] }: { marks?: readonly Mark[] }) {
+export function MarkKey({ marks = USUAL }: { marks?: readonly Mark[] }) {
   return <ul className={styles.markKey}>{marks.map(mark => <li key={mark}><StateMark mark={mark} size={14} label='' />{MARK_WORDS[mark]}</li>)}</ul>;
 }
 

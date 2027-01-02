@@ -158,6 +158,16 @@ def test_no_address_in_full_and_no_stored_details(people):  # noqa: F811
     assert reset["about"] == deleted["about"] == "a••••@example.com" and deleted["person_id"] is None
 
 
+def test_what_was_done_to_a_source_says_which_one(people):  # noqa: F811
+    people.db.add_all([
+        own("sources.try_asked", 0, target_type="source", target_id="pending_bills", payload={"run": "0f"}),
+        own("sources.night_off", 1, target_type="source", target_id="<script>")])
+    people.db.commit()
+    odd, tried = read(people, group="data")["entries"]
+    assert tried["about"] == "pending_bills" and odd["about"] is None
+    assert "0f" not in str(tried)
+
+
 @pytest.mark.parametrize("query", ["group=secrets", "limit=0", "limit=101", "before=x", "before=2026-11-01T05:00:00~admin~1",
                                    "before=2026-11-01T05:00:00%2B00:00~admin~0", "before=2026-11-01T05:00:00%2B00:00~other~1",
                                    "before=2026-11-01T05:00:00%2B00:00~posting~1"])

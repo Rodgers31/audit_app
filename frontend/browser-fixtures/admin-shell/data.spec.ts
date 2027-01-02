@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { session } from './service.cjs';
-import { DECEMBER } from '../admin-redesign/data';
+import { DECEMBER, DELETED, NEEDS_A_LOOK } from '../admin-redesign/data';
 import { GET as operations } from '../admin-redesign/operations';
 
 /** The Data pages, held against the real nights of 18 to 31 December 2026. */
@@ -134,4 +134,103 @@ test('the record and the list of files open on their page', async ({ page }) => 
   await pictures(page, 'NeedsLookFiles-1280-light');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('26 to 50 of 209')).toBeVisible();
+});
+
+/** "Needs a look" with a made-up server behind the buttons. It keeps what was sent, and nothing leaves the computer. */
+async function deciding(page: Page) {
+  const sent: [string, unknown][] = [];
+  let gone = false, cleared = false;
+  await page.route('**/api/v1/admin/sources/needs-a-look**', async route => {
+    const request = route.request(), what = new URL(request.url()).pathname.split('/needs-a-look')[1];
+    const answer = (json: unknown, status = 200) => route.fulfill({ status, json, headers: { 'Access-Control-Allow-Origin': '*' } });
+    const { held_back: held, files } = NEEDS_A_LOOK;
+    if (request.method() === 'GET') {
+      if (what === '/deleted') return answer(DELETED);
+      if (what) return route.fallback();
+      return answer({ ...NEEDS_A_LOOK, deleted: gone ? 1 : 0,
+        held_back: gone ? { ...held, total: held.total - 1, items: held.items.slice(1) } : held,
+        files: cleared ? { total: 0, used_by_findings: 0, ids: [], groups: [] } : files });
+    }
+    if (request.method() !== 'POST') return route.fallback();
+    const body = request.postDataJSON();
+    sent.push([what, body]);
+    if (what.endsWith('/page') && body.page === 9) return answer({ detail: 'The finding’s words aren’t on page 9. Nothing was changed.' }, 422);
+    if (what.endsWith('/page') || what.endsWith('/delete')) gone = true;
+    if (what.endsWith('/bring-back')) gone = false;
+    if (what.endsWith('/clear')) cleared = true;
+    return answer({ ok: true });
+  });
+  await page.goto('/admin/data/needs-a-look');
+  await expect(page.getByRole('heading', { name: 'Findings held back' })).toBeVisible();
+  return sent;
+}
+const first = NEEDS_A_LOOK.held_back.items[0];
+
+for (const width of [1280, 390]) for (const scheme of ['light', 'dark'] as const) {
+  test(`every button on Needs a look asks first and does what it says, at ${width} in ${scheme}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), scheme);
+    const sent = await deciding(page), dialog = page.getByRole('dialog');
+    /** The dialog as it is seen, and every button in it big enough for a thumb. */
+    const shown = async (name: string) => {
+      for (const button of await dialog.getByRole('button').all()) expect((await button.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+      expect(await fits(page), name).toBe(true);
+      if (process.env.DATA_PICTURES) await page.screenshot({ path: `${process.env.DATA_PICTURES}/${name}-${width}-${scheme}.png` });
+    };
+    for (const button of await page.locator('main').getByRole('button').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await page.getByRole('button', { name: /^Add the page/ }).first().click();
+    await dialog.getByLabel('Page number').fill('9');
+    await dialog.getByRole('button', { name: 'Add it' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('aren’t on page 9');
+    await shown('AskPage');
+    await dialog.getByRole('button', { name: 'Not now' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: /^Delete it/ }).first().click();
+    await expect(dialog).toContainText('You can bring it back.');
+    await shown('AskDelete');
+    expect(sent).toHaveLength(1);
+    await dialog.getByRole('button', { name: 'Delete it' }).click();
+    await expect(page.getByText('Deleted. It never shows on the site.')).toBeInViewport();
+    await page.getByRole('button', { name: 'See 1 deleted' }).click();
+    await expect(page.getByRole('heading', { name: 'Deleted findings' })).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Bring it back/ })).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await pictures(page, `AfterDelete-${width}-${scheme}`);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText('It’s back on the list.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Clear the list' }).click();
+    await expect(dialog).toContainText('209 files leave this list. We keep the files.');
+    await shown('AskClear');
+    await dialog.getByRole('button', { name: 'Clear the list' }).click();
+    await expect(page.getByText('No file is waiting for a look.')).toBeVisible();
+    await pictures(page, `AfterClear-${width}-${scheme}`);
+
+    expect(sent).toEqual([
+      [`/findings/${first.id}/page`, { page: 9 }], [`/findings/${first.id}/delete`, null],
+      [`/findings/${first.id}/bring-back`, null], ['/files/clear', { ids: NEEDS_A_LOOK.files.ids }],
+    ]);
+  });
+}
+
+test('a page is added with the keyboard alone, and Escape changes nothing', async ({ page }) => {
+  const sent = await deciding(page), dialog = page.getByRole('dialog');
+  const add = page.getByRole('button', { name: /^Add the page/ }).first();
+  await add.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(add).toBeFocused();
+  expect(sent).toEqual([]);
+  await page.keyboard.press('Enter');
+  const field = dialog.getByLabel('Page number');
+  for (let i = 0; i < 6 && !(await field.evaluate(one => one === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await page.keyboard.type('12');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('It’s on the site. Some pages take up to a day to show it.')).toBeVisible();
+  expect(sent).toEqual([[`/findings/${first.id}/page`, { page: 12 }]]);
 });

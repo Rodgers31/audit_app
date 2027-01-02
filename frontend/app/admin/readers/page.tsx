@@ -1,6 +1,10 @@
-import { redirect } from 'next/navigation';
+import { AdminPage } from '@/components/admin/kit';
+import { websiteShowsTheForm } from '@/app/corrections/draft-mode';
+import Mistakes from './Mistakes';
 
-/** Newsletter is the only tab until readers can report a mistake. */
+/** The website's own setting is read when the page is asked for, not when the site is built. */
+export const dynamic = 'force-dynamic';
+
 export default function Page() {
-  redirect('/admin/readers/newsletter');
+  return <AdminPage at='/admin/readers'><Mistakes website={websiteShowsTheForm()} /></AdminPage>;
 }

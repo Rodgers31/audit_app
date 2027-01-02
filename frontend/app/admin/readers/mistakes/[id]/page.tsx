@@ -1,5 +1,5 @@
-import { AdminPage, BeingBuilt } from '@/components/admin/kit';
+import OneMistake from './OneMistake';
 
-export default function Page() {
-  return <AdminPage at='/admin/readers/mistakes/[id]' title='One mistake'><BeingBuilt /></AdminPage>;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  return <OneMistake at='/admin/readers/mistakes/[id]' id={(await params).id} />;
 }

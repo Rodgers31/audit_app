@@ -6,15 +6,19 @@ it refreshed the pages. What neither can tell is ``None``, never a guess.
 """
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Iterable, Optional
 
 from sqlalchemy.orm import Session
 
 from models import IngestionJob
+from seeding.run_records import off_at, read_switches, whole_loads
 from seeding.source_plan import LEGACY_DOMAINS
 from services.github_runs import GitHubRuns, Snapshot, github_runs
 from services.night_reasons import judge, reason
+
+logger = logging.getLogger(__name__)
 
 #: Every source the night reads, from the code that plans the night.
 NIGHT_SOURCES = tuple(LEGACY_DOMAINS)
@@ -54,12 +58,26 @@ def _status(job: Any) -> str:
     return str(getattr(job.status, "value", job.status)).lower()
 
 
-def _is_night_record(job: Any) -> bool:
+def switch_changes(db: Session) -> list[dict]:
+    """Every time the owner switched a source's nightly reading off or on, oldest first. Empty if it can't be read.
+
+    The night reads every source when it can't read this list either.
+    """
+    try:
+        with db.begin_nested():
+            return read_switches(db)
+    except Exception as error:
+        logger.warning("The night switches could not be read: %s", type(error).__name__)
+        return []
+
+
+def _is_night_record(job: Any, off: frozenset[str] = frozenset()) -> bool:
     """Did the nightly load write this?
 
     Every restart of the server also records a ``national_budget``, without a
     plan: one of those sits inside the night that never started. A source read
-    by hand has a plan that names only itself.
+    by hand has a plan that names only itself. The night's plan names every
+    source but the ones in ``off``, which the owner switched off.
     """
     meta = job.meta if isinstance(job.meta, dict) else {}
     if meta.get("manual_trigger"):
@@ -67,11 +85,26 @@ def _is_night_record(job: Any) -> bool:
     plan = meta.get("execution_plan")
     if isinstance(plan, dict):
         planned = plan.get("planned_domains")
-        return not isinstance(planned, list) or set(NIGHT_SOURCES) <= set(planned)
+        return not isinstance(planned, list) or len(planned) > 1 and set(NIGHT_SOURCES) - off <= set(planned)
     return meta.get("dropped_by_global_budget") is True
 
 
+def without_whole_loads(db: Session, jobs: list[Any], since: datetime, until: datetime) -> list[Any]:
+    """Leave out what a load started by hand read. Its records look just like a night's."""
+    try:
+        with db.begin_nested():
+            loads = whole_loads(db, since, until)
+    except Exception as error:  # a database from before those loads
+        logger.warning("The runs could not be read: %s", type(error).__name__)
+        return jobs
+    return [job for job in jobs if not any(start <= _utc(job.started_at) <= end for start, end in loads)]
+
+
 def _jobs(db: Session, since: datetime, until: datetime) -> list[Any]:
+    return without_whole_loads(db, all_jobs(db, since, until), since, until)
+
+
+def all_jobs(db: Session, since: datetime, until: datetime) -> list[Any]:
     plain = lambda moment: moment.replace(tzinfo=None)  # noqa: E731 - as stored
     return (
         db.query(IngestionJob.id, IngestionJob.domain, IngestionJob.status, IngestionJob.started_at,
@@ -81,6 +114,10 @@ def _jobs(db: Session, since: datetime, until: datetime) -> list[Any]:
         .order_by(IngestionJob.started_at, IngestionJob.id)
         .all()
     )
+
+
+def _switched_off(name: str) -> dict:
+    return {**_source(name, None, over=False), "state": "switched_off", "reason": reason("switched_off")}
 
 
 def _source(name: str, job: Any, *, over: bool) -> dict:
@@ -105,15 +142,17 @@ def _earliest(items: Iterable[Any], since: datetime, until: datetime) -> Any:
     return min(inside, key=lambda item: item.created_at, default=None)
 
 
-def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> dict:
-    """One night, from the job rows of its day and what GitHub last said."""
+def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime, switched: Iterable[dict] = ()) -> dict:
+    """One night, from the job rows of its day, what GitHub last said, and which sources the owner had switched off."""
     due, until = due_at(night), due_at(night + timedelta(days=1))
     run = _earliest(github.runs, due, until)
     start = _earliest(github.starts, due, until)
 
+    switched = list(switched)
     first: dict[str, Any] = {}
     for job in jobs:
-        if _is_night_record(job):
+        # The night reads the switches as it begins, a few minutes after it was due.
+        if _is_night_record(job, off_at(switched, due) | off_at(switched, _utc(job.started_at))):
             first.setdefault(job.domain, job)
     # A source being read now has no plan on its record yet. Only believe it
     # while the night can still be going and something else says it began.
@@ -131,13 +170,16 @@ def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> d
                 first.setdefault(job.domain, job)
 
     began = bool(first or run)
-    over = (not going_on or bool(run and run.finished and readable) or len(first) == len(NIGHT_SOURCES)
+    # One that was read all the same says what came of it, whatever the switch said.
+    off = off_at(switched, min((_utc(job.started_at) for job in first.values()), default=due)) - set(first)
+    over = (not going_on or bool(run and run.finished and readable) or len(first) >= len(NIGHT_SOURCES) - len(off)
             and all(_status(job) != "running" for job in first.values()))
     if not began:
         over = now >= due + LATE_AFTER
-    sources = [_source(name, first.get(name), over=over) for name in NIGHT_SOURCES]
+    sources = [_switched_off(name) if name in off else _source(name, first.get(name), over=over) for name in NIGHT_SOURCES]
     sources.sort(key=lambda row: (row["started_at"] is None, row["started_at"] or "", row["source"]))
     loaded = sum(row["state"] == "loaded" for row in sources)
+    total = sum(row["state"] != "switched_off" for row in sources)
 
     why = None
     if not began:
@@ -149,7 +191,7 @@ def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> d
                          else "unknown" if start and start.succeeded else "github_no_start")
     elif not over:
         state = "running"
-    elif loaded == len(sources):
+    elif loaded == total:
         state = "loaded"
     elif loaded:
         state = "partly"
@@ -172,7 +214,7 @@ def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> d
         "finished_at": max(ends, default=None) if over else None,
         # The checks and the refresh come after the last source, and only GitHub knows when they ended.
         "run_finished_at": _iso(run.ended_at) if readable and run else None,
-        "sources_total": len(sources), "sources_loaded": loaded,
+        "sources_total": total, "sources_loaded": loaded,  # without the ones switched off
         "checks": checks, "pages_refreshed": refreshed, "reason": why,
         "record_url": record.url if record else None,
         "github": "ok" if readable else "unreadable",
@@ -189,10 +231,10 @@ def read_nights(db: Session, count: int, *, now: Optional[datetime] = None,
     newest = last_due(now)
     nights = [newest - timedelta(days=back) for back in range(count)]
     jobs = _jobs(db, due_at(nights[-1]), due_at(newest + timedelta(days=1)))
-    known = github.snapshot()
+    known, switched = github.snapshot(), switch_changes(db)
     return {
         "nights": [describe(night, [job for job in jobs if due_at(night) <= _utc(job.started_at)
-                                    < due_at(night + timedelta(days=1))], known, now) for night in nights],
+                                    < due_at(night + timedelta(days=1))], known, now, switched) for night in nights],
         "next_due_at": _iso(due_at(newest + timedelta(days=1))),
         "github": "ok" if known.readable else "unreadable",
         "github_asked_at": _iso(known.asked_at),
@@ -206,4 +248,5 @@ def read_night(db: Session, night: date, *, now: Optional[datetime] = None,
     if not FIRST_NIGHT <= night <= last_due(now):
         return None
     github.refresh_soon()
-    return describe(night, _jobs(db, due_at(night), due_at(night + timedelta(days=1))), github.snapshot(), now)
+    jobs = _jobs(db, due_at(night), due_at(night + timedelta(days=1)))
+    return describe(night, jobs, github.snapshot(), now, switch_changes(db))

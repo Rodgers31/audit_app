@@ -25,9 +25,12 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from models import AdminAuditLog
+from routers.corrections import corrections_enabled
 from services import admin_alert_words as words
 from services.admin_health import outside, read_website, utc_now
 from services.admin_waiting import read_waiting
+from services.correction_targets import page_title
+from services.corrections import corrections, tables_ready
 from services.email_service import _smtp_configured, send_transactional_email
 from services.nights import LATE_AFTER, read_nights
 from social.models import SocialAccount, SocialPost, SocialPostTarget, SocialPublication
@@ -53,6 +56,7 @@ IN_A_ROW = 3
 LOOK_BACK = 31
 WEEK = timedelta(days=7)
 POST_IS_NEWS = timedelta(days=2)
+MISTAKE_IS_NEWS = timedelta(days=2)
 
 
 # ── On or off ────────────────────────────────────────────────────────────────
@@ -176,7 +180,8 @@ class Alerts:
             nights = self._nights(db, LOOK_BACK, now=now)["nights"]
         zone = ZoneInfo(choices["time_zone"])
         website = self._website()
-        for part in (self._site, self._load, self._three_nights, self._posts_not_out, self._posts_waiting, self._morning):
+        for part in (self._site, self._load, self._three_nights, self._posts_not_out, self._mistakes,
+                     self._posts_waiting, self._morning):
             try:
                 part(choices, nights, website, zone, now)
             except Exception as error:
@@ -243,12 +248,16 @@ class Alerts:
         over = [night for night in nights if night["state"] in ("loaded", "partly", "failed")]
         if not choices["three_nights"] or len(over) < IN_A_ROW:
             return
-        came = [{row["source"]: row["state"] for row in night["sources"]} for night in over]
+        came = [(night["night"], {row["source"]: row["state"] for row in night["sources"]}) for night in over]
         since: dict[str, str] = {}  # the source, and the first night of the nights it has missed
-        for source in came[0]:
-            missed = next((i for i, night in enumerate(came) if night.get(source) == "loaded"), len(came))
+        for source, newest in came[0][1].items():
+            if newest == "switched_off":
+                continue
+            # A night it was switched off says nothing about it, like a night that never began.
+            read = [(date, states.get(source)) for date, states in came if states.get(source) != "switched_off"]
+            missed = next((i for i, (_, state) in enumerate(read) if state == "loaded"), len(read))
             if missed >= IN_A_ROW:
-                since[source] = over[missed - 1]["night"] if missed < len(came) else ""
+                since[source] = read[missed - 1][0] if missed < len(read) else ""
 
         def new(db: Session) -> list[str]:
             told = [item.rpartition(":") for item in _items(_told(db, "three_nights"))]
@@ -281,6 +290,21 @@ class Alerts:
                                           [row.platform for row in places if row.state == "outcome_unknown"])
 
             self._tell("post_not_out", f"post:{publication}", self._untold("post_not_out", mine), note)
+
+    def _mistakes(self, choices: dict, nights: list, website: dict, zone: ZoneInfo, now: datetime) -> None:
+        """Names the page, and nothing the reader wrote or said about themselves."""
+        if not choices["mistake_reported"] or not corrections_enabled():
+            return
+        with self._session() as db:
+            if not tables_ready(db):
+                return
+            pages = dict(db.execute(
+                select(corrections.c.id, corrections.c.page)
+                .where(corrections.c.done_at.is_(None), corrections.c.received_at >= now - MISTAKE_IS_NEWS)
+                .order_by(corrections.c.received_at).limit(200)).all())
+            titles = {page: page_title(db, page) for page in set(pages.values())}
+        self._tell("mistake_reported", f"mistakes:{now:%Y-%m-%dT%H:%MZ}", self._untold("mistake_reported", pages),
+                   lambda items: words.mistake_reported([titles[pages[item]] for item in items]))
 
     def _posts_waiting(self, choices: dict, nights: list, website: dict, zone: ZoneInfo, now: datetime) -> None:
         if not choices["post_waiting"]:

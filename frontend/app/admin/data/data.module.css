@@ -19,6 +19,7 @@
 .misses { display: flex; align-items: center; gap: 28px; }
 .misses strong { flex: none; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 52px; font-weight: 700; line-height: 1; color: var(--kit-red-text); }
 .misses > div { max-width: 46em; }
+.misses > a { flex: none; margin-left: auto; }
 .misses p + p { margin-top: 4px; }
 
 .keyBelow { display: none; }
@@ -44,6 +45,7 @@
 .noMark { width: 8px; height: 2px; background: var(--kit-control); }
 
 /* ── One source ── */
+.handIn { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding-bottom: 20px; margin-bottom: 4px; border-bottom: 1px solid rgb(var(--c-neutral-border)); text-wrap: pretty; }
 .howLong { padding-top: 24px; }
 .howLong > p { margin: 0 0 1px; font-size: 13px; font-weight: 600; color: var(--kit-red-text); }
 .howLong ol { display: flex; margin: 0; padding: 0; list-style: none; border-top: 2px dashed var(--kit-red-text); }
@@ -86,6 +88,11 @@
 .record h3 { margin: 0; font-weight: 600; }
 
 /* ── Needs a look ── */
+/* Two lines on a phone from the start, so the page stays where it is when the counts come. */
+.counts { display: block; }
+@media (max-width: 480px) { .counts { min-height: 2lh; } }
+.ask { display: flex; flex-direction: column; gap: 16px; }
+.refused { font-weight: 600; color: var(--kit-red-text); }
 .total { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.3; color: rgb(var(--c-neutral-text)); }
 .heldBack { margin: -4px 0; padding: 0; list-style: none; }
 .heldBack li + li { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgb(var(--c-neutral-border)); }
@@ -128,6 +135,7 @@
   .nights tbody tr { margin: 0 12px; }
   .nights thead tr { padding: 0 12px; }
   .misses { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .misses > a { margin: 4px 0 0; }
   .onWide { display: none; }
   .wholeRow { display: inline; }
   .wholeRow::after { content: ''; position: absolute; inset: 0; }
@@ -146,3 +154,6 @@
   .ticks > span:first-child small { transform: translateX(-2px); }
   .howLong li > span:last-child { font-size: 12px; }
 }
+
+/* The button's own size, kept while we ask if it can be there. On a phone it takes a row of its own. */
+.room { display: block; width: 148px; height: 44px; }

@@ -24,7 +24,7 @@ export function people(path: string, params: URLSearchParams): unknown {
   if (path === '/admin/users') return { users: params.get('q') ? [] : [me], total: params.get('q') ? 0 : 1, page: 1, page_size: Number(params.get('page_size') ?? 20), has_more: false };
   const person = [me, other].find(one => path === `/admin/users/${one.id}`);
   if (person) return { ...person, updated_at: null, app_metadata: {}, user_metadata: {} };
-  if (path === '/admin/users/requests') return { requests: [] };
+  if (path === '/admin/users/requests') return { requests: [], messages: true };
   if (path === '/admin/audit-log/history') return { entries, older: null };
   if (path === '/admin/newsletter') return { sign_ups_open: false, total: 3, newest: [signUp(3, 'a', 'not_confirmed'), signUp(2, 'm', 'not_confirmed'), signUp(1, 'j', 'left')] };
   if (path === '/admin/social/privacy/requests') return { requests: [], total: 0, page: 1, page_size: 20, has_more: false, workflow_enabled: false, execution_enabled: false, policies: {} };

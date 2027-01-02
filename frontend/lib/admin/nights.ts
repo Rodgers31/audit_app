@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { count, object, text } from './audit';
 
 const NIGHT_STATES: readonly NightState[] = ['loaded', 'partly', 'failed', 'not_started', 'running', 'due'];
-const SOURCE_STATES: readonly SourceState[] = ['loaded', 'no_answer', 'failed', 'cut_off', 'not_started'];
+const SOURCE_STATES: readonly SourceState[] = ['loaded', 'no_answer', 'failed', 'cut_off', 'not_started', 'switched_off'];
 
 const orNull = <T,>(value: unknown, read: (value: unknown) => T): T | null => value === null ? null : read(value);
 const words = (value: unknown) => text(value, 300);
@@ -29,7 +29,7 @@ function reason(value: unknown): Reason {
   const given = object(value);
   return { code: words(given.code), text: words(given.text) };
 }
-function source(value: unknown): NightSource {
+function readSource(value: unknown): NightSource {
   const row = object(value);
   if (row.minutes !== null && (typeof row.minutes !== 'number' || !(row.minutes >= 0))) throw new Error('Invalid admin answer');
   return {
@@ -39,24 +39,29 @@ function source(value: unknown): NightSource {
   };
 }
 
+/** What came of each source, with its counts. One that is switched off is in the list, and not in the total. */
+export function readSources(value: Record<string, unknown>): Pick<Night, 'sources' | 'sources_total' | 'sources_loaded'> {
+  if (!Array.isArray(value.sources)) throw new Error('Invalid admin answer');
+  const sources = value.sources.map(readSource);
+  const loaded = count(value.sources_loaded), total = count(value.sources_total);
+  if (total !== sources.filter(row => row.state !== 'switched_off').length || loaded !== sources.filter(row => row.state === 'loaded').length) throw new Error('Invalid admin answer');
+  return { sources, sources_total: total, sources_loaded: loaded };
+}
+
 /** Refuses an answer that isn't the promised shape, so a page never shows a wrong night. */
 export function readNight(value: unknown): Night {
   const night = object(value);
-  if (!Array.isArray(night.sources)) throw new Error('Invalid admin answer');
-  const sources = night.sources.map(source);
-  const loaded = count(night.sources_loaded), total = count(night.sources_total);
-  if (total !== sources.length || loaded !== sources.filter(row => row.state === 'loaded').length) throw new Error('Invalid admin answer');
   return {
     night: text(night.night, 10), due_at: time(night.due_at), state: oneOf(NIGHT_STATES)(night.state),
     started_at: orNull(night.started_at, time), finished_at: orNull(night.finished_at, time),
-    run_finished_at: orNull(night.run_finished_at, time), sources_total: total, sources_loaded: loaded,
+    run_finished_at: orNull(night.run_finished_at, time), ...readSources(night),
     checks: orNull(night.checks, part => {
       const checks = object(part);
       return { state: oneOf(['passed', 'failed', 'not_run'] as const)(checks.state), total: orNull(checks.total, count) };
     }),
     pages_refreshed: orNull(night.pages_refreshed, yes), reason: orNull(night.reason, reason),
     record_url: orNull(night.record_url, words), github: oneOf(['ok', 'unreadable'] as const)(night.github),
-    github_asked_at: orNull(night.github_asked_at, time), sources,
+    github_asked_at: orNull(night.github_asked_at, time),
   };
 }
 

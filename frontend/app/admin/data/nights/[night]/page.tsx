@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { AdminPage, Empty, Icon, LoadingShape, NoServer, Row, Rows, StateMark, markOf, type Night, type NightSource } from '@/components/admin/kit';
 import { Box, Button, ButtonLink } from '@/components/kit';
 import { clock, nightDate, useNight } from '@/lib/admin/nights';
-import { capital, ended, inWords, missed, notLoaded, statusOf, stoppedAtLimit, useRecords, whatHappenedNext } from '@/lib/admin/sources';
+import { capital, ended, inWords, missed, notLoaded, statusOf, stoppedAtLimit, switchedOff, useRecords, whatHappenedNext } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import { Out, UNKNOWN } from '../../parts';
 import { Records } from '../../Record';
@@ -39,6 +39,7 @@ function nightLine(night: Night): string {
 function barWords(row: NightSource): string | null {
   if (row.state === 'loaded' || row.state === null) return null;
   if (row.state === 'not_started') return 'didn’t start';
+  if (row.state === 'switched_off') return 'switched off';
   if (row.state === 'cut_off') return 'ran out of time';
   if (stoppedAtLimit(row) && row.minutes !== null) return `${Math.round(row.minutes)} min, stopped`;
   return row.state === 'no_answer' ? 'no answer' : 'failed';
@@ -58,14 +59,14 @@ function TimeLine({ night }: { night: Night }) {
     <div className={styles.timeLine}>
       <ol>
         {rows.map(row => {
-          const words = barWords(row), wrong = row.state !== 'loaded';
+          const words = barWords(row), off = row.state === 'switched_off', wrong = row.state !== 'loaded' && !off;
           const from = row.started_at && at(Date.parse(row.started_at)), to = row.finished_at && at(Date.parse(row.finished_at));
           const drawn = typeof from === 'number' && typeof to === 'number';
           const wide = drawn && to - from >= 19;
           return (
             <li key={row.source} data-wrong={wrong || undefined}>
-              <span className={styles.who}>{sourceLabel(row.source)}{words && <span className={styles.phoneWords}> · {row.state === 'not_started' ? words : row.state === 'no_answer' ? 'no answer' : 'failed'}</span>}
-                <span className='sr-only'>{drawn ? `, ${fromTo(row.started_at!, row.finished_at!)}, ${wrong ? words : 'loaded'}` : `, ${words}`}</span>
+              <span className={styles.who}>{sourceLabel(row.source)}{words && <span className={styles.phoneWords}> · {row.state === 'not_started' || off ? words : row.state === 'no_answer' ? 'no answer' : 'failed'}</span>}
+                <span className='sr-only'>{drawn ? `, ${fromTo(row.started_at!, row.finished_at!)}, ${words ?? 'loaded'}` : `, ${words}`}</span>
               </span>
               <span aria-hidden='true' className={styles.lane}>
                 {drawn && <i data-mark={markOf(row.state!)} style={{ left: `${from}%`, width: `${Math.max(0, to - from)}%` }}>{wide && words}</i>}
@@ -90,12 +91,12 @@ function slowReads(rows: readonly NightSource[]): string {
 
 /* ── What came of it ── */
 
-function NotLoaded({ rows }: { rows: readonly NightSource[] }) {
-  if (!rows.length) return <Box title='What didn’t load'><Empty heading='Everything loaded' /></Box>;
+function NotLoaded({ rows, off }: { rows: readonly NightSource[]; off: readonly NightSource[] }) {
+  if (!rows.length && !off.length) return <Box title='What didn’t load'><Empty heading='Everything loaded' /></Box>;
   return (
     <Box title='What didn’t load'>
       <Rows>
-        {rows.map(row => {
+        {[...rows, ...off].map(row => {
           const href = `/admin/data/sources/${row.source}`, name = sourceLabel(row.source);
           return (
             <Row key={row.source} start={<StateMark mark={markOf(row.state!)} size={18} />} note={row.reason?.text ?? UNKNOWN}
@@ -151,12 +152,12 @@ function OneNight({ night, next }: { night: Night; next: Night | undefined }) {
       <FullRecord night={night} kept={false} />
     </>;
   }
-  const rows = notLoaded(night);
+  const rows = notLoaded(night), off = switchedOff(night);
   const after = over && next ? whatHappenedNext(rows, next, nightDate(next.due_at)) : null;
   return <>
     <div className={styles.twoBoxes}>
       <Box title='Who was read, and when' line={slowReads(rows.filter(missed))}><TimeLine night={night} /></Box>
-      {over || rows.length ? <NotLoaded rows={rows} /> : <Box title='What didn’t load'>It is still going.</Box>}
+      {over || rows.length ? <NotLoaded rows={rows} off={off} /> : <Box title='What didn’t load'>It is still going.</Box>}
     </div>
     {over && <div className={after ? styles.twoBoxes : undefined}>
       <Box title='What readers saw'><p className={styles.narrow}>{readersSaw(night, rows)}</p></Box>

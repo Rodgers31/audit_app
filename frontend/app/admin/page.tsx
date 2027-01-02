@@ -7,7 +7,8 @@ import { Box, Button, ButtonLink, TextLink } from '@/components/kit';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { askHealth, errorsLine, githubLine, healthKey, number, serverLine, useHealth, websiteLine, type Health, type Told } from '@/lib/admin/health';
 import { nightDate, useNights, zoneName } from '@/lib/admin/nights';
-import { GITHUB_BILLING, monthsOf, nightAnswer, postsLine, serverUnread, today, type Answer } from '@/lib/admin/overview';
+import { GITHUB_BILLING, monthsOf, nightAnswer, outOf, postsLine, serverUnread, today, type Answer } from '@/lib/admin/overview';
+import { useReports } from '@/lib/admin/reports';
 import { useWaiting } from '@/lib/admin/waiting';
 import type { Night, Waiting } from '@/components/admin/kit/types';
 import styles from './today.module.css';
@@ -20,6 +21,7 @@ function LastNight({ answer, nights, onAgain, looking }: { answer: Answer; night
   const buttons: Record<Answer['buttons'][number], (main: boolean) => ReactNode> = {
     billing: main => <ButtonLink key='billing' kind={main ? 'main' : 'other'} href={GITHUB_BILLING}>Open GitHub billing<Icon name='out' size={15} /></ButtonLink>,
     night: main => <ButtonLink key='night' kind={main && answer.slip.stamp.tone !== 'good' ? 'main' : 'other'} href={wholeNight(nights[0])}>See the whole night</ButtonLink>,
+    report: () => <ButtonLink key='report' href='/admin/data/add'>Add a report</ButtonLink>,
     again: () => <Button key='again' onClick={onAgain} disabled={looking}>Check again</Button>,
   };
   return (
@@ -32,7 +34,7 @@ function LastNight({ answer, nights, onAgain, looking }: { answer: Answer; night
         </div>
       </div>
       <div className={styles.strip}>
-        <div><h3>Sources loaded each night, of {nights[0].sources_total}</h3><span>{monthsOf(nights)}</span></div>
+        <div><h3>Sources loaded each night, of {outOf(nights)}</h3><span>{monthsOf(nights)}</span></div>
         <NightBars nights={nights} href={wholeNight} />
       </div>
     </>
@@ -88,6 +90,8 @@ export default function TodayPage() {
   const client = useQueryClient();
   const { user } = useAuth();
   const [looking, setLooking] = useState(false);
+  // Only after a night that ended and missed something. Any other morning has no use for it.
+  const reports = useReports(['partly', 'failed'].includes(nights.data?.nights[0]?.state ?? ''));
   const now = new Date();
 
   /** One press asks for everything, so a server that is back fills every box. */
@@ -99,8 +103,8 @@ export default function TodayPage() {
   }
 
   // The line under the title needs both, so it is written once and nothing below it moves.
-  const settled = (nights.data || nights.isError) && (health.data || health.isError);
-  const answer = settled && nights.data?.nights.length ? nightAnswer({ nights: nights.data, health: health.data, waiting: waiting.data, now }) : null;
+  const settled = (nights.data || nights.isError) && (health.data || health.isError) && !reports.isLoading;
+  const answer = settled && nights.data?.nights.length ? nightAnswer({ nights: nights.data, health: health.data, waiting: waiting.data, reports: reports.data, now }) : null;
   const unread = settled && !answer;
   const title = answer ? answer.title : unread ? serverUnread.title : null;
   const line = settled ? [`${today(now)}.`, answer?.line].filter(Boolean).join(' ') : undefined;

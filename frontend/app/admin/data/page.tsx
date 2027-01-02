@@ -1,27 +1,33 @@
 'use client';
 
 import Link from 'next/link';
-import { AdminPage, LoadingShape, MarkKey, NoServer, StateMark, markOf } from '@/components/admin/kit';
-import { Box } from '@/components/kit';
+import { AdminPage, LoadingShape, MarkKey, NoServer, StateMark, markOf, marksOf } from '@/components/admin/kit';
+import { Box, ButtonLink } from '@/components/kit';
 import { nightDate, nightDay, useNights } from '@/lib/admin/nights';
-import { inOrder, oneSite, publisherOf, saidOf, useSources, usualTime, type Held } from '@/lib/admin/sources';
+import { takesFile, useReports, type Reports } from '@/lib/admin/reports';
+import { useRunPlace, WHOLE_LOAD } from '@/lib/admin/runs';
+import { inOrder, missed, oneSite, publisherOf, saidOf, useSources, usualTime, type Held } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import type { Night } from '@/components/admin/kit';
 import { UNKNOWN } from './parts';
 import styles from './data.module.css';
 
 /** "19 of 37 misses came from one site." Worked out from the nights, and only when one site is behind most of them. */
-function OneSite({ nights }: { nights: readonly Night[] }) {
+function OneSite({ nights, reports }: { nights: readonly Night[]; reports: Reports | undefined }) {
   const found = oneSite(nights);
   if (!found) return null;
+  // Only when a source that missed there really takes a file.
+  const canAdd = nights.some(night => night.sources.some(row => missed(row) && publisherOf(row.source) === found.publisher && takesFile(reports, row.source)));
   return (
     <Box caption='Where the misses came from'>
       <div className={styles.misses}>
         <strong>{found.from} of {found.of}</strong>
         <div>
           <p><b>misses since {nightDate(nights.at(-1)!.due_at)} came from one site, the {found.publisher}’s.</b></p>
-          {found.slowAndHuman && <p>It is often slow, or asks visitors to prove they are human. Our computer never gets past that.</p>}
+          {found.slowAndHuman ? <p>It is often slow, or asks visitors to prove they are human. Our computer never gets past that.{canAdd && ' You can: open the report in your browser, save it, and add it here.'}</p>
+            : canAdd && <p>You can open the report in your browser, save it, and add it here.</p>}
         </div>
+        {canAdd && <ButtonLink kind='main' href='/admin/data/add'>Add a report</ButtonLink>}
       </div>
     </Box>
   );
@@ -80,13 +86,16 @@ function Nights({ nights }: { nights: readonly Night[] }) {
 export default function Page() {
   const { data, error, isFetching, refetch } = useNights();
   const nights = data?.nights;
+  // Its answer decides how tall the first box is, so the page is drawn once it is known, or can't be.
+  const reports = useReports();
+  const { data: load, isPending } = useRunPlace(WHOLE_LOAD);
   return (
-    <AdminPage at='/admin/data' line={nights?.length ? `${nights[0].sources_total} sources, read every night at ${usualTime(nights)}. This is what loaded and what didn’t.` : undefined}>
-      {nights?.length ? <>
-        <OneSite nights={nights} />
-        <Box key='nights' flush title={`The last ${nights.length} nights`} line='Pick a source or a night to see what happened.' meta={<div className={styles.keyAbove}><MarkKey /></div>}>
+    <AdminPage at='/admin/data' actions={load?.can_run ? <ButtonLink href='/admin/data/run/all'>Run the load now</ButtonLink> : isPending && <span className={styles.room} />} line={nights?.length ? `${nights[0].sources_total} sources, read every night at ${usualTime(nights)}. This is what loaded and what didn’t.` : undefined}>
+      {nights?.length && !reports.isLoading ? <>
+        <OneSite nights={nights} reports={reports.data} />
+        <Box key='nights' flush title={`The last ${nights.length} nights`} line='Pick a source or a night to see what happened.' meta={<div className={styles.keyAbove}><MarkKey marks={marksOf(nights.flatMap(night => night.sources))} /></div>}>
           <Nights nights={nights} />
-          <div className={styles.keyBelow}><MarkKey /></div>
+          <div className={styles.keyBelow}><MarkKey marks={marksOf(nights.flatMap(night => night.sources))} /></div>
         </Box>
       </> : (
         <Box key='waiting' caption='This page'>

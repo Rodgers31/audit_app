@@ -105,15 +105,16 @@ def morning_note(nights: Sequence[dict], *, website: Optional[str], posts: Optio
         lines.append(f"{why_not_started(night)} {site_line(website, f'showing {figures}' if figures else None)}")
     elif night["state"] == "loaded":
         checks = night["checks"] and night["checks"]["state"]
-        said = {"passed": "Every source was read and every check passed.",
-                "failed": "Every source was read, but a check found a problem."}.get(
-                    checks, "Every source was read. We can’t tell if the checks passed.")
+        every = "Every source that is switched on" if any(row["state"] == "switched_off" for row in night["sources"]) else "Every source"
+        said = {"passed": f"{every} was read and every check passed.",
+                "failed": f"{every} was read, but a check found a problem."}.get(
+                    checks, f"{every} was read. We can’t tell if the checks passed.")
         fresh = "up to date" if checks == "passed" and night["pages_refreshed"] else None
         lines.append(f"{said} {site_line(website, fresh)}")
     elif night["state"] in ("running", "due"):
         lines.append(f"{night['sources_loaded']} of {night['sources_total']} sources loaded so far. {site_line(website)}")
     else:
-        missed = [row["source"] for row in night["sources"] if row["state"] != "loaded"]
+        missed = [row["source"] for row in night["sources"] if row["state"] not in ("loaded", "switched_off")]
         if len(missed) < night["sources_total"]:
             names = capital(source_names(missed))
             lines.append(f"{names} didn’t load. The site shows the figures we already had for "
@@ -165,6 +166,14 @@ def post_not_out(title: str, failed: Sequence[str], unsure: Sequence[str]) -> di
         places = listed(PLATFORMS.get(p, p) for p in unsure)
         lines.append(f"We can’t tell if “{title}” went out on {places}. Look there before you try again.")
     return {"subject": "A post didn’t go out" if failed else "We can’t tell if a post went out", "lines": lines}
+
+
+def mistake_reported(pages: Sequence[str]) -> dict:
+    """``pages`` are our own names for the pages, one for each report."""
+    one = len(pages) == 1
+    return {"subject": "A reader reported a mistake" if one else f"Readers reported {len(pages)} mistakes",
+            "lines": [f"{'It is' if one else 'They are'} about {listed(dict.fromkeys(pages))}.",
+                      "Nothing goes on the site or to the reader until you have read it."]}
 
 
 def post_waiting(titles: Sequence[str]) -> dict:

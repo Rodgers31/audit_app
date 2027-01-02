@@ -42,6 +42,12 @@ describe('the words', () => {
     [{ action: 'users.update_roles', roles_before: ['citizen'], roles_after: ['citizen', 'admin'] }, 'Made a person an admin'],
     [{ action: 'users.update_roles', roles_before: ['admin'], roles_after: ['citizen'] }, 'Took the admin role from a person'],
     [{ action: 'users.update_roles' }, 'Changed what a person can do'],
+    [{ action: 'sources.try_asked', about: 'Unpaid bills' }, 'Asked to try a source: Unpaid bills'], [{ action: 'sources.load_asked', about: 'Unpaid bills' }, 'Asked to load a source: Unpaid bills'],
+    [{ action: 'sources.all_asked', about: null }, 'Asked to run the whole load'],
+    [{ action: 'sources.put_back_asked', about: 'Unpaid bills' }, 'Asked to put the old figures back, and to stop reading it every night: Unpaid bills'],
+    [{ action: 'sources.night_off', about: 'Unpaid bills' }, 'Stopped reading a source every night: Unpaid bills'],
+    [{ action: 'reports.handed_in' }, 'Handed in a report'], [{ action: 'reports.thrown_away' }, 'Threw away a report that was handed in'],
+    [{ action: 'sources.night_on' }, 'Started reading a source every night again'],
     [{ action: 'something.new' }, 'something.new'], [{ action: 'constructor' }, 'constructor'], [{ action: '' }, 'No name was saved'],
   ] as [Partial<HistoryEntry>, string][])('%j', (more, words) => expect(sentence(entry(more))).toBe(words));
 
@@ -61,12 +67,19 @@ describe('the words', () => {
     [null, 'something_new', 'Noted an alert. We can’t tell if an email went out'],
   ])('an alert: %s, %s', (alert, alert_outcome, words) => expect(sentence(entry({ action: 'alerts.sent', who: 'site', alert, alert_outcome }))).toBe(words));
 
+  test('a source has its name, and never the one in the code', () => {
+    const { entries: [known, unknown] } = readHistory({ older: null, entries: [entry({ action: 'sources.night_off', about: 'counties_budget' }), entry({ action: 'sources.night_off', about: 'something_new' })] });
+    expect(known.about).toBe('County budgets');
+    expect(unknown.about).not.toBe('something_new');
+    expect(asTable([known])[0]).toContain('Stopped reading a source every night: County budgets');
+  });
+
   test('every action the server writes has a sentence', () => {
     const files = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap(one =>
       one.isDirectory() ? files(join(folder, one.name)) : one.name.endsWith('.py') ? [join(folder, one.name)] : []);
     const server = join(__dirname, '../../../../backend');
     // Every name that looks like one, however it is passed: in the call, or by a constant.
-    const looksLikeOne = /["']((?:users|privacy|newsletter|posts?|target|generation|controls|(?:platform_)?connection|automation|render|media|metrics|credential|account|provider_events|alerts|etl|sources|reports|posting|meta|threads)\.[a-z_]+)["']/g;
+    const looksLikeOne = /["']((?:users|privacy|newsletter|mistakes|posts?|target|generation|controls|(?:platform_)?connection|automation|render|media|metrics|credential|account|provider_events|alerts|etl|sources|reports|posting|meta|threads)\.[a-z_]+)["']/g;
     // What X lets an app do, a file, and web addresses.
     const other = ['users.read', 'media.write', 'post.fields', 'reports.json', 'threads.com', 'threads.net', 'threads.py'];
     const named = (code: string) => Array.from(code.matchAll(looksLikeOne), match => match[1]);

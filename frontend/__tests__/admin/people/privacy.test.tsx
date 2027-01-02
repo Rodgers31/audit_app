@@ -18,15 +18,15 @@ const request = (more: object = {}) => ({
 const facebook = (total: number) => ({ requests: total ? [{ id: 'one', kind: 'data_deletion', state: 'pending_retention_review', resolution: 'indexed', affected_count: 1 }] : [],
   total, page: 1, page_size: 20, has_more: false, workflow_enabled: false, execution_enabled: false, policies: {} });
 
-let requests: object[], admins: number, fromFacebook: () => Promise<unknown>;
+let requests: object[], messages: boolean, admins: number, fromFacebook: () => Promise<unknown>;
 beforeEach(() => {
   jest.resetAllMocks();
   dialogs();
   mockUser = { id: ME, roles: ['admin'] }; mockLogin = ME; mockParams = new URLSearchParams();
-  requests = []; admins = 2; fromFacebook = async () => facebook(0);
+  requests = []; messages = true; admins = 2; fromFacebook = async () => facebook(0);
   mockGet.mockImplementation(async (path: string) => {
     if (path === '/admin/users/stats') return { data: { admin_users: admins } };
-    if (path === '/admin/users/requests') return { data: { requests } };
+    if (path === '/admin/users/requests') return { data: { requests, messages } };
     if (path === `/admin/users/requests/${ID}`) return { data: { ...requests[0], address: 'reader@example.invalid' } };
     if (path.startsWith('/admin/social/privacy/requests')) return { data: await fromFacebook() };
     throw refused(404, 'no');
@@ -135,15 +135,28 @@ describe('adding one', () => {
     const box = await form();
     fireEvent.click(box.getByRole('button', { name: 'See their data' }));
     fireEvent.click(box.getByRole('checkbox', { name: /Their account/ }));
+    fireEvent.click(box.getByRole('checkbox', { name: /Messages they sent/ }));
     fireEvent.change(box.getByLabelText('The day they asked'), { target: { value: '2026-12-20' } });
     fireEvent.click(box.getByRole('button', { name: 'Add it' }));
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/admin/users/requests', { email: 'reader@example.invalid', kind: 'see', covers: ['sign_up'], asked_on: '2026-12-20' }));
     expect(await screen.findByText('The request is on the list.')).toBeVisible();
   });
-  test('messages can’t be picked, and it says why', async () => {
+  test('covers everything we can hold unless told otherwise, messages too', async () => {
+    mockPost.mockResolvedValue({ data: { ...request({ covers: ['messages'] }), address: 'reader@example.invalid' } });
+    const box = await form();
+    expect(box.getByRole('checkbox', { name: /Messages they sent/ })).toBeChecked();
+    fireEvent.click(box.getByRole('button', { name: 'Add it' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/admin/users/requests', expect.objectContaining({ covers: ['account', 'sign_up', 'messages'] })));
+  });
+  test('before the tables are there, messages can’t be picked, and it says why', async () => {
+    messages = false;
+    mockPost.mockResolvedValue({ data: { ...request(), address: 'reader@example.invalid' } });
     const box = await form();
     expect(box.getByRole('checkbox', { name: /Messages they sent/ })).toBeDisabled();
+    expect(box.getByRole('checkbox', { name: /Messages they sent/ })).not.toBeChecked();
     expect(box.getByText('Nobody can send us messages on the site yet')).toBeVisible();
+    fireEvent.click(box.getByRole('button', { name: 'Add it' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/admin/users/requests', expect.objectContaining({ covers: ['account', 'sign_up'] })));
   });
   test('says when we hold nothing', async () => {
     mockPost.mockRejectedValue(refused(404, 'We hold nothing under that address.'));
